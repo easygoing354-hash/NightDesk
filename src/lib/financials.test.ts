@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { buildFinancials, type SecCompanyFacts, type SecFact } from "./financials";
+
+const year = (y: number, val: number, extra: Partial<SecFact> = {}): SecFact => ({
+  start: `${y - 1}-10-01`,
+  end: `${y}-09-30`,
+  val,
+  form: "10-K",
+  filed: `${y}-11-01`,
+  ...extra,
+});
+
+const facts: SecCompanyFacts = {
+  cik: 1,
+  entityName: "Test Corp",
+  facts: {
+    "us-gaap": {
+      // Tag changed between years: the newer tag fills the later years.
+      Revenues: { units: { USD: [year(2022, 100), year(2023, 120)] } },
+      RevenueFromContractWithCustomerExcludingAssessedTax: {
+        units: { USD: [year(2024, 150), year(2023, 999, { filed: "2020-01-01" })] },
+      },
+      CostOfRevenue: { units: { USD: [year(2022, 60), year(2023, 70), year(2024, 90)] } },
+      NetIncomeLoss: {
+        units: {
+          USD: [
+            year(2022, 10),
+            year(2023, 12),
+            year(2024, 15),
+            // A corrected number filed later wins.
+            year(2024, 16, { filed: "2025-11-01" }),
+            // Quarterly numbers and 10-Q filings are ignored.
+            { start: "2024-07-01", end: "2024-09-30", val: 4, form: "10-K", filed: "2024-11-01" },
+            { start: "2024-10-01", end: "2025-03-31", val: 9, form: "10-Q", filed: "2025-05-01" },
+          ],
+        },
+      },
+      Assets: {
+        units: { USD: [{ end: "2024-09-30", val: 500, form: "10-K", filed: "2024-11-01" }] },
+      },
+      NetCashProvidedByUsedInOperatingActivities: { units: { USD: [year(2024, 30)] } },
+      PaymentsToAcquirePropertyPlantAndEquipment: { units: { USD: [year(2024, 8)] } },
+    },
+  },
+};
+
+describe("buildFinancials", () => {
+  const data = buildFinancials("TEST", facts)!;
+  const row = (section: string, label: string) =>
+    data.sections.find((s) => s.title === section)!.rows.find((r) => r.label === label)!;
+
+  it("finds the fiscal years, oldest first", () => {
+    expect(data.years.map((y) => y.label)).toEqual(["FY2022", "FY2023", "FY2024"]);
+  });
+
+  it("uses the first tag that has a number for each year", () => {
+    expect(row("Income statement", "Revenue").values).toEqual([100, 120, 150]);
+  });
+
+  it("keeps full years from annual reports, latest filing first", () => {
+    expect(row("Income statement", "Net income").values).toEqual([10, 12, 16]);
+  });
+
+  it("works out gross profit, margins and growth", () => {
+    expect(row("Income statement", "Gross profit").values).toEqual([40, 50, 60]);
+    expect(row("Margins", "Gross margin").values).toEqual([40, (50 / 120) * 100, 40]);
+    expect(row("Margins", "Revenue growth").values[1]).toBeCloseTo(20);
+  });
+
+  it("shows money spent as negative and works out free cash flow", () => {
+    expect(row("Cash flow", "Capital spending").values).toEqual([null, null, -8]);
+    expect(row("Cash flow", "Free cash flow").values).toEqual([null, null, 22]);
+  });
+
+  it("reads balance sheet numbers at the year end", () => {
+    expect(row("Balance sheet", "Total assets").values).toEqual([null, null, 500]);
+  });
+
+  it("leaves out rows with no numbers at all", () => {
+    expect(data.sections.find((s) => s.title === "Income statement")!.rows.map((r) => r.label)).not.toContain(
+      "Research & development",
+    );
+  });
+
+  it("returns null when there are no annual reports", () => {
+    expect(buildFinancials("NONE", { cik: 2, entityName: "None", facts: {} })).toBeNull();
+  });
+});

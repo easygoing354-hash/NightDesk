@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import {
   formatNewYorkDate,
   formatNewYorkTime,
+  holidayName,
   marketSession,
+  newYorkDay,
   type MarketSession,
 } from "@/lib/market";
 import styles from "./Terminal.module.css";
@@ -14,6 +16,7 @@ const SESSION_LABEL: Record<MarketSession, string> = {
   "PRE-MARKET": "PRE-MARKET",
   "AFTER-HOURS": "AFTER-HOURS",
   CLOSED: "MARKET CLOSED",
+  HOLIDAY: "MARKET HOLIDAY",
 };
 
 const SESSION_DOT: Record<MarketSession, string> = {
@@ -21,6 +24,7 @@ const SESSION_DOT: Record<MarketSession, string> = {
   "PRE-MARKET": styles.sessionExtended,
   "AFTER-HOURS": styles.sessionExtended,
   CLOSED: styles.sessionClosed,
+  HOLIDAY: styles.sessionClosed,
 };
 
 /** New York clock and market session, ticking every second. */
@@ -43,7 +47,10 @@ export function Clock() {
   const session = marketSession(now);
   return (
     <div className={styles.clock}>
-      <span className={styles.session}>
+      <span
+        className={styles.session}
+        title={session === "HOLIDAY" ? (holidayName(newYorkDay(now)) ?? undefined) : undefined}
+      >
         <span className={`${styles.dot} ${SESSION_DOT[session]}`} />
         {SESSION_LABEL[session]}
       </span>

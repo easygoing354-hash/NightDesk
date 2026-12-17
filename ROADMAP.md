@@ -9,12 +9,20 @@ Built in ~30-minute sessions. Each session ends with something working.
 - [x] **Phase 1 – `DES` Description.** Live price, change, market cap, P/E, 52-week range,
       volume, dividend yield, beta and company profile from Finnhub, through a server
       route (`/api/des/[symbol]`) that keeps the API key secret. Refreshes every minute.
-- [ ] **Phase 2 – `GP` Price chart.** 1D / 1M / 1Y / 5Y with `lightweight-charts`.
-- [ ] **Phase 3 – `FA` Financials.** Income statement, balance sheet, cash flow.
-- [ ] **Phase 4 – `CN` Company news.**
-- [ ] **Phase 5 – `W` Watchlist.** Saved tickers with prices.
-- [ ] **Phase 6+ – Ideas.** Several panels at once, screener, ticker autocomplete,
-      market holidays, crypto / FX / macro data.
+- [x] **Phase 2 – `GP` Price chart.** 1D / 1M / 1Y / 5Y with `lightweight-charts` and volume
+      bars. Price history from FMP (`/api/gp/[symbol]`). Needs `FMP_API_KEY` on Vercel.
+- [x] **Phase 3 – `FA` Financials.** Five fiscal years of income statement, margins,
+      balance sheet and cash flow, read from SEC EDGAR filings (`/api/fa/[symbol]`, no key).
+- [x] **Phase 4 – `CN` Company news.** Last 30 days from Finnhub (`/api/cn/[symbol]`).
+- [x] **Phase 5 – `W` Watchlist.** Saved in the browser; `TSLA W` adds, ✕ removes, click opens
+      DES. Live prices from Finnhub (`/api/quotes`).
+- [ ] **Phase 6+ – Ideas.**
+  - [x] Ticker autocomplete (suggestions under the command bar, Tab picks).
+  - [x] Market holidays and 1 pm early closes on the clock.
+  - [ ] Several panels at once.
+  - [ ] Screener.
+  - [ ] Quarterly financials in FA.
+  - [ ] Crypto / FX / macro data (FRED needs its own free key).
 
 ## Design
 
@@ -26,9 +34,11 @@ a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
 ## Data
 
 - **Finnhub** (free plan: 60 calls a minute, US stocks): quotes, company profile,
-  key metrics, company news. Key goes in the `FINNHUB_API_KEY` environment variable.
-- Finnhub's free plan has **no price history**, so `GP` charts will need a second
-  provider (e.g. Twelve Data or Financial Modeling Prep) in Phase 2.
+  key metrics, company news, ticker search. Key: `FINNHUB_API_KEY`.
+- **Financial Modeling Prep** (free plan: 250 calls a day): price history for `GP`.
+  Key: `FMP_API_KEY`. One five-year download per stock is kept for 6 hours.
+- **SEC EDGAR** (free, no key): annual financial statements for `FA`. Optional
+  `SEC_USER_AGENT` (e.g. "NightDesk you@example.com"), as SEC asks.
 
 ## Going live
 
@@ -36,6 +46,7 @@ a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
 - [x] GitHub default branch set to `main`.
 - [x] Site online on Vercel (free), with `FINNHUB_API_KEY` set in its settings:
       https://night-desk-tawny.vercel.app/ (updates itself whenever `main` changes).
+- [ ] Free FMP API key added on Vercel as `FMP_API_KEY` (for `GP` charts), then redeploy.
 
 ## Session log
 
@@ -47,3 +58,4 @@ a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
 | 2026-12-17 | New look chosen from five drafts: "Monolith + Aura" (black and gold, glowing aura). Terminal restyled to match. |
 | 2026-12-17 | Phase 1: `DES` with live Finnhub data, tested against a stand-in server. Waiting on a real key and Vercel to see it live. |
 | 2026-12-17 | NightDesk is online at night-desk-tawny.vercel.app with live Finnhub data. Checked AAPL, NVDA, SPY, BRK.B. |
+| 2026-12-17 | Phases 2–5 in one go: `GP` charts (FMP), `FA` statements (SEC), `CN` news, `W` watchlist. Plus ticker suggestions and market holidays. Tested against stand-in servers; FA checked against real Apple and Microsoft filings. `GP` waits on an FMP key. |

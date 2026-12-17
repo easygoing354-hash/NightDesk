@@ -11,8 +11,6 @@ export interface FunctionInfo {
   description: string;
   /** Whether this function is about a single stock (needs a ticker). */
   needsTicker: boolean;
-  /** Roadmap phase in which this function gets built. */
-  phase: number;
 }
 
 export const FUNCTIONS: Record<FunctionCode, FunctionInfo> = {
@@ -21,42 +19,36 @@ export const FUNCTIONS: Record<FunctionCode, FunctionInfo> = {
     name: "Description",
     description: "Price, market cap, sector and company profile",
     needsTicker: true,
-    phase: 0,
   },
   GP: {
     code: "GP",
     name: "Graph Price",
     description: "Price chart: 1D, 1M, 1Y, 5Y",
     needsTicker: true,
-    phase: 2,
   },
   FA: {
     code: "FA",
     name: "Financial Analysis",
     description: "Income statement, balance sheet, cash flow",
     needsTicker: true,
-    phase: 3,
   },
   CN: {
     code: "CN",
     name: "Company News",
     description: "Latest headlines for the company",
     needsTicker: true,
-    phase: 4,
   },
   W: {
     code: "W",
     name: "Watchlist",
-    description: "Your saved tickers with live prices",
+    description: "Your saved tickers with live prices. TICKER W adds one",
     needsTicker: false,
-    phase: 5,
   },
   HELP: {
     code: "HELP",
     name: "Help",
     description: "List every command",
     needsTicker: false,
-    phase: 0,
   },
 };
 
@@ -64,7 +56,13 @@ export const FUNCTIONS: Record<FunctionCode, FunctionInfo> = {
 export const DEFAULT_FUNCTION: FunctionCode = "DES";
 
 export type Command =
-  | { kind: "function"; fn: FunctionCode; ticker: string | null }
+  | {
+      kind: "function";
+      fn: FunctionCode;
+      ticker: string | null;
+      /** True when the ticker was typed in this command (not carried over). */
+      typedTicker: boolean;
+    }
   | { kind: "home" }
   | { kind: "error"; message: string };
 
@@ -119,10 +117,10 @@ export function parseCommand(
     const [word] = words;
     const fn = toFunctionCode(word);
     if (fn) {
-      return withTicker(fn, currentTicker);
+      return withTicker(fn, currentTicker, false);
     }
     if (isTicker(word)) {
-      return { kind: "function", fn: DEFAULT_FUNCTION, ticker: word };
+      return { kind: "function", fn: DEFAULT_FUNCTION, ticker: word, typedTicker: true };
     }
     return { kind: "error", message: `Unknown command: ${word}` };
   }
@@ -133,10 +131,10 @@ export function parseCommand(
   const firstFn = toFunctionCode(first);
 
   if (secondFn && isTicker(first) && !firstFn) {
-    return withTicker(secondFn, first);
+    return withTicker(secondFn, first, true);
   }
   if (firstFn && isTicker(second) && !secondFn) {
-    return withTicker(firstFn, second);
+    return withTicker(firstFn, second, true);
   }
   if (!secondFn && isTicker(first) && !firstFn) {
     return { kind: "error", message: `Unknown function: ${second}. Type HELP` };
@@ -144,10 +142,10 @@ export function parseCommand(
   return { kind: "error", message: `Could not understand "${input.trim()}"` };
 }
 
-function withTicker(fn: FunctionCode, ticker: string | null): Command {
+function withTicker(fn: FunctionCode, ticker: string | null, typedTicker: boolean): Command {
   const info = FUNCTIONS[fn];
   if (!info.needsTicker) {
-    return { kind: "function", fn, ticker };
+    return { kind: "function", fn, ticker, typedTicker };
   }
   if (!ticker) {
     return {
@@ -155,5 +153,5 @@ function withTicker(fn: FunctionCode, ticker: string | null): Command {
       message: `${fn} needs a ticker, e.g. AAPL ${fn}`,
     };
   }
-  return { kind: "function", fn, ticker };
+  return { kind: "function", fn, ticker, typedTicker };
 }

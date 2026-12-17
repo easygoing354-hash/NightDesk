@@ -490,3 +490,244 @@
 .link:hover {
   border-bottom-color: var(--gold);
 }
+
+/* ---- Tabs, charts (GP) -------------------------------------------------- */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 1.2rem;
+}
+
+.tab {
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--gold);
+  border-color: var(--gold-deep);
+}
+
+.tabActive,
+.tabActive:hover {
+  color: #0b0905;
+  background: var(--gold);
+  border-color: var(--gold);
+  box-shadow: 0 0 16px rgba(243, 220, 166, 0.35);
+}
+
+.chart {
+  position: relative;
+  height: clamp(16rem, 45vh, 28rem);
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 0 28px rgba(216, 180, 106, 0.07);
+}
+
+/* ---- Number tables (FA, W) --------------------------------------------- */
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.numberTable th:not(:first-child),
+.numberTable td:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.totalRow td {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* ---- News (CN) ---------------------------------------------------------- */
+
+.newsList {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  max-width: 60rem;
+}
+
+.newsItem {
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.newsMeta {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+
+.newsHeadline {
+  display: block;
+  margin-top: 0.3rem;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.newsHeadline:hover {
+  color: var(--gold);
+}
+
+.screen p.newsSummary {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--dim);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---- Watchlist (W) ------------------------------------------------------ */
+
+.watchTable td {
+  vertical-align: middle;
+}
+
+.watchPrice {
+  color: #ffffff;
+  font-size: 1.05rem;
+}
+
+.tickerButton,
+.removeButton {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tickerButton {
+  color: var(--gold);
+  letter-spacing: 0.08em;
+  border-bottom: 1px solid transparent;
+}
+
+.tickerButton:hover {
+  border-bottom-color: var(--gold);
+}
+
+.removeButton {
+  color: var(--dim);
+  font-size: 0.8rem;
+}
+
+.removeButton:hover {
+  color: var(--down);
+}
+
+.faTable {
+  width: 100%;
+  min-width: 40rem;
+  max-width: 54rem;
+  table-layout: fixed;
+}
+
+.faTable th:first-child,
+.faTable td:first-child {
+  width: 15rem;
+}
+
+.faTable th:not(:first-child),
+.faTable td:not(:first-child) {
+  padding-right: 0;
+  padding-left: 1rem;
+}
+
+/* ---- Ticker suggestions -------------------------------------------------- */
+
+/* Above the main panel, so the suggestion list can cover it. */
+.terminal > .commandBar:not(.aura):not(.beam) {
+  z-index: 3;
+}
+
+.suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: -1px;
+  right: -1px;
+  margin: 0;
+  padding: 0.3rem 0;
+  list-style: none;
+  background: #08090b;
+  border: 1px solid rgba(216, 180, 106, 0.45);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), 0 0 18px rgba(216, 180, 106, 0.12);
+}
+
+.suggestion {
+  display: flex;
+  gap: 1.2rem;
+  align-items: baseline;
+  width: 100%;
+  padding: 0.5rem 1rem;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggestion:hover {
+  background: rgba(243, 220, 166, 0.08);
+}
+
+.suggestion .accent {
+  min-width: 5rem;
+}
+
+.suggestion .dim {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestionKey {
+  margin-left: auto;
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  color: var(--dim);
+  border: 1px solid var(--line);
+  padding: 0.05rem 0.35rem;
+}
+
+@media (max-width: 720px) {
+  .faTable {
+    min-width: 34rem;
+  }
+
+  .faTable th:first-child,
+  .faTable td:first-child {
+    width: 9.5rem;
+    white-space: normal;
+  }
+
+  /* The row names stay put while the years scroll sideways. */
+  .faTable td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--bg);
+  }
+}

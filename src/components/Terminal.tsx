@@ -6,10 +6,16 @@ import {
   parseCommand,
   type FunctionCode,
 } from "@/lib/commands";
+import type { Suggestion } from "@/lib/search";
 import { Clock } from "./Clock";
+import { CnScreen } from "./CnScreen";
 import { DesScreen } from "./DesScreen";
-import { ComingSoonScreen, HelpScreen, HomeScreen } from "./Screens";
+import { FaScreen } from "./FaScreen";
+import { GpScreen } from "./GpScreen";
+import { HelpScreen, HomeScreen } from "./Screens";
 import styles from "./Terminal.module.css";
+import { WatchlistScreen } from "./WatchlistScreen";
+import { addToWatchlist } from "./watchlistStore";
 
 /** What the main panel is showing. `null` function = home screen. */
 interface View {
@@ -30,6 +36,35 @@ export function Terminal() {
   // Position while scrolling through history with ↑/↓; -1 = not browsing.
   const [historyIndex, setHistoryIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Ticker suggestions for what is being typed, e.g. "APP" → AAPL, APP, APPN.
+  const [suggestions, setSuggestions] = useState<{ query: string; list: Suggestion[] }>({
+    query: "",
+    list: [],
+  });
+  const query = /^[A-Z][A-Z0-9.-]{0,9}$/.test(input) && !(input in FUNCTIONS) ? input : "";
+  const shownSuggestions = query && suggestions.query === query ? suggestions.list : [];
+
+  useEffect(() => {
+    if (!query) return;
+    const controller = new AbortController();
+    const id = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
+          signal: controller.signal,
+        });
+        const body = await res.json();
+        if (Array.isArray(body?.suggestions)) {
+          setSuggestions({ query, list: body.suggestions });
+        }
+      } catch {
+        // Suggestions are a nice extra: ignore failures.
+      }
+    }, 250);
+    return () => {
+      clearTimeout(id);
+      controller.abort();
+    };
+  }, [query]);
 
   // Typing anywhere on the page goes to the command bar.
   useEffect(() => {
@@ -59,6 +94,13 @@ export function Terminal() {
         setMessage({ text: "Home", error: false });
         break;
       case "function":
+        if (command.fn === "W" && command.typedTicker && command.ticker) {
+          // "TSLA W" adds Tesla to the watchlist.
+          addToWatchlist(command.ticker);
+          setView({ fn: "W", ticker: view.ticker });
+          setMessage({ text: `Added ${command.ticker} to the watchlist`, error: false });
+          break;
+        }
         setView({ fn: command.fn, ticker: command.ticker });
         setMessage({
           text: FUNCTIONS[command.fn].needsTicker
@@ -76,6 +118,10 @@ export function Terminal() {
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Enter") {
       run(input);
+    } else if (e.key === "Tab" && shownSuggestions.length > 0) {
+      // Tab completes the first suggestion.
+      e.preventDefault();
+      setInput(`${shownSuggestions[0].symbol} `);
     } else if (e.key === "Escape") {
       setInput("");
       setHistoryIndex(-1);
@@ -136,6 +182,27 @@ export function Terminal() {
         <button className={styles.goButton} onClick={() => run(input)}>
           GO
         </button>
+
+        {shownSuggestions.length > 0 && (
+          <ul className={styles.suggestions} aria-label="Ticker suggestions">
+            {shownSuggestions.map((sug, i) => (
+              <li key={sug.symbol}>
+                <button
+                  className={styles.suggestion}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    run(sug.symbol);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  <span className={styles.accent}>{sug.symbol}</span>
+                  <span className={styles.dim}>{sug.name}</span>
+                  {i === 0 && <span className={styles.suggestionKey}>TAB</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div
@@ -148,10 +215,11 @@ export function Terminal() {
       <main className={styles.panel}>
         {view.fn === null && <HomeScreen />}
         {view.fn === "HELP" && <HelpScreen />}
-        {view.fn === "DES" && view.ticker && <DesScreen ticker={view.ticker} />}
-        {view.fn !== null && view.fn !== "HELP" && view.fn !== "DES" && (
-          <ComingSoonScreen fn={view.fn} ticker={view.ticker} />
-        )}
+        {view.fn === "DES" && view.ticker && <DesScreen key={view.ticker} ticker={view.ticker} />}
+        {view.fn === "GP" && view.ticker && <GpScreen key={view.ticker} ticker={view.ticker} />}
+        {view.fn === "FA" && view.ticker && <FaScreen key={view.ticker} ticker={view.ticker} />}
+        {view.fn === "CN" && view.ticker && <CnScreen key={view.ticker} ticker={view.ticker} />}
+        {view.fn === "W" && <WatchlistScreen onOpen={run} />}
       </main>
 
       <nav className={styles.functionStrip} aria-label="Functions">

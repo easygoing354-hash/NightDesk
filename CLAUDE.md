@@ -9,6 +9,10 @@
   `src/lib/commands.ts`, then rendered in `src/components/Terminal.tsx`.
 - API keys never go in browser code: call data providers from server-side route
   handlers and read keys from environment variables.
-- Data: Finnhub via `src/lib/finnhub.ts` (server only, key in `FINNHUB_API_KEY`).
-  `FINNHUB_BASE_URL` can point at a stand-in server for local testing.
+- Data (all server only):
+  - Finnhub via `src/lib/finnhub.ts` (key in `FINNHUB_API_KEY`): quotes, profile, news, search.
+  - FMP via `src/lib/fmp.ts` (key in `FMP_API_KEY`, 250 calls/day): GP price history.
+  - SEC EDGAR via `src/lib/sec.ts` (no key; optional `SEC_USER_AGENT`): FA statements.
+  - `FINNHUB_BASE_URL`, `FMP_BASE_URL`, `SEC_BASE_URL` can point at a stand-in server
+    for local testing.
 - Before finishing: `npm test`, `npm run lint`, `npm run build`.

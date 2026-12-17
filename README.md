@@ -8,15 +8,18 @@ See [ROADMAP.md](ROADMAP.md) for what's built, what's next, and the session log.
 
 ## The terminal
 
-| Command | What it does | Status |
+| Command | What it does | Data |
 |---|---|---|
-| `AAPL DES` | Company description with live price | Live |
-| `AAPL GP` | Price chart | Phase 2 |
-| `AAPL FA` | Financial statements | Phase 3 |
-| `AAPL CN` | Company news | Phase 4 |
-| `W` | Watchlist | Phase 5 |
-| `HELP` | List of commands | Live |
-| `HOME` | Start screen | Live |
+| `AAPL DES` | Company description with live price | Finnhub |
+| `AAPL GP` | Price chart: 1D, 1M, 1Y, 5Y | FMP (needs `FMP_API_KEY`) |
+| `AAPL FA` | Five years of income statement, margins, balance sheet, cash flow | SEC EDGAR (free, no key) |
+| `AAPL CN` | Company news, last 30 days | Finnhub |
+| `W` / `TSLA W` | Watchlist with live prices / add Tesla to it | Finnhub |
+| `HELP` | List of commands | – |
+| `HOME` | Start screen | – |
+
+Typing a ticker shows suggestions under the command bar; <kbd>Tab</kbd> picks the first.
+The clock knows NYSE holidays and 1 pm early closes.
 
 ## Research agents
 
@@ -44,6 +47,11 @@ Code layout:
 - `src/app/` – the page and global styles
 - `src/components/` – the terminal UI (top bar, command bar, screens, function strip)
 - `src/lib/commands.ts` – the command language (`AAPL DES` → which screen to show)
-- `src/lib/finnhub.ts` – fetches market data from Finnhub (server only; needs `FINNHUB_API_KEY`, see `.env.example`)
-- `src/app/api/des/[symbol]/route.ts` – the DES data endpoint
-- `src/lib/market.ts` – New York clock and market session (pre-market / open / after-hours / closed)
+- `src/lib/finnhub.ts`, `fmp.ts`, `sec.ts` – the data providers (server only; keys in
+  environment variables, see `.env.example`)
+- `src/app/api/` – NightDesk's own data endpoints: `des`, `gp`, `fa`, `cn`, `quotes`, `search`
+- `src/lib/chart.ts`, `financials.ts`, `news.ts`, `watchlist.ts`, `search.ts` – shape
+  provider data for each screen (pure, unit-tested)
+- `src/data/sec-tickers.json` – ticker → SEC company number list
+  (refresh with `node scripts/update-sec-tickers.mjs "NightDesk you@example.com"`)
+- `src/lib/market.ts` – New York clock, market session and NYSE holidays
