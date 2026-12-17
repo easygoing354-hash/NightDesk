@@ -1,0 +1,43 @@
+:root {
+  --bg: #05070b;
+  --bar: #0d1118;
+  --line: #222a36;
+  --text: #f0b44a;
+  --text-bright: #ffd27a;
+  --text-dim: #7d7462;
+  --accent: #ff9f1a;
+  --header: #6fb3ff;
+  --up: #2fd16b;
+  --down: #ff4d4d;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono), ui-monospace, "SFMono-Regular", Menlo,
+    Consolas, monospace;
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+kbd {
+  font: inherit;
+  padding: 0 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  color: var(--text-bright);
+}
+
+::selection {
+  background: var(--accent);
+  color: #000;
+}
