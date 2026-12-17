@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { buildDailyChart, buildIntradayChart, nyClockSeconds, shiftDate } from "./chart";
+import {
+  buildDailyChart,
+  buildIntradayChart,
+  buildRollingDayChart,
+  candlesToDailyBars,
+  nyClockSeconds,
+  shiftDate,
+  toNewYorkClock,
+} from "./chart";
 
 function day(date: string, close: number) {
   return { date, open: close, high: close + 1, low: close - 1, close, volume: 100 };
@@ -70,5 +78,31 @@ describe("buildIntradayChart", () => {
     expect(new Date(nyClockSeconds("2026-12-17 09:30:00") * 1000).toISOString()).toBe(
       "2026-12-17T09:30:00.000Z",
     );
+  });
+});
+
+describe("crypto charts", () => {
+  const now = Date.UTC(2026, 11, 17, 22, 0) / 1000;
+  const candle = (t: number, close: number): [number, number, number, number, number, number] => [
+    t, close - 1, close + 1, close - 0.5, close, 10,
+  ];
+
+  it("keeps the last 24 hours and starts from the open 24 hours ago", () => {
+    const chart = buildRollingDayChart("BTC", [
+      candle(now - 90_000, 1), // older than a day: left out
+      candle(now - 300, 120),
+      candle(now - 86_000, 100),
+    ], now)!;
+    expect(chart.points.map((p) => p.c)).toEqual([100, 120]);
+    expect(chart.first).toBe(99.5);
+    expect(chart.high).toBe(121);
+  });
+
+  it("shows New York clock times (UTC-5 in December)", () => {
+    expect(toNewYorkClock(now)).toBe(now - 5 * 3600);
+  });
+
+  it("dates daily candles by UTC day", () => {
+    expect(candlesToDailyBars([candle(Date.UTC(2026, 11, 17) / 1000, 5)])[0].date).toBe("2026-12-17");
   });
 });

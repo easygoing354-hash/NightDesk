@@ -1,6 +1,8 @@
 // GET /api/quotes?symbols=AAPL,MSFT → live prices for the watchlist.
 
 import { isTicker } from "@/lib/commands";
+import { isCrypto } from "@/lib/crypto";
+import { getCryptoData } from "@/lib/crypto-server";
 import { TimedCache, errorResponse } from "@/lib/data-error";
 import { getQuote } from "@/lib/finnhub";
 import { MAX_WATCHLIST, type WatchQuote } from "@/lib/watchlist";
@@ -36,6 +38,22 @@ export async function GET(request: Request) {
 async function quoteFor(symbol: string): Promise<WatchQuote> {
   const hit = cache.get(symbol);
   if (hit) return hit;
+  if (isCrypto(symbol)) {
+    try {
+      const c = await getCryptoData(symbol);
+      return {
+        symbol,
+        price: c.price,
+        change: c.change,
+        changePercent: c.changePercent,
+        high: c.high24h,
+        low: c.low24h,
+        previousClose: c.open24h,
+      };
+    } catch (err) {
+      return { ...empty(symbol), error: err instanceof Error ? err.message : "Failed" };
+    }
+  }
   try {
     const q = await getQuote(symbol);
     const known = q.c > 0 || q.pc > 0;

@@ -148,3 +148,54 @@ export function buildIntradayChart(
     day.map((b) => b.low || b.close),
   );
 }
+
+/** Seconds since 1970 → the same moment on a New York clock, stored as if UTC. */
+export function toNewYorkClock(unixSeconds: number): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(unixSeconds * 1000));
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  return Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second")) / 1000;
+}
+
+/**
+ * Round-the-clock markets (crypto) → the chart of the last 24 hours, from
+ * candles of [unix seconds, low, high, open, close, volume] in any order.
+ */
+export function buildRollingDayChart(
+  symbol: string,
+  candles: [number, number, number, number, number, number][],
+  nowSeconds: number,
+): ChartData | null {
+  const day = candles
+    .filter((c) => c[0] >= nowSeconds - 86_400 && c[4] > 0)
+    .sort((a, b) => a[0] - b[0]);
+  if (day.length === 0) return null;
+  return summarize(
+    symbol,
+    "1D",
+    day.map((c) => ({ t: toNewYorkClock(c[0]), c: c[4], v: c[5] })),
+    day[0][3],
+    day.map((c) => c[2]),
+    day.map((c) => c[1]),
+  );
+}
+
+/** Daily candles (any order) → bars for buildDailyChart, dated by UTC day. */
+export function candlesToDailyBars(candles: [number, number, number, number, number, number][]) {
+  return candles.map((c) => ({
+    date: new Date(c[0] * 1000).toISOString().slice(0, 10),
+    low: c[1],
+    high: c[2],
+    open: c[3],
+    close: c[4],
+    volume: c[5],
+  }));
+}

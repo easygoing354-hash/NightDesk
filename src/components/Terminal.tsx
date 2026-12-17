@@ -6,9 +6,11 @@ import {
   parseCommand,
   type FunctionCode,
 } from "@/lib/commands";
+import { isCrypto } from "@/lib/crypto";
 import type { Suggestion } from "@/lib/search";
 import { Clock } from "./Clock";
 import { CnScreen } from "./CnScreen";
+import { CryptoScreen } from "./CryptoScreen";
 import { DesScreen } from "./DesScreen";
 import { FaScreen } from "./FaScreen";
 import { GpScreen } from "./GpScreen";
@@ -152,8 +154,11 @@ export function Terminal() {
         <div className={styles.loaded}>
           {view.ticker ? (
             <>
-              <span className={styles.ticker}>{view.ticker} US</span>
-              <span className={styles.dim}> · EQUITY</span>
+              <span className={styles.ticker}>
+                {view.ticker}
+                {isCrypto(view.ticker) ? "" : " US"}
+              </span>
+              <span className={styles.dim}>{isCrypto(view.ticker) ? " · CRYPTO" : " · EQUITY"}</span>
             </>
           ) : (
             <span className={styles.dim}>NO SECURITY LOADED</span>
@@ -215,7 +220,12 @@ export function Terminal() {
       <main className={styles.panel}>
         {view.fn === null && <HomeScreen />}
         {view.fn === "HELP" && <HelpScreen />}
-        {view.fn === "DES" && view.ticker && <DesScreen key={view.ticker} ticker={view.ticker} />}
+        {view.fn === "DES" && view.ticker && !isCrypto(view.ticker) && (
+          <DesScreen key={view.ticker} ticker={view.ticker} />
+        )}
+        {view.fn === "DES" && isCrypto(view.ticker) && (
+          <CryptoScreen key={view.ticker} ticker={view.ticker!} />
+        )}
         {view.fn === "GP" && view.ticker && <GpScreen key={view.ticker} ticker={view.ticker} />}
         {view.fn === "FA" && view.ticker && <FaScreen key={view.ticker} ticker={view.ticker} />}
         {view.fn === "CN" && view.ticker && <CnScreen key={view.ticker} ticker={view.ticker} />}
