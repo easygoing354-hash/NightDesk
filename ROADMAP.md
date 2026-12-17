@@ -32,9 +32,10 @@ a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
 
 ## Going live
 
-- [ ] Free Finnhub API key.
-- [ ] GitHub default branch set to `main`.
-- [ ] Site online on Vercel (free), with `FINNHUB_API_KEY` set in its settings.
+- [x] Free Finnhub API key.
+- [x] GitHub default branch set to `main`.
+- [x] Site online on Vercel (free), with `FINNHUB_API_KEY` set in its settings:
+      https://night-desk-tawny.vercel.app/ (updates itself whenever `main` changes).
 
 ## Session log
 
@@ -45,3 +46,4 @@ a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
 | 2026-12-17 | Created `main`, combining the terminal and the agents. |
 | 2026-12-17 | New look chosen from five drafts: "Monolith + Aura" (black and gold, glowing aura). Terminal restyled to match. |
 | 2026-12-17 | Phase 1: `DES` with live Finnhub data, tested against a stand-in server. Waiting on a real key and Vercel to see it live. |
+| 2026-12-17 | NightDesk is online at night-desk-tawny.vercel.app with live Finnhub data. Checked AAPL, NVDA, SPY, BRK.B. |
