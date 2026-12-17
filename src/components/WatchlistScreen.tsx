@@ -3,6 +3,7 @@
 import { formatPrice, formatSigned } from "@/lib/des";
 import type { WatchQuote } from "@/lib/watchlist";
 import { ErrorPanel, ScreenTags, directionClass } from "./ScreenParts";
+import { Flash } from "./Flash";
 import styles from "./Terminal.module.css";
 import { useApi } from "./useApi";
 import { removeFromWatchlist, useWatchlist } from "./watchlistStore";
@@ -65,7 +66,9 @@ export function WatchlistScreen({ onOpen }: { onOpen: (command: string) => void 
                       </td>
                     ) : (
                       <>
-                        <td className={styles.watchPrice}>{q ? formatPrice(q.price) : "…"}</td>
+                        <td className={styles.watchPrice}>
+                          <Flash value={q?.price}>{q ? formatPrice(q.price) : "…"}</Flash>
+                        </td>
                         <td className={dir}>{q ? formatSigned(q.change) : ""}</td>
                         <td className={dir}>{q ? formatSigned(q.changePercent, "%") : ""}</td>
                         <td>

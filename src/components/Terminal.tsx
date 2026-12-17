@@ -17,6 +17,7 @@ import { GpScreen } from "./GpScreen";
 import { PortScreen } from "./PortScreen";
 import { HelpScreen, HomeScreen } from "./Screens";
 import styles from "./Terminal.module.css";
+import { TickerTape } from "./TickerTape";
 import { WatchlistScreen } from "./WatchlistScreen";
 import { addToWatchlist } from "./watchlistStore";
 
@@ -168,6 +169,8 @@ export function Terminal() {
         <Clock />
       </header>
 
+      <TickerTape onOpen={run} />
+
       <div className={styles.commandBar}>
         <span className={styles.prompt}>&gt;</span>
         <input
@@ -219,6 +222,7 @@ export function Terminal() {
       </div>
 
       <main className={styles.panel}>
+        <div key={`${view.fn}-${view.ticker}`} className={styles.screenEnter}>
         {view.fn === null && <HomeScreen onOpen={run} />}
         {view.fn === "HELP" && <HelpScreen />}
         {view.fn === "DES" && view.ticker && !isCrypto(view.ticker) && (
@@ -232,6 +236,7 @@ export function Terminal() {
         {view.fn === "CN" && view.ticker && <CnScreen key={view.ticker} ticker={view.ticker} />}
         {view.fn === "W" && <WatchlistScreen onOpen={run} />}
         {view.fn === "PORT" && <PortScreen onOpen={run} />}
+        </div>
       </main>
 
       <nav className={styles.functionStrip} aria-label="Functions">
