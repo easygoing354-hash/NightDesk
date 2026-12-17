@@ -1,16 +1,17 @@
 // GET /api/fa/AAPL → five years of financial statements from SEC filings.
+// GET /api/fa/AAPL?period=quarterly → the last eight quarters instead.
 
 import { isTicker } from "@/lib/commands";
 import { isCrypto } from "@/lib/crypto";
 import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
-import { buildFinancials, type FinancialsData } from "@/lib/financials";
+import { buildFinancials, type FinancialsData, type Period } from "@/lib/financials";
 import { cikFor, getCompanyFacts } from "@/lib/sec";
 
 // Annual reports change a few times a year at most, so keep answers for hours.
 const cache = new TimedCache<FinancialsData>(12 * 60 * 60 * 1000, 200);
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ symbol: string }> },
 ) {
   const symbol = decodeURIComponent((await params).symbol).toUpperCase();
@@ -25,7 +26,10 @@ export async function GET(
     );
   }
 
-  const hit = cache.get(symbol);
+  const period: Period =
+    new URL(request.url).searchParams.get("period") === "quarterly" ? "quarterly" : "annual";
+  const cacheKey = `${symbol}:${period}`;
+  const hit = cache.get(cacheKey);
   if (hit) return Response.json(hit);
 
   try {
@@ -36,11 +40,11 @@ export async function GET(
         404,
       );
     }
-    const data = buildFinancials(symbol, await getCompanyFacts(cik));
+    const data = buildFinancials(symbol, await getCompanyFacts(cik), period);
     if (!data) {
-      throw new DataError(`${symbol} has no annual US financial statements at the SEC.`, 404);
+      throw new DataError(`${symbol} has no ${period} US financial statements at the SEC.`, 404);
     }
-    cache.set(symbol, data);
+    cache.set(cacheKey, data);
     return Response.json(data);
   } catch (err) {
     return errorResponse(err, `FA ${symbol}`);

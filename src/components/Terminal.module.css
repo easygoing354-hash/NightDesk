@@ -659,6 +659,12 @@
   width: 15rem;
 }
 
+/* Eight quarters need more room than five years. */
+.faTable.faWide {
+  min-width: 62rem;
+  max-width: 70rem;
+}
+
 .faTable th:not(:first-child),
 .faTable td:not(:first-child) {
   padding-right: 0;
@@ -725,6 +731,10 @@
 @media (max-width: 720px) {
   .faTable {
     min-width: 34rem;
+  }
+
+  .faTable.faWide {
+    min-width: 56rem;
   }
 
   .faTable th:first-child,

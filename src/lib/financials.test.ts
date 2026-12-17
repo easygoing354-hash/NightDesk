@@ -104,3 +104,71 @@ describe("buildFinancials", () => {
     expect(buildFinancials("NONE", { cik: 2, entityName: "None", facts: {} })).toBeNull();
   });
 });
+
+describe("quarterly statements", () => {
+  // Fiscal year ends in December. Quarters are reported directly in 10-Qs,
+  // cash flow only "year to date", and the fourth quarter only as the full year.
+  const q = (start: string, end: string, val: number, form = "10-Q", filed = "2025-01-01"): SecFact => ({
+    start,
+    end,
+    val,
+    form,
+    filed,
+  });
+  const quarterly: SecCompanyFacts = {
+    cik: 2,
+    entityName: "Quarter Corp",
+    facts: {
+      "us-gaap": {
+        Revenues: {
+          units: {
+            USD: [
+              q("2024-01-01", "2024-03-31", 100),
+              q("2024-04-01", "2024-06-30", 110),
+              q("2024-01-01", "2024-06-30", 210),
+              q("2024-07-01", "2024-09-30", 120),
+              q("2024-01-01", "2024-09-30", 330),
+              q("2024-01-01", "2024-12-31", 460, "10-K", "2025-02-01"),
+              q("2025-01-01", "2025-03-31", 150, "10-Q", "2025-05-01"),
+            ],
+          },
+        },
+        NetCashProvidedByUsedInOperatingActivities: {
+          units: {
+            USD: [
+              q("2024-01-01", "2024-03-31", 10),
+              q("2024-01-01", "2024-06-30", 25),
+              q("2024-01-01", "2024-09-30", 45),
+              q("2024-01-01", "2024-12-31", 70, "10-K", "2025-02-01"),
+            ],
+          },
+        },
+        Assets: {
+          units: { USD: [{ end: "2024-12-31", val: 900, form: "10-K", filed: "2025-02-01" }] },
+        },
+      },
+    },
+  };
+
+  it("works out each quarter, including the fourth", () => {
+    const d = buildFinancials("QTR", quarterly, "quarterly")!;
+    expect(d.period).toBe("quarterly");
+    expect(d.years.map((y) => y.label)).toEqual([
+      "Q1 FY2024",
+      "Q2 FY2024",
+      "Q3 FY2024",
+      "Q4 FY2024",
+      "Q1 FY2025",
+    ]);
+    const row = (label: string) =>
+      d.sections.flatMap((s) => s.rows).find((r) => r.label === label)!.values;
+    // Q4 = full year 460 − nine months 330.
+    expect(row("Revenue")).toEqual([100, 110, 120, 130, 150]);
+    // Cash flow: each quarter is year-to-date minus the period before.
+    expect(row("Operating cash flow")).toEqual([10, 15, 20, 25, null]);
+    // Balances are the number on the quarter's last day.
+    expect(row("Total assets")).toEqual([null, null, null, 900, null]);
+    // Growth compares with the same quarter a year before.
+    expect(row("Revenue growth (vs year before)")).toEqual([null, null, null, null, 50]);
+  });
+});
