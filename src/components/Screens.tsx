@@ -2,17 +2,18 @@ import { FUNCTIONS } from "@/lib/commands";
 import styles from "./Terminal.module.css";
 
 const EXAMPLES = [
-  ["AAPL DES", "Apple: company description"],
-  ["MSFT GP", "Microsoft: price chart"],
-  ["NVDA FA", "Nvidia: five years of financial statements"],
-  ["TSLA CN", "Tesla: latest news"],
-  ["W", "Your watchlist (AMZN W adds Amazon)"],
-  ["META", "A ticker alone opens DES"],
+  ["PORT", "Your TFSA as a pie chart"],
+  ["AMD DES", "AMD: company description"],
+  ["ORCL GP", "Oracle: price chart"],
+  ["ELF FA", "e.l.f. Beauty: financial statements"],
+  ["CELH CN", "Celsius: latest news"],
+  ["W", "Your watchlist (TSLA W adds Tesla)"],
+  ["BTC", "Bitcoin (ETH for Ethereum)"],
   ["FA", "A function alone uses the current ticker"],
   ["HELP", "Every command"],
 ];
 
-export function HomeScreen() {
+export function HomeScreen({ onOpen }: { onOpen: (command: string) => void }) {
   return (
     <div className={styles.screen}>
       <h1 className={styles.logo}>NIGHTDESK</h1>
@@ -27,7 +28,11 @@ export function HomeScreen() {
         <tbody>
           {EXAMPLES.map(([cmd, what]) => (
             <tr key={cmd}>
-              <td className={styles.accent}>{cmd}</td>
+              <td>
+                <button className={styles.tickerButton} onClick={() => onOpen(cmd)}>
+                  {cmd}
+                </button>
+              </td>
               <td>{what}</td>
             </tr>
           ))}

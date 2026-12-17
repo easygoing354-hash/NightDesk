@@ -123,3 +123,8 @@ export interface FinnhubSearch {
 export function searchSymbols(q: string) {
   return call<FinnhubSearch>("/search", { q, exchange: "US" });
 }
+
+/** General market news by category ("general", "crypto", ...). */
+export function getMarketNews(category: string) {
+  return call<FinnhubNewsItem[]>("/news", { category });
+}

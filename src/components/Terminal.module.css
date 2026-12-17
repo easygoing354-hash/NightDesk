@@ -731,3 +731,81 @@
     background: var(--bg);
   }
 }
+
+/* ---- Portfolio (PORT) --------------------------------------------------- */
+
+.portLayout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 3rem;
+  margin-top: 1rem;
+}
+
+.pie {
+  width: min(26rem, 100%);
+  height: auto;
+  overflow: visible;
+}
+
+.pieSlice {
+  cursor: pointer;
+  transition: opacity 160ms ease, d 200ms ease;
+}
+
+.pieSweep {
+  transform-origin: 160px 160px;
+  animation: pieIn 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes pieIn {
+  from {
+    transform: rotate(-90deg) scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.pieLabel {
+  fill: var(--text);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+}
+
+.pieCenterLabel {
+  fill: var(--dim);
+  font-size: 13px;
+  letter-spacing: 0.25em;
+}
+
+.pieCenterValue {
+  fill: currentColor;
+  font-size: 26px;
+  font-weight: 300;
+}
+
+.portTable {
+  flex: 1 1 24rem;
+}
+
+.portRowActive td {
+  background: rgba(243, 220, 166, 0.06);
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.6rem;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pieSweep {
+    animation: none;
+  }
+}

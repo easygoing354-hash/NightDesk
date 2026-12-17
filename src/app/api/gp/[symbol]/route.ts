@@ -3,11 +3,15 @@
 import {
   buildDailyChart,
   buildIntradayChart,
+  buildRollingDayChart,
+  candlesToDailyBars,
   isChartRange,
   shiftDate,
   type ChartData,
 } from "@/lib/chart";
+import { getCandles, getDailyCandles, type CoinbaseCandle } from "@/lib/coinbase";
 import { isTicker } from "@/lib/commands";
+import { CRYPTO, isCrypto } from "@/lib/crypto";
 import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
 import { getQuote } from "@/lib/finnhub";
 import { getDailyHistory, type FmpDailyBar } from "@/lib/fmp";
@@ -19,6 +23,9 @@ import { getIntradayBars, type IntradayBar } from "@/lib/twelvedata";
 // bars from Twelve Data for a few minutes.
 const daily = new TimedCache<FmpDailyBar[]>(6 * 60 * 60 * 1000);
 const intraday = new TimedCache<IntradayBar[]>(3 * 60 * 1000);
+// Crypto comes from Coinbase (no key, generous limits).
+const cryptoDay = new TimedCache<CoinbaseCandle[]>(60 * 1000);
+const cryptoDaily = new TimedCache<CoinbaseCandle[]>(60 * 60 * 1000);
 
 export async function GET(
   request: Request,
@@ -37,7 +44,24 @@ export async function GET(
     const today = newYorkDay(new Date());
     let chart: ChartData | null;
 
-    if (range === "1D") {
+    if (isCrypto(symbol)) {
+      const product = CRYPTO[symbol].product;
+      if (range === "1D") {
+        let candles = cryptoDay.get(symbol);
+        if (!candles) {
+          candles = await getCandles(product, 300);
+          cryptoDay.set(symbol, candles);
+        }
+        chart = buildRollingDayChart(symbol, candles, Date.now() / 1000);
+      } else {
+        let candles = cryptoDaily.get(symbol);
+        if (!candles) {
+          candles = await getDailyCandles(product, 5 * 366 + 10);
+          cryptoDaily.set(symbol, candles);
+        }
+        chart = buildDailyChart(symbol, candlesToDailyBars(candles), range);
+      }
+    } else if (range === "1D") {
       let bars = intraday.get(symbol);
       if (!bars) {
         // The last few sessions, so weekends and holidays still show one.

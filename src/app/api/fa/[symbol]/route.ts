@@ -1,6 +1,7 @@
 // GET /api/fa/AAPL → five years of financial statements from SEC filings.
 
 import { isTicker } from "@/lib/commands";
+import { isCrypto } from "@/lib/crypto";
 import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
 import { buildFinancials, type FinancialsData } from "@/lib/financials";
 import { cikFor, getCompanyFacts } from "@/lib/sec";
@@ -15,6 +16,13 @@ export async function GET(
   const symbol = decodeURIComponent((await params).symbol).toUpperCase();
   if (!isTicker(symbol)) {
     return Response.json({ error: `${symbol} is not a valid ticker.` }, { status: 400 });
+  }
+
+  if (isCrypto(symbol)) {
+    return Response.json(
+      { error: `${symbol} is a cryptocurrency: it has no company financial statements.` },
+      { status: 404 },
+    );
   }
 
   const hit = cache.get(symbol);

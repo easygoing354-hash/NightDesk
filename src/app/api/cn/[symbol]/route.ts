@@ -3,7 +3,8 @@
 import { shiftDate } from "@/lib/chart";
 import { isTicker } from "@/lib/commands";
 import { TimedCache, errorResponse } from "@/lib/data-error";
-import { getCompanyNews } from "@/lib/finnhub";
+import { CRYPTO, isCrypto } from "@/lib/crypto";
+import { getCompanyNews, getMarketNews } from "@/lib/finnhub";
 import { newYorkDay } from "@/lib/market";
 import { buildNews, type NewsData } from "@/lib/news";
 
@@ -22,6 +23,19 @@ export async function GET(
   if (hit) return Response.json(hit);
 
   try {
+    if (isCrypto(symbol)) {
+      // Finnhub has crypto news as one feed; keep the stories about this coin.
+      const all = await getMarketNews("crypto");
+      const name = CRYPTO[symbol].name.toLowerCase();
+      const about = (Array.isArray(all) ? all : []).filter((n) =>
+        `${n.headline} ${n.summary ?? ""}`.toLowerCase().includes(name) ||
+        new RegExp(`\\b${symbol}\\b`, "i").test(n.headline),
+      );
+      const data = buildNews(symbol, about);
+      cache.set(symbol, data);
+      return Response.json(data);
+    }
+
     const today = newYorkDay(new Date());
     // Finnhub's free plan covers about a year of company news; a month is plenty here.
     const raw = await getCompanyNews(symbol, shiftDate(today, 1), today);

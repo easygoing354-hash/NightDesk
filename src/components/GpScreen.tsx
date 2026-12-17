@@ -10,6 +10,7 @@ import {
   type Time,
 } from "lightweight-charts";
 import { CHART_RANGES, type ChartData, type ChartRange } from "@/lib/chart";
+import { isCrypto } from "@/lib/crypto";
 import { formatBig, formatPrice, formatSigned } from "@/lib/des";
 import { ErrorPanel, LoadingPanel, ScreenTags, directionClass } from "./ScreenParts";
 import styles from "./Terminal.module.css";
@@ -76,7 +77,7 @@ export function GpScreen({ ticker }: { ticker: string }) {
 
   return (
     <div className={styles.screen}>
-      <ScreenTags parts={[`${d.symbol} US`, "GP", "Graph price"]} />
+      <ScreenTags parts={[isCrypto(d.symbol) ? d.symbol : `${d.symbol} US`, "GP", "Graph price"]} />
       <div className={styles.priceRow}>
         <span className={styles.price}>{formatPrice(d.last)}</span>
         <span className={`${styles.change} ${directionClass(d.change)}`}>
@@ -84,8 +85,13 @@ export function GpScreen({ ticker }: { ticker: string }) {
         </span>
       </div>
       <p className={styles.asOf}>
-        Change over {RANGE_LABEL[d.range].toLowerCase()}
-        {d.range === "1D" ? " · New York time · refreshes every minute" : " · daily closes"}
+        Change over{" "}
+        {isCrypto(d.symbol) && d.range === "1D" ? "24 hours" : RANGE_LABEL[d.range].toLowerCase()}
+        {d.range === "1D"
+          ? isCrypto(d.symbol)
+            ? " · New York time · trades around the clock"
+            : " · New York time · refreshes every minute"
+          : " · daily closes"}
       </p>
       {tabs}
       <PriceChart data={d} />
@@ -98,7 +104,7 @@ export function GpScreen({ ticker }: { ticker: string }) {
         ))}
       </div>
       <p className={styles.asOf}>
-        Data: Financial Modeling Prep · Charts:{" "}
+        Data: {isCrypto(d.symbol) ? "Coinbase" : d.range === "1D" ? "Twelve Data" : "Financial Modeling Prep"} · Charts:{" "}
         {/* The chart library's licence asks for this link to TradingView. */}
         <a className={styles.link} href="https://www.tradingview.com/" target="_blank" rel="noreferrer">
           TradingView Lightweight Charts
@@ -108,7 +114,7 @@ export function GpScreen({ ticker }: { ticker: string }) {
   );
 }
 
-function PriceChart({ data }: { data: ChartData }) {
+export function PriceChart({ data }: { data: ChartData }) {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
