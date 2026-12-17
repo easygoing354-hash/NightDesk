@@ -6,7 +6,7 @@ import { isTicker } from "@/lib/commands";
 import { isCrypto } from "@/lib/crypto";
 import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
 import { buildExplainer, completedDeals, type EarningsSurprise, type ExplainerData } from "@/lib/explainer";
-import { buildFinancials } from "@/lib/financials";
+import { acquisitionsByYear, buildFinancials } from "@/lib/financials";
 import { getEarningsSurprises } from "@/lib/finnhub";
 import { cikFor, getCompanyFacts, getRecentFilings } from "@/lib/sec";
 
@@ -48,7 +48,9 @@ export async function GET(
     const fa = buildFinancials(symbol, facts, "quarterly");
     const today = new Date().toISOString().slice(0, 10);
     const deals = filings ? completedDeals(cik, filings, today) : [];
-    const data = fa ? buildExplainer(fa, Array.isArray(earnings) ? earnings : [], deals) : null;
+    const data = fa
+      ? buildExplainer(fa, Array.isArray(earnings) ? earnings : [], deals, acquisitionsByYear(facts))
+      : null;
     if (!data) {
       throw new DataError(`${symbol} has no quarterly US reports at the SEC to explain.`, 404);
     }

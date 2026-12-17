@@ -4,7 +4,7 @@
 // Pure functions (no network), so they can be tested.
 
 import { formatBig } from "./des";
-import type { FinancialsData } from "./financials";
+import type { FinancialsData, YearTotal } from "./financials";
 
 /** A bar that adds to or takes from the running total, or shows a total. */
 export interface Step {
@@ -50,8 +50,8 @@ export type Scene =
       kind: "deals";
       title: string;
       caption: string;
-      labels: string[];
-      spent: (number | null)[];
+      /** Cash paid for other businesses, per fiscal year (the current one so far). */
+      years: YearTotal[];
       deals: Deal[];
     };
 
@@ -113,6 +113,7 @@ export function buildExplainer(
   fa: FinancialsData,
   earnings: EarningsSurprise[],
   deals: Deal[],
+  acquisitions: YearTotal[] = [],
 ): ExplainerData | null {
   const n = fa.years.length;
   if (n === 0) return null;
@@ -294,24 +295,23 @@ export function buildExplainer(
   }
 
   // 8. Buying other companies.
-  const spent = row("Acquisitions");
-  const totalSpent = spent.reduce<number>((sum, v) => sum + (v !== null ? -v : 0), 0);
+  const paid = acquisitions.filter((y) => y.value > 0);
+  const totalPaid = paid.reduce((sum, y) => sum + y.value, 0);
   scenes.push({
     kind: "deals",
     title: "Buying other companies",
     caption: `${
-      totalSpent > 0
-        ? `Over these ${n} quarters ${company} paid ${money(totalSpent)} in cash for other businesses (after the cash those businesses held).`
-        : spent.every((v) => v === null)
-          ? `${company} doesn't list cash paid for other businesses as its own line in these ${n} quarters, so any small purchases are folded into other spending.`
-          : `${company} spent no cash buying other businesses over these ${n} quarters.`
+      acquisitions.length === 0
+        ? `${company} doesn't list cash paid for other businesses as its own line, so any small purchases are folded into other spending.`
+        : totalPaid > 0
+          ? `${company} paid ${paid.map((y) => `${money(y.value)} in ${y.label}`).join(", ")} in cash for other businesses (after the cash those businesses held). Deals paid in shares aren't in these numbers.`
+          : `${company} paid no cash for other businesses in ${acquisitions.map((y) => y.label).join(", ")}.`
     } ${
       deals.length > 0
         ? `It filed ${deals.length === 1 ? "one notice" : `${deals.length} notices`} of a completed deal (buying or selling a business) in the last three years; open one to read it.`
         : "It filed no notice of a completed purchase or sale of a business in the last three years."
     }`,
-    labels: fa.years.map((y) => y.label),
-    spent: spent.map((v) => (v === null ? null : -v)),
+    years: acquisitions,
     deals,
   });
 

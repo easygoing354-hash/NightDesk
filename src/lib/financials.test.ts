@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFinancials, type SecCompanyFacts, type SecFact } from "./financials";
+import { acquisitionsByYear, buildFinancials, type SecCompanyFacts, type SecFact } from "./financials";
 
 const year = (y: number, val: number, extra: Partial<SecFact> = {}): SecFact => ({
   start: `${y - 1}-10-01`,
@@ -170,5 +170,43 @@ describe("quarterly statements", () => {
     expect(row("Total assets")).toEqual([null, null, null, 900, null]);
     // Growth compares with the same quarter a year before.
     expect(row("Revenue growth (vs year before)")).toEqual([null, null, null, null, 50]);
+  });
+});
+
+describe("acquisitions by year", () => {
+  it("uses each year's longest reported stretch, even when quarters are missing", () => {
+    const fact = (start: string, end: string, val: number, form = "10-Q"): SecFact => ({
+      start,
+      end,
+      val,
+      form,
+      filed: `${end.slice(0, 4)}-12-30`,
+    });
+    const d: SecCompanyFacts = {
+      cik: 3,
+      entityName: "Buyer Inc",
+      facts: {
+        "us-gaap": {
+          NetIncomeLoss: {
+            units: { USD: [fact("2023-01-01", "2023-12-31", 5, "10-K"), fact("2024-01-01", "2024-12-31", 6, "10-K")] },
+          },
+          PaymentsToAcquireBusinessesNetOfCashAcquired: {
+            units: {
+              USD: [
+                // Only "year to date" numbers: six and nine months, then the full year.
+                fact("2024-01-01", "2024-06-30", 1700),
+                fact("2024-01-01", "2024-09-30", 1700),
+                fact("2024-01-01", "2024-12-31", 1900, "10-K"),
+                fact("2025-01-01", "2025-06-30", 129),
+              ],
+            },
+          },
+        },
+      },
+    };
+    expect(acquisitionsByYear(d)).toEqual([
+      { label: "FY2024", value: 1900, partial: false },
+      { label: "FY2025 so far", value: 129, partial: true },
+    ]);
   });
 });

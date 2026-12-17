@@ -47,6 +47,10 @@ describe("explainer", () => {
       { period: "2026-03-31", actual: 1.6, estimate: 1.5 },
     ],
     [{ date: "2025-05-01", url: "https://www.sec.gov/x" }],
+    [
+      { label: "FY2025", value: 40, partial: false },
+      { label: "FY2026 so far", value: 0, partial: true },
+    ],
   )!;
   const scene = (kind: string, title?: string) =>
     data.scenes.find((s) => s.kind === kind && (!title || s.title === title))!;
@@ -71,7 +75,7 @@ describe("explainer", () => {
 
   it("counts money spent on acquisitions and lists deal filings", () => {
     const deals = scene("deals");
-    expect(deals.caption).toContain("paid $40 in cash");
+    expect(deals.caption).toContain("paid $40 in FY2025 in cash");
     expect(deals.kind === "deals" && deals.deals).toHaveLength(1);
   });
 });
