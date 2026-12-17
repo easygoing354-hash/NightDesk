@@ -16,6 +16,7 @@ import { DesScreen } from "./DesScreen";
 import { FaScreen } from "./FaScreen";
 import { GpScreen } from "./GpScreen";
 import { EqsScreen } from "./EqsScreen";
+import { ExpScreen } from "./ExpScreen";
 import { PortScreen } from "./PortScreen";
 import { HelpScreen, HomeScreen } from "./Screens";
 import styles from "./Terminal.module.css";
@@ -297,6 +298,7 @@ function PanelScreen({ view, onOpen }: { view: PanelView; onOpen: (command: stri
       {view.fn === "GP" && view.ticker && <GpScreen ticker={view.ticker} />}
       {view.fn === "FA" && view.ticker && <FaScreen ticker={view.ticker} />}
       {view.fn === "CN" && view.ticker && <CnScreen ticker={view.ticker} />}
+      {view.fn === "EXP" && view.ticker && <ExpScreen ticker={view.ticker} />}
       {view.fn === "W" && <WatchlistScreen onOpen={onOpen} />}
       {view.fn === "PORT" && <PortScreen onOpen={onOpen} />}
       {view.fn === "EQS" && <EqsScreen onOpen={onOpen} />}

@@ -12,14 +12,19 @@ See [ROADMAP.md](ROADMAP.md) for what's built, what's next, and the session log.
 |---|---|---|
 | `AAPL DES` | Company description with live price | Finnhub |
 | `AAPL GP` | Price chart: 1D, 1M, 1Y, 5Y | FMP (1M–5Y) and Twelve Data (1D) |
-| `AAPL FA` | Five years of income statement, margins, balance sheet, cash flow | SEC EDGAR (free, no key) |
+| `AAPL FA` | Income statement, margins, balance sheet, cash flow: five years or eight quarters | SEC EDGAR (free, no key) |
+| `AAPL EXP` | The latest quarterly report as an animated explainer: sales, where the money went, margins, beat or miss, cash, trend, acquisitions | SEC EDGAR and Finnhub |
 | `AAPL CN` | Company news, last 30 days | Finnhub |
 | `W` / `TSLA W` | Watchlist with live prices / add Tesla to it | Finnhub |
+| `PORT` | Your TFSA as a pie chart (percentages only, no dollar amounts) | Finnhub + the `PORTFOLIO` setting |
+| `EQS` | Stock screener: sector, size, dividend, swings | FMP |
+| `BTC` / `ETH` | Bitcoin or Ethereum: price, chart (`BTC GP`) and news (`BTC CN`) | Coinbase (free, no key) |
 | `HELP` | List of commands | – |
 | `HOME` | Start screen | – |
 
 Typing a ticker shows suggestions under the command bar; <kbd>Tab</kbd> picks the first.
-The clock knows NYSE holidays and 1 pm early closes.
+The clock knows NYSE holidays and 1 pm early closes. A ticker tape scrolls across the
+top, and **PANELS 1 · 2 · 4** shows several screens at once (the gold one gets commands).
 
 ## Research agents
 

@@ -4,6 +4,7 @@
 // FINNHUB_API_KEY environment variable and is never sent to the browser.
 
 import "server-only";
+import type { EarningsSurprise } from "./explainer";
 import { DataError } from "./data-error";
 
 export { DataError };
@@ -127,4 +128,9 @@ export function searchSymbols(q: string) {
 /** General market news by category ("general", "crypto", ...). */
 export function getMarketNews(category: string) {
   return call<FinnhubNewsItem[]>("/news", { category });
+}
+
+/** Earnings per share, reported vs analysts' average estimate, for recent quarters. */
+export function getEarningsSurprises(symbol: string) {
+  return call<EarningsSurprise[]>("/stock/earnings", { symbol });
 }

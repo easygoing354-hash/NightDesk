@@ -3,7 +3,7 @@
 // You type things like "AAPL DES" or "MSFT GP" into the command bar.
 // This file turns that text into a structured command the screen can act on.
 
-export type FunctionCode = "DES" | "GP" | "FA" | "CN" | "W" | "PORT" | "EQS" | "HELP";
+export type FunctionCode = "DES" | "GP" | "FA" | "CN" | "W" | "PORT" | "EQS" | "EXP" | "HELP";
 
 export interface FunctionInfo {
   code: FunctionCode;
@@ -36,6 +36,12 @@ export const FUNCTIONS: Record<FunctionCode, FunctionInfo> = {
     code: "CN",
     name: "Company News",
     description: "Latest headlines for the company",
+    needsTicker: true,
+  },
+  EXP: {
+    code: "EXP",
+    name: "Explainer",
+    description: "The latest earnings report as a short animated explainer",
     needsTicker: true,
   },
   W: {

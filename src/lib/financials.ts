@@ -93,6 +93,7 @@ const BALANCE: RowSpec[] = [
     tags: ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
   },
   { label: "Current assets", tags: ["AssetsCurrent"] },
+  { label: "Goodwill", tags: ["Goodwill"] },
   { label: "Total assets", tags: ["Assets"], total: true },
   { label: "Current liabilities", tags: ["LiabilitiesCurrent"] },
   { label: "Long-term debt", tags: ["LongTermDebtNoncurrent", "LongTermDebt"] },
@@ -122,6 +123,11 @@ const CASH_FLOW: RowSpec[] = [
   {
     label: "Financing cash flow",
     tags: ["NetCashProvidedByUsedInFinancingActivities", "NetCashProvidedByUsedInFinancingActivitiesContinuingOperations"],
+  },
+  {
+    label: "Acquisitions",
+    tags: ["PaymentsToAcquireBusinessesNetOfCashAcquired", "PaymentsToAcquireBusinessesGross"],
+    negate: true,
   },
   { label: "Dividends paid", tags: ["PaymentsOfDividends", "PaymentsOfDividendsCommonStock"], negate: true },
   { label: "Share buybacks", tags: ["PaymentsForRepurchaseOfCommonStock"], negate: true },
