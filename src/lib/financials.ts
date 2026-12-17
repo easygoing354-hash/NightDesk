@@ -41,7 +41,8 @@ export interface FinancialSection {
 export interface FinancialsData {
   symbol: string;
   name: string;
-  /** Fiscal years, oldest first, e.g. { label: "FY2026", end: "2026-09-26" }. */
+  period: Period;
+  /** Fiscal years or quarters, oldest first, e.g. { label: "FY2026", end: "2026-09-26" }. */
   years: { label: string; end: string }[];
   sections: FinancialSection[];
 }
@@ -109,7 +110,11 @@ const CASH_FLOW: RowSpec[] = [
     tags: ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"],
     total: true,
   },
-  { label: "Capital spending", tags: ["PaymentsToAcquirePropertyPlantAndEquipment"], negate: true },
+  {
+    label: "Capital spending",
+    tags: ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"],
+    negate: true,
+  },
   {
     label: "Investing cash flow",
     tags: ["NetCashProvidedByUsedInInvestingActivities", "NetCashProvidedByUsedInInvestingActivitiesContinuingOperations"],
@@ -126,63 +131,67 @@ function days(start: string, end: string): number {
   return (Date.parse(end) - Date.parse(start)) / 86_400_000;
 }
 
-/** Full-year numbers from annual reports, keyed by period end date. */
-function annualValues(
-  facts: SecCompanyFacts,
-  tag: string,
-  unit: string,
-): Map<string, number> {
+/** Annual or quarterly statements. */
+export type Period = "annual" | "quarterly";
+
+const QUARTERLY_FORMS = new Set([...ANNUAL_FORMS, "10-Q", "10-Q/A"]);
+
+const isYearLong = (f: SecFact) =>
+  !f.start || (days(f.start, f.end) >= 340 && days(f.start, f.end) <= 380);
+
+const isQuarterLong = (start: string, end: string) =>
+  days(start, end) >= 75 && days(start, end) <= 105;
+
+/** A reported period: "2024-01-01|2024-03-31", or "|2024-03-31" for a balance on a date. */
+const keyOf = (f: { start?: string; end: string }) => `${f.start ?? ""}|${f.end}`;
+
+/** The facts for one tag that suit the chosen period. */
+function factsFor(facts: SecCompanyFacts, tag: string, unit: string, period: Period): SecFact[] {
   const list = facts.facts["us-gaap"]?.[tag]?.units[unit] ?? [];
+  return period === "annual"
+    ? list.filter((f) => ANNUAL_FORMS.has(f.form) && isYearLong(f))
+    : list.filter((f) => QUARTERLY_FORMS.has(f.form) && (!f.start || days(f.start, f.end) <= 380));
+}
+
+/** Each reported period's number; the most recently filed wins (it includes corrections). */
+function latestValues(list: SecFact[]): Map<string, number> {
   const best = new Map<string, SecFact>();
   for (const f of list) {
-    if (!ANNUAL_FORMS.has(f.form)) continue;
-    // Flows (revenue, cash flow) must cover about a year; balances have no start.
-    if (f.start && (days(f.start, f.end) < 340 || days(f.start, f.end) > 380)) continue;
-    const seen = best.get(f.end);
-    // Prefer the most recently filed number (it includes corrections).
-    if (!seen || f.filed > seen.filed) best.set(f.end, f);
+    const seen = best.get(keyOf(f));
+    if (!seen || f.filed > seen.filed) best.set(keyOf(f), f);
   }
-  return new Map([...best].map(([end, f]) => [end, f.val]));
+  return new Map([...best].map(([key, f]) => [key, f.val]));
 }
 
 /**
  * Per-share numbers and share counts, adjusted for stock splits.
  *
- * Each annual report restates its own years after a split, but older years
- * are only found in older reports. So, going from the newest report back,
- * each older report is scaled by how much a year it shares with a newer
- * report changed (e.g. EPS 3.85 before a 10-for-1 split becomes 0.385).
+ * Each report restates the periods it repeats after a split, but older
+ * periods are only found in older reports. So, going from the newest report
+ * back, each older report is scaled by how much a period it shares with a
+ * newer report changed (e.g. EPS 3.85 before a 10-for-1 split becomes 0.385).
+ * A report that shares nothing with newer ones takes the next newer report's scale.
  */
-function splitAdjustedValues(
-  facts: SecCompanyFacts,
-  tag: string,
-  unit: string,
-): Map<string, number> {
-  const list = (facts.facts["us-gaap"]?.[tag]?.units[unit] ?? []).filter(
-    (f) =>
-      ANNUAL_FORMS.has(f.form) &&
-      (!f.start || (days(f.start, f.end) >= 340 && days(f.start, f.end) <= 380)),
-  );
+function splitAdjustedValues(list: SecFact[]): Map<string, number> {
   const byFiling = new Map<string, Map<string, number>>();
   for (const f of list) {
     if (!byFiling.has(f.filed)) byFiling.set(f.filed, new Map());
-    byFiling.get(f.filed)!.set(f.end, f.val);
+    byFiling.get(f.filed)!.set(keyOf(f), f.val);
   }
 
   const adjusted = new Map<string, number>();
+  let factor = 1;
   for (const filed of [...byFiling.keys()].sort().reverse()) {
     const values = byFiling.get(filed)!;
-    let factor = 1;
-    for (const [end, val] of values) {
-      const newer = adjusted.get(end);
+    for (const [key, val] of values) {
+      const newer = adjusted.get(key);
       if (newer !== undefined && val !== 0) {
-        factor = newer / val;
+        factor = snapToSplit(newer / val);
         break;
       }
     }
-    factor = snapToSplit(factor);
-    for (const [end, val] of values) {
-      if (!adjusted.has(end)) adjusted.set(end, val * factor);
+    for (const [key, val] of values) {
+      if (!adjusted.has(key)) adjusted.set(key, val * factor);
     }
   }
   return adjusted;
@@ -205,41 +214,91 @@ function snapToSplit(factor: number): number {
   return factor >= 1 ? nearest : 1 / nearest;
 }
 
+/** Same date, allowing a few days' difference ("the last Saturday of September"). */
+const near = (a: string, b: string) => Math.abs(days(a, b)) <= 7;
+
+interface Reported {
+  start: string;
+  end: string;
+  val: number;
+}
+
+function parseKeys(values: Map<string, number>): Reported[] {
+  return [...values].map(([key, val]) => {
+    const [start, end] = key.split("|");
+    return { start, end, val };
+  });
+}
+
 /**
- * Matches a period end date to one of the fiscal year ends, allowing a few
- * days' difference (some companies end the year on "the last Saturday").
+ * One quarter's number ending on `end`. Companies report most quarters
+ * directly, but some figures only as "year to date" (cash flow) or for the
+ * full year (the fourth quarter). Then the quarter is the longer period
+ * minus the same period cut three months shorter: e.g. Q4 = year − nine months.
+ * Balances are simply the number on that date. Share counts are averages
+ * and can't be subtracted: the shortest period ending there is used.
  */
-function matchYear(ends: string[], end: string): string | null {
-  for (const e of ends) {
-    if (Math.abs(days(e, end)) <= 7) return e;
+function quarterValue(reported: Reported[], end: string, additive: boolean): number | null {
+  const ending = reported.filter((r) => near(r.end, end));
+  const balance = ending.find((r) => r.start === "");
+  if (balance) return balance.val;
+
+  const direct = ending.find((r) => isQuarterLong(r.start, r.end));
+  if (direct) return direct.val;
+
+  const longer = ending
+    .filter((r) => r.start !== "")
+    .sort((a, b) => days(a.start, a.end) - days(b.start, b.end));
+  if (!additive) return longer[0]?.val ?? null;
+
+  for (const whole of longer) {
+    const part = reported.find(
+      (r) => r.start !== "" && near(r.start, whole.start) && isQuarterLong(r.end, whole.end),
+    );
+    if (part) return whole.val - part.val;
   }
   return null;
 }
 
-function buildRow(facts: SecCompanyFacts, ends: string[], spec: RowSpec): FinancialRow {
-  const unit = spec.unit ?? "USD";
-  const byTag = spec.tags.map((tag) => {
-    const values = new Map<string, number>();
-    const raw =
-      spec.format === "perShare" || spec.format === "shares"
-        ? splitAdjustedValues(facts, tag, unit)
-        : annualValues(facts, tag, unit);
-    for (const [end, val] of raw) {
-      const year = matchYear(ends, end);
-      if (year && !values.has(year)) values.set(year, val);
-    }
-    return values;
-  });
+/** One row's numbers, one per period end in `ends`. */
+function series(
+  facts: SecCompanyFacts,
+  tag: string,
+  unit: string,
+  format: RowFormat,
+  period: Period,
+  ends: string[],
+): (number | null)[] {
+  const list = factsFor(facts, tag, unit, period);
+  const values =
+    format === "perShare" || format === "shares" ? splitAdjustedValues(list) : latestValues(list);
+  const reported = parseKeys(values);
+  if (period === "quarterly") {
+    return ends.map((end) => quarterValue(reported, end, format !== "shares"));
+  }
+  return ends.map((end) => reported.find((r) => near(r.end, end))?.val ?? null);
+}
+
+function buildRow(
+  facts: SecCompanyFacts,
+  ends: string[],
+  spec: RowSpec,
+  period: Period,
+): FinancialRow {
+  const format = spec.format ?? "money";
+  const byTag = spec.tags.map((tag) =>
+    series(facts, tag, spec.unit ?? "USD", format, period, ends),
+  );
   return {
     label: spec.label,
-    format: spec.format ?? "money",
+    format,
     total: spec.total,
-    // For each year, the first tag that has a number wins: companies
+    // For each period, the first tag that has a number wins: companies
     // sometimes switch tags between years.
-    values: ends.map((end) => {
+    values: ends.map((_, i) => {
       for (const values of byTag) {
-        const v = values.get(end);
-        if (v !== undefined) return spec.negate ? -v : v;
+        const v = values[i];
+        if (v !== null) return spec.negate ? -v : v;
       }
       return null;
     }),
@@ -253,26 +312,68 @@ function ratio(a: (number | null)[], b: (number | null)[]): (number | null)[] {
   });
 }
 
-/** The last `count` fiscal years of statements, or null when SEC has none. */
-export function buildFinancials(
-  symbol: string,
-  facts: SecCompanyFacts,
-  count = 5,
-): FinancialsData | null {
-  // Fiscal year ends come from the full-year figures that nearly every company reports.
-  const anchors = ["NetIncomeLoss", "ProfitLoss", ...REVENUE, "NetCashProvidedByUsedInOperatingActivities"];
+// Fiscal periods come from the figures that nearly every company reports.
+const ANCHORS = ["NetIncomeLoss", "ProfitLoss", ...REVENUE, "NetCashProvidedByUsedInOperatingActivities"];
+
+/** Fiscal year end dates, oldest first. */
+function yearEnds(facts: SecCompanyFacts): string[] {
   let ends: string[] = [];
-  for (const tag of anchors) {
-    const found = [...annualValues(facts, tag, "USD").keys()].sort();
+  for (const tag of ANCHORS) {
+    const found = [...new Set(factsFor(facts, tag, "USD", "annual").map((f) => f.end))].sort();
     if (found.length > ends.length) ends = found;
   }
   // Drop near-duplicates (a 52/53-week year reported with two slightly different end dates).
-  ends = ends.filter((e, i) => i === 0 || days(ends[i - 1], e) > 300).slice(-count);
+  return ends.filter((e, i) => i === 0 || days(ends[i - 1], e) > 300);
+}
+
+/** Quarter end dates that have a net income or revenue number, oldest first. */
+function quarterEnds(facts: SecCompanyFacts): string[] {
+  const candidates = new Set<string>();
+  for (const tag of ANCHORS) {
+    for (const f of factsFor(facts, tag, "USD", "quarterly")) if (f.start) candidates.add(f.end);
+  }
+  const sorted = [...candidates].sort().filter((e, i, all) => i === 0 || days(all[i - 1], e) > 20);
+  const anchors = ANCHORS.slice(0, -1).map((tag) =>
+    series(facts, tag, "USD", "money", "quarterly", sorted),
+  );
+  return sorted.filter((_, i) => anchors.some((values) => values[i] !== null));
+}
+
+/** "Q3 FY2026": the fiscal year is the first year end on or after the quarter. */
+function quarterLabel(end: string, yearEndDates: string[]): string {
+  let fiscalEnd = yearEndDates.find((y) => days(end, y) >= -7);
+  if (!fiscalEnd) {
+    // The current fiscal year hasn't ended yet: count on from the last one.
+    const last = yearEndDates.at(-1);
+    if (!last) return end;
+    const date = new Date(last);
+    while (days(end, date.toISOString().slice(0, 10)) < -7) {
+      date.setUTCFullYear(date.getUTCFullYear() + 1);
+    }
+    fiscalEnd = date.toISOString().slice(0, 10);
+  }
+  const quarter = Math.min(4, Math.max(1, 4 - Math.round(days(end, fiscalEnd) / 91.3)));
+  return `Q${quarter} ${fiscalLabel(fiscalEnd)}`;
+}
+
+/** Statements for the last `count` fiscal years (or quarters), or null when SEC has none. */
+export function buildFinancials(
+  symbol: string,
+  facts: SecCompanyFacts,
+  period: Period = "annual",
+  count = period === "annual" ? 5 : 8,
+): FinancialsData | null {
+  const years = yearEnds(facts);
+  // Growth compares with the year before, or the same quarter a year before,
+  // so a few extra earlier periods are built and then cut off.
+  const lag = period === "annual" ? 1 : 4;
+  const ends = (period === "annual" ? years : quarterEnds(facts)).slice(-(count + lag));
   if (ends.length === 0) return null;
 
-  const income = INCOME.map((spec) => buildRow(facts, ends, spec));
-  const balance = BALANCE.map((spec) => buildRow(facts, ends, spec));
-  const cash = CASH_FLOW.map((spec) => buildRow(facts, ends, spec));
+  const build = (specs: RowSpec[]) => specs.map((spec) => buildRow(facts, ends, spec, period));
+  const income = build(INCOME);
+  const balance = build(BALANCE);
+  const cash = build(CASH_FLOW);
 
   const get = (rows: FinancialRow[], label: string) => rows.find((r) => r.label === label)!.values;
   const revenue = get(income, "Revenue");
@@ -292,24 +393,36 @@ export function buildFinancials(
     { label: "Gross margin", format: "percent", values: ratio(gross, revenue) },
     { label: "Operating margin", format: "percent", values: ratio(get(income, "Operating income"), revenue) },
     { label: "Net margin", format: "percent", values: ratio(get(income, "Net income"), revenue) },
-    { label: "Revenue growth", format: "percent", values: revenue.map((r, i) => {
-      const prev = i > 0 ? revenue[i - 1] : null;
-      return r === null || prev === null || prev === 0 ? null : ((r - prev) / Math.abs(prev)) * 100;
-    }) },
+    {
+      label: period === "annual" ? "Revenue growth" : "Revenue growth (vs year before)",
+      format: "percent",
+      values: revenue.map((r, i) => {
+        const prev = i >= lag ? revenue[i - lag] : null;
+        return r === null || prev === null || prev === 0 ? null : ((r - prev) / Math.abs(prev)) * 100;
+      }),
+    },
   ];
 
-  const hasData = (rows: FinancialRow[]) => rows.filter((r) => r.values.some((v) => v !== null));
+  const shown = Math.min(count, ends.length);
+  const trim = (rows: FinancialRow[]) =>
+    rows
+      .map((r) => ({ ...r, values: r.values.slice(-shown) }))
+      .filter((r) => r.values.some((v) => v !== null));
   const sections: FinancialSection[] = [
-    { title: "Income statement", rows: hasData(income) },
-    { title: "Margins", rows: hasData(margins) },
-    { title: "Balance sheet", rows: hasData(balance) },
-    { title: "Cash flow", rows: hasData(cash) },
+    { title: "Income statement", rows: trim(income) },
+    { title: "Margins", rows: trim(margins) },
+    { title: "Balance sheet", rows: trim(balance) },
+    { title: "Cash flow", rows: trim(cash) },
   ].filter((s) => s.rows.length > 0);
 
   return {
     symbol,
     name: facts.entityName,
-    years: ends.map((end) => ({ label: fiscalLabel(end), end })),
+    period,
+    years: ends.slice(-shown).map((end) => ({
+      label: period === "annual" ? fiscalLabel(end) : quarterLabel(end, years),
+      end,
+    })),
     sections,
   };
 }
