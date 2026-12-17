@@ -1,0 +1,12 @@
+@AGENTS.md
+
+# NightDesk – notes for Claude
+
+- The owner does not code. Claude writes all code; explain changes in plain language.
+- Work happens in ~30-minute sessions. Keep each session's change small, working, and
+  committed. Update the session log in `ROADMAP.md` at the end of every session.
+- Commands follow `TICKER FUNCTION`. New functions are registered in `FUNCTIONS` in
+  `src/lib/commands.ts`, then rendered in `src/components/Terminal.tsx`.
+- API keys never go in browser code: call data providers from server-side route
+  handlers and read keys from environment variables.
+- Before finishing: `npm test`, `npm run lint`, `npm run build`.
