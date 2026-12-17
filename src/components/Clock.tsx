@@ -9,14 +9,21 @@ import {
 } from "@/lib/market";
 import styles from "./Terminal.module.css";
 
-const SESSION_CLASS: Record<MarketSession, string> = {
+const SESSION_LABEL: Record<MarketSession, string> = {
+  OPEN: "MARKET OPEN",
+  "PRE-MARKET": "PRE-MARKET",
+  "AFTER-HOURS": "AFTER-HOURS",
+  CLOSED: "MARKET CLOSED",
+};
+
+const SESSION_DOT: Record<MarketSession, string> = {
   OPEN: styles.sessionOpen,
   "PRE-MARKET": styles.sessionExtended,
   "AFTER-HOURS": styles.sessionExtended,
   CLOSED: styles.sessionClosed,
 };
 
-/** New York clock and market session badge, ticking every second. */
+/** New York clock and market session, ticking every second. */
 export function Clock() {
   // The time is only read in the browser, after the page has loaded,
   // so the server never bakes a stale time into the page.
@@ -30,17 +37,18 @@ export function Clock() {
   }, []);
 
   if (!now) {
-    return <div className={styles.clock}>--:--:-- NY</div>;
+    return <div className={styles.clock}>--:--:-- ET</div>;
   }
 
   const session = marketSession(now);
   return (
     <div className={styles.clock}>
-      <span className={`${styles.session} ${SESSION_CLASS[session]}`}>
-        {session}
+      <span className={styles.session}>
+        <span className={`${styles.dot} ${SESSION_DOT[session]}`} />
+        {SESSION_LABEL[session]}
       </span>
-      <span className={styles.dim}>{formatNewYorkDate(now)}</span>
-      <span>{formatNewYorkTime(now)} NY</span>
+      <span>{formatNewYorkDate(now)}</span>
+      <span className={styles.clockTime}>{formatNewYorkTime(now)} ET</span>
     </div>
   );
 }

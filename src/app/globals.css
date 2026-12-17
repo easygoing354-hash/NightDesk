@@ -1,14 +1,15 @@
 :root {
-  --bg: #05070b;
-  --bar: #0d1118;
-  --line: #222a36;
-  --text: #f0b44a;
-  --text-bright: #ffd27a;
-  --text-dim: #7d7462;
-  --accent: #ff9f1a;
-  --header: #6fb3ff;
-  --up: #2fd16b;
-  --down: #ff4d4d;
+  --bg: #040405;
+  --panel: rgba(10, 11, 13, 0.72);
+  --line: rgba(216, 180, 106, 0.22);
+  --line-soft: rgba(216, 180, 106, 0.1);
+  --text: #c9d3d8;
+  --dim: #8d9aa2;
+  --gold: #f3dca6;
+  --gold-deep: #d8b46a;
+  --beam: rgba(120, 215, 230, 0.1);
+  --up: #7fe0c4;
+  --down: #e0705a;
 
   color-scheme: dark;
 }
@@ -31,13 +32,12 @@ body {
 
 kbd {
   font: inherit;
-  padding: 0 0.3rem;
+  padding: 0 0.35rem;
   border: 1px solid var(--line);
-  border-radius: 2px;
-  color: var(--text-bright);
+  color: var(--gold);
 }
 
 ::selection {
-  background: var(--accent);
-  color: #000;
+  background: var(--gold);
+  color: #1a1408;
 }

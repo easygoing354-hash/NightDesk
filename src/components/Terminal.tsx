@@ -98,15 +98,15 @@ export function Terminal() {
 
   return (
     <div className={styles.terminal}>
+      <div className={styles.beam} aria-hidden="true" />
+      <div className={styles.aura} aria-hidden="true" />
       <header className={styles.topBar}>
-        <div className={styles.brand}>
-          NIGHT<span className={styles.accent}>DESK</span>
-        </div>
+        <div className={styles.brand}>NIGHTDESK</div>
         <div className={styles.loaded}>
           {view.ticker ? (
             <>
-              <span className={styles.dim}>SECURITY</span>{" "}
               <span className={styles.ticker}>{view.ticker} US</span>
+              <span className={styles.dim}> · EQUITY</span>
             </>
           ) : (
             <span className={styles.dim}>NO SECURITY LOADED</span>
@@ -126,7 +126,7 @@ export function Terminal() {
             setHistoryIndex(-1);
           }}
           onKeyDown={onKeyDown}
-          placeholder="TICKER FUNCTION  (e.g. AAPL DES)"
+          placeholder="e.g. AAPL DES"
           spellCheck={false}
           autoComplete="off"
           autoCapitalize="characters"

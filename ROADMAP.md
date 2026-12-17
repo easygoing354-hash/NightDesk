@@ -15,6 +15,13 @@ Built in ~30-minute sessions. Each session ends with something working.
 - [ ] **Phase 6+ – Ideas.** Several panels at once, screener, ticker autocomplete,
       market holidays, crypto / FX / macro data.
 
+## Design
+
+Look: "Monolith + Aura", Draft E on the design canvas
+(https://claude.ai/artifact/UofqEAEqXfQQ8fGsyDQq7K, private to the owner).
+Black and gold, large thin numbers, a soft golden aura behind the main panel,
+a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
+
 ## Before Phase 1
 
 - [ ] Put the site online (Vercel, free) so it opens from any browser.
@@ -27,3 +34,4 @@ Built in ~30-minute sessions. Each session ends with something working.
 | 2026-12-17 | Added the general-purpose `comparer` and `reviewer` agents. |
 | 2026-12-17 | Session 1: project created; Phase 0 skeleton built and tested. |
 | 2026-12-17 | Created `main`, combining the terminal and the agents. |
+| 2026-12-17 | New look chosen from five drafts: "Monolith + Aura" (black and gold, glowing aura). Terminal restyled to match. |
