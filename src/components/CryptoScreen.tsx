@@ -6,6 +6,7 @@ import { formatBig, formatPrice, formatSigned } from "@/lib/des";
 import { formatNewYorkTime } from "@/lib/market";
 import { PriceChart } from "./GpScreen";
 import { ErrorPanel, LoadingPanel, ScreenTags, directionClass } from "./ScreenParts";
+import { Flash } from "./Flash";
 import styles from "./Terminal.module.css";
 import { useApi } from "./useApi";
 
@@ -33,7 +34,9 @@ export function CryptoScreen({ ticker }: { ticker: string }) {
       <ScreenTags parts={[d.symbol, "Crypto", "Coinbase"]} />
       <h1 className={styles.desName}>{d.name}</h1>
       <div className={styles.priceRow}>
-        <span className={styles.price}>{formatPrice(d.price)}</span>
+        <Flash value={d.price} className={styles.price}>
+          {formatPrice(d.price)}
+        </Flash>
         <span className={`${styles.change} ${directionClass(d.change)}`}>
           {formatSigned(d.change)} · {formatSigned(d.changePercent, "%")}
         </span>

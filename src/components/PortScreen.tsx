@@ -4,6 +4,7 @@ import { useState } from "react";
 import { formatPrice, formatSigned } from "@/lib/des";
 import { HOLDING_SYMBOLS, type PortfolioData, type PortfolioRow } from "@/lib/portfolio";
 import { ErrorPanel, LoadingPanel, ScreenTags, directionClass } from "./ScreenParts";
+import { Flash } from "./Flash";
 import styles from "./Terminal.module.css";
 import { useApi } from "./useApi";
 
@@ -69,7 +70,9 @@ export function PortScreen({ onOpen }: { onOpen: (command: string) => void }) {
                   </button>
                 </td>
                 <td className={styles.watchPrice}>{r.weight.toFixed(1)}%</td>
-                <td>{formatPrice(r.price)}</td>
+                <td>
+                  <Flash value={r.price}>{formatPrice(r.price)}</Flash>
+                </td>
                 <td className={directionClass(r.dayChangePercent)}>{formatSigned(r.dayChangePercent, "%")}</td>
                 <td className={directionClass(r.gainPercent)}>{formatSigned(r.gainPercent, "%")}</td>
               </tr>

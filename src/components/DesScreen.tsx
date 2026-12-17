@@ -10,6 +10,7 @@ import {
   type DesData,
 } from "@/lib/des";
 import { formatNewYorkTime } from "@/lib/market";
+import { Flash } from "./Flash";
 import styles from "./Terminal.module.css";
 
 const REFRESH_MS = 60_000;
@@ -106,7 +107,9 @@ export function DesScreen({ ticker }: { ticker: string }) {
       <h1 className={styles.desName}>{d.name}</h1>
 
       <div className={styles.priceRow}>
-        <span className={styles.price}>{formatPrice(d.price)}</span>
+        <Flash value={d.price} className={styles.price}>
+          {formatPrice(d.price)}
+        </Flash>
         <span className={`${styles.change} ${direction}`}>
           {formatSigned(d.change)} · {formatSigned(d.changePercent, "%")}
         </span>
