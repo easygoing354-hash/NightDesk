@@ -50,7 +50,7 @@ a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
 - [x] Site online on Vercel (free), with `FINNHUB_API_KEY` set in its settings:
       https://night-desk-tawny.vercel.app/ (updates itself whenever `main` changes).
 - [x] Free FMP API key added on Vercel as `FMP_API_KEY` (for `GP` 1M / 1Y / 5Y).
-- [ ] Free Twelve Data key added on Vercel as `TWELVEDATA_API_KEY` (for `GP` 1D), then redeploy.
+- [x] Free Twelve Data key added on Vercel as `TWELVEDATA_API_KEY` (for `GP` 1D).
 
 ## Session log
 
@@ -64,3 +64,4 @@ a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
 | 2026-12-17 | NightDesk is online at night-desk-tawny.vercel.app with live Finnhub data. Checked AAPL, NVDA, SPY, BRK.B. |
 | 2026-12-17 | Phases 2–5 in one go: `GP` charts (FMP), `FA` statements (SEC), `CN` news, `W` watchlist. Plus ticker suggestions and market holidays. Tested against stand-in servers; FA checked against real Apple and Microsoft filings. `GP` waits on an FMP key. |
 | 2026-12-17 | FMP key live: 1M / 1Y / 5Y charts show real prices. FMP's free plan has no intraday data, so 1D now uses Twelve Data (tested with real Apple prices via their demo key). Waiting on a Twelve Data key. |
+| 2026-12-17 | Twelve Data key live: all four GP ranges show real prices. Checked AAPL, NVDA, TSLA. |
