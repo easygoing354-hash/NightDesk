@@ -2,9 +2,9 @@
 
 A personal, Bloomberg-style stock research terminal, built a little at a time (about 30 minutes a day).
 
-## What's here so far
+## Agents
 
-Two general-purpose agents, in `.claude/agents/`. They work in any Claude Code session opened on this repo.
+Every agent available in this project. This list is kept up to date whenever an agent is added or removed. You can also ask Claude "what agents do I have?" in any session on this project.
 
 | Agent | What it does | How to use it |
 |---|---|---|
