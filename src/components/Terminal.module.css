@@ -396,4 +396,97 @@
   .table td {
     padding-right: 0.9rem;
   }
+
+  .statGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .statValue {
+    font-size: 1.05rem;
+  }
+}
+
+/* ---- DES screen ------------------------------------------------------- */
+
+.desTags {
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  color: #a7b2b8;
+  text-transform: uppercase;
+}
+
+.desName {
+  margin: 0.6rem 0 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: clamp(1.6rem, 4vw, 2.6rem);
+  line-height: 1.1;
+  letter-spacing: 0.15em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+
+.priceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 1.8rem;
+  margin-top: 1rem;
+}
+
+.price {
+  font-weight: 300;
+  font-size: clamp(3.2rem, 9vw, 6rem);
+  line-height: 1;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 30px rgba(255, 220, 160, 0.55), 0 0 2px rgba(255, 255, 255, 0.8);
+}
+
+.change {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 12px currentColor;
+}
+
+.asOf {
+  font-size: 0.75rem;
+  color: var(--dim);
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 1.2rem 2rem;
+  margin-top: 1.4rem;
+  padding: 1.2rem 1.4rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 0 28px rgba(216, 180, 106, 0.07),
+    inset 0 1px 0 rgba(255, 230, 180, 0.1);
+}
+
+.statLabel {
+  font-size: 0.75rem;
+  color: var(--dim);
+}
+
+.statValue {
+  margin-top: 0.25rem;
+  font-size: 1.3rem;
+  font-weight: 300;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.link {
+  color: var(--gold);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.link:hover {
+  border-bottom-color: var(--gold);
 }

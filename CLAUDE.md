@@ -9,4 +9,6 @@
   `src/lib/commands.ts`, then rendered in `src/components/Terminal.tsx`.
 - API keys never go in browser code: call data providers from server-side route
   handlers and read keys from environment variables.
+- Data: Finnhub via `src/lib/finnhub.ts` (server only, key in `FINNHUB_API_KEY`).
+  `FINNHUB_BASE_URL` can point at a stand-in server for local testing.
 - Before finishing: `npm test`, `npm run lint`, `npm run build`.

@@ -7,6 +7,7 @@ import {
   type FunctionCode,
 } from "@/lib/commands";
 import { Clock } from "./Clock";
+import { DesScreen } from "./DesScreen";
 import { ComingSoonScreen, HelpScreen, HomeScreen } from "./Screens";
 import styles from "./Terminal.module.css";
 
@@ -147,7 +148,8 @@ export function Terminal() {
       <main className={styles.panel}>
         {view.fn === null && <HomeScreen />}
         {view.fn === "HELP" && <HelpScreen />}
-        {view.fn !== null && view.fn !== "HELP" && (
+        {view.fn === "DES" && view.ticker && <DesScreen ticker={view.ticker} />}
+        {view.fn !== null && view.fn !== "HELP" && view.fn !== "DES" && (
           <ComingSoonScreen fn={view.fn} ticker={view.ticker} />
         )}
       </main>

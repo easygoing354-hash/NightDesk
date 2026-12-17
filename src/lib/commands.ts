@@ -21,7 +21,7 @@ export const FUNCTIONS: Record<FunctionCode, FunctionInfo> = {
     name: "Description",
     description: "Price, market cap, sector and company profile",
     needsTicker: true,
-    phase: 1,
+    phase: 0,
   },
   GP: {
     code: "GP",
