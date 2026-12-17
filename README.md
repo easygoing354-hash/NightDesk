@@ -10,7 +10,7 @@ See [ROADMAP.md](ROADMAP.md) for what's built, what's next, and the session log.
 
 | Command | What it does | Status |
 |---|---|---|
-| `AAPL DES` | Company description | Phase 1 |
+| `AAPL DES` | Company description with live price | Live |
 | `AAPL GP` | Price chart | Phase 2 |
 | `AAPL FA` | Financial statements | Phase 3 |
 | `AAPL CN` | Company news | Phase 4 |
@@ -44,4 +44,6 @@ Code layout:
 - `src/app/` – the page and global styles
 - `src/components/` – the terminal UI (top bar, command bar, screens, function strip)
 - `src/lib/commands.ts` – the command language (`AAPL DES` → which screen to show)
+- `src/lib/finnhub.ts` – fetches market data from Finnhub (server only; needs `FINNHUB_API_KEY`, see `.env.example`)
+- `src/app/api/des/[symbol]/route.ts` – the DES data endpoint
 - `src/lib/market.ts` – New York clock and market session (pre-market / open / after-hours / closed)
