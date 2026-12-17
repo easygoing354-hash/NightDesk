@@ -11,7 +11,7 @@ See [ROADMAP.md](ROADMAP.md) for what's built, what's next, and the session log.
 | Command | What it does | Data |
 |---|---|---|
 | `AAPL DES` | Company description with live price | Finnhub |
-| `AAPL GP` | Price chart: 1D, 1M, 1Y, 5Y | FMP (needs `FMP_API_KEY`) |
+| `AAPL GP` | Price chart: 1D, 1M, 1Y, 5Y | FMP (1M–5Y) and Twelve Data (1D) |
 | `AAPL FA` | Five years of income statement, margins, balance sheet, cash flow | SEC EDGAR (free, no key) |
 | `AAPL CN` | Company news, last 30 days | Finnhub |
 | `W` / `TSLA W` | Watchlist with live prices / add Tesla to it | Finnhub |
@@ -47,7 +47,7 @@ Code layout:
 - `src/app/` – the page and global styles
 - `src/components/` – the terminal UI (top bar, command bar, screens, function strip)
 - `src/lib/commands.ts` – the command language (`AAPL DES` → which screen to show)
-- `src/lib/finnhub.ts`, `fmp.ts`, `sec.ts` – the data providers (server only; keys in
+- `src/lib/finnhub.ts`, `fmp.ts`, `twelvedata.ts`, `sec.ts` – the data providers (server only; keys in
   environment variables, see `.env.example`)
 - `src/app/api/` – NightDesk's own data endpoints: `des`, `gp`, `fa`, `cn`, `quotes`, `search`
 - `src/lib/chart.ts`, `financials.ts`, `news.ts`, `watchlist.ts`, `search.ts` – shape

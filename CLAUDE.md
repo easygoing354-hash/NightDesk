@@ -11,8 +11,10 @@
   handlers and read keys from environment variables.
 - Data (all server only):
   - Finnhub via `src/lib/finnhub.ts` (key in `FINNHUB_API_KEY`): quotes, profile, news, search.
-  - FMP via `src/lib/fmp.ts` (key in `FMP_API_KEY`, 250 calls/day): GP price history.
+  - FMP via `src/lib/fmp.ts` (key in `FMP_API_KEY`, 250 calls/day): GP daily history.
+  - Twelve Data via `src/lib/twelvedata.ts` (key in `TWELVEDATA_API_KEY`, 800 calls/day):
+    GP 1D five-minute prices (FMP's free plan has no intraday data).
   - SEC EDGAR via `src/lib/sec.ts` (no key; optional `SEC_USER_AGENT`): FA statements.
-  - `FINNHUB_BASE_URL`, `FMP_BASE_URL`, `SEC_BASE_URL` can point at a stand-in server
+  - `FINNHUB_BASE_URL`, `FMP_BASE_URL`, `TWELVEDATA_BASE_URL`, `SEC_BASE_URL` can point at a stand-in server
     for local testing.
 - Before finishing: `npm test`, `npm run lint`, `npm run build`.

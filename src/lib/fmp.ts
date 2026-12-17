@@ -1,5 +1,5 @@
 // Talks to Financial Modeling Prep (https://financialmodelingprep.com),
-// NightDesk's source of price history for GP charts.
+// NightDesk's source of daily price history for the 1M, 1Y and 5Y charts.
 //
 // This file only runs on the server. The API key is read from the
 // FMP_API_KEY environment variable and is never sent to the browser.
@@ -14,16 +14,6 @@ const BASE_URL = process.env.FMP_BASE_URL ?? "https://financialmodelingprep.com/
 /** One day from /historical-price-eod/full. */
 export interface FmpDailyBar {
   date: string; // YYYY-MM-DD
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  volume: number;
-}
-
-/** One bar from /historical-chart/5min. Times are New York local time. */
-export interface FmpIntradayBar {
-  date: string; // "YYYY-MM-DD HH:MM:SS"
   open: number;
   high: number;
   low: number;
@@ -72,7 +62,3 @@ export function getDailyHistory(symbol: string, from: string, to: string) {
   return call<FmpDailyBar[]>("/historical-price-eod/full", { symbol, from, to });
 }
 
-/** Five-minute bars between two dates (YYYY-MM-DD), newest first. */
-export function getIntraday(symbol: string, from: string, to: string) {
-  return call<FmpIntradayBar[]>("/historical-chart/5min", { symbol, from, to });
-}
