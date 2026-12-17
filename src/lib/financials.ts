@@ -439,3 +439,67 @@ function fiscalLabel(end: string): string {
   const monthDay = end.slice(5);
   return `FY${monthDay < "01-15" ? year - 1 : year}`;
 }
+
+/** One fiscal year's total; `partial` when the year isn't over yet ("so far"). */
+export interface YearTotal {
+  label: string;
+  value: number;
+  partial: boolean;
+}
+
+const ACQUISITION_TAGS = ["PaymentsToAcquireBusinessesNetOfCashAcquired", "PaymentsToAcquireBusinessesGross"];
+
+/**
+ * Cash paid to buy other businesses, per fiscal year, for the last `count`
+ * years (the current one so far). Companies often report this only "year to
+ * date", so each year uses its longest reported stretch instead of quarters.
+ */
+export function acquisitionsByYear(facts: SecCompanyFacts, count = 3): YearTotal[] {
+  const ends = yearEnds(facts);
+  if (ends.length === 0) return [];
+  const shift = (d: string, years: number, extraDays = 0) => {
+    const date = new Date(Date.parse(d) + extraDays * 86_400_000);
+    date.setUTCFullYear(date.getUTCFullYear() + years);
+    return date.toISOString().slice(0, 10);
+  };
+  // Each fiscal year runs from the day after the previous year end; the
+  // current one ends about a year after the last reported year end.
+  const years = [...ends, shift(ends.at(-1)!, 1)].slice(1).map((end, i) => ({
+    start: shift(ends[i], 0, 1),
+    end,
+    finished: i < ends.length - 1,
+  }));
+
+  // For each year, the longest stretch reported, from the first tag that has one.
+  const best = new Map<string, { reachedEnd: string; value: number }>();
+  for (const tag of ACQUISITION_TAGS) {
+    const found = new Map<string, { reachedEnd: string; value: number }>();
+    for (const [key, value] of latestValues(factsFor(facts, tag, "USD", "quarterly"))) {
+      const [start, end] = key.split("|");
+      const year = start ? years.find((y) => near(y.start, start)) : undefined;
+      if (!year || days(start, end) < 75) continue;
+      const seen = found.get(year.start);
+      if (!seen || end > seen.reachedEnd) found.set(year.start, { reachedEnd: end, value });
+    }
+    for (const [start, total] of found) if (!best.has(start)) best.set(start, total);
+  }
+
+  // Only recent years: a number from 2010 says nothing about today.
+  return years
+    .slice(-count)
+    .filter((y) => best.has(y.start))
+    .map((y) => {
+      const total = best.get(y.start)!;
+      const whole = near(total.reachedEnd, y.end);
+      const months = Math.round(days(y.start, total.reachedEnd) / 91.3) * 3;
+      return {
+        label: whole
+          ? fiscalLabel(y.end)
+          : y.finished
+            ? `${fiscalLabel(y.end)} (first ${months} months)`
+            : `${fiscalLabel(y.end)} so far`,
+        value: total.value,
+        partial: !whole,
+      };
+    });
+}

@@ -325,37 +325,43 @@ function Trend({ scene }: { scene: Extract<Scene, { kind: "trend" }> }) {
 }
 
 function Deals({ scene }: { scene: Extract<Scene, { kind: "deals" }> }) {
-  const spent = scene.spent.map((v) => v ?? 0);
-  const any = spent.some((v) => v > 0);
-  const y = (v: number) => 200 - (v / Math.max(...spent, 1)) * 130;
-  const slot = (W - 60) / scene.labels.length;
+  const years = scene.years;
+  const any = years.some((y) => y.value > 0);
+  const top = Math.max(...years.map((y) => y.value), 1);
+  const y = (v: number) => 200 - (Math.max(0, v) / top) * 130;
+  const slot = Math.min(170, (W - 60) / Math.max(years.length, 1));
+  const left = (W - slot * years.length) / 2;
   const width = slot * 0.55;
   return (
     <div>
       <svg viewBox={`0 0 ${W} 250`} role="img" aria-label={scene.caption}>
         <text x={30} y={30} className={styles.expLabel}>
-          Cash paid for other companies, each quarter
+          Cash paid for other companies, each fiscal year
         </text>
         <line x1={20} x2={W - 20} y1={200} y2={200} className={styles.expAxis} />
         {any ? (
-          spent.map((v, i) => (
-            <g key={scene.labels[i]}>
-              {v > 0 && (
-                <>
-                  <rect x={30 + i * slot + (slot - width) / 2} y={y(v)} width={width} height={200 - y(v)} className={`${styles.expBarGold} ${styles.expRise}`} style={delay(i * 0.18)} />
-                  <text x={30 + i * slot + slot / 2} y={y(v) - 8} textAnchor="middle" className={`${styles.expTiny} ${styles.expFade}`} style={delay(i * 0.18 + 0.3)}>
-                    {money(v)}
-                  </text>
-                </>
-              )}
-              <Label x={30 + i * slot + slot / 2} y={220} text={scene.labels[i]} max={6} />
-            </g>
-          ))
+          years.map((yr, i) => {
+            const cx = left + i * slot + slot / 2;
+            return (
+              <g key={yr.label}>
+                <rect
+                  x={cx - width / 2}
+                  y={y(yr.value)}
+                  width={width}
+                  height={200 - y(yr.value)}
+                  className={`${yr.partial ? styles.expBarDim : styles.expBarGold} ${styles.expRise}`}
+                  style={delay(i * 0.35)}
+                />
+                <text x={cx} y={y(yr.value) - 10} textAnchor="middle" className={`${styles.expValue} ${styles.expFade}`} style={delay(i * 0.35 + 0.4)}>
+                  {money(yr.value)}
+                </text>
+                <Label x={cx} y={222} text={yr.label} max={14} />
+              </g>
+            );
+          })
         ) : (
           <text x={W / 2} y={130} textAnchor="middle" className={`${styles.expValue} ${styles.expFade}`}>
-            {scene.spent.every((v) => v === null)
-              ? "Not reported as its own line"
-              : "No cash spent on acquisitions in these quarters"}
+            {years.length === 0 ? "Not reported as its own line" : "No cash spent on acquisitions"}
           </text>
         )}
       </svg>
