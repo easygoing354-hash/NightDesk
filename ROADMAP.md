@@ -24,4 +24,6 @@ Built in ~30-minute sessions. Each session ends with something working.
 
 | Date | What got done |
 |---|---|
+| 2026-12-17 | Added the general-purpose `comparer` and `reviewer` agents. |
 | 2026-12-17 | Session 1: project created; Phase 0 skeleton built and tested. |
+| 2026-12-17 | Created `main`, combining the terminal and the agents. |

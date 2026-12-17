@@ -1,12 +1,12 @@
 # NightDesk
 
-A stock research terminal in the browser, inspired by the way professional
-market terminals work: type `TICKER FUNCTION` (for example `AAPL DES`) into
+A personal, Bloomberg-style stock research terminal, built a little at a time
+(about 30 minutes a day). Type `TICKER FUNCTION` (for example `AAPL DES`) into
 the command bar and the screen changes to that view.
 
-See [ROADMAP.md](ROADMAP.md) for what's built and what's next.
+See [ROADMAP.md](ROADMAP.md) for what's built, what's next, and the session log.
 
-## Commands
+## The terminal
 
 | Command | What it does | Status |
 |---|---|---|
@@ -17,6 +17,16 @@ See [ROADMAP.md](ROADMAP.md) for what's built and what's next.
 | `W` | Watchlist | Phase 5 |
 | `HELP` | List of commands | Live |
 | `HOME` | Start screen | Live |
+
+## Research agents
+
+Two general-purpose agents, in `.claude/agents/`. They work in any Claude Code
+session opened on this repo.
+
+| Agent | What it does | How to use it |
+|---|---|---|
+| `comparer` | Compares two or more things of any kind. Shows a side-by-side table, the differences that matter, what they share and the trade-off. Checks the facts rather than going from memory. | Ask "compare X and Y" |
+| `reviewer` | Reviews anything: writing, code, plans, reports, emails and more. Gives a ✅ / ⚠️ / ❌ verdict and a ranked list of problems, each with a specific fix. Doesn't change what it reviews. | Ask "review this" |
 
 ## For developers
 
