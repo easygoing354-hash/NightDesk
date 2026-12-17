@@ -39,6 +39,18 @@ const facts: SecCompanyFacts = {
         units: { USD: [{ end: "2024-09-30", val: 500, form: "10-K", filed: "2024-11-01" }] },
       },
       NetCashProvidedByUsedInOperatingActivities: { units: { USD: [year(2024, 30)] } },
+      // A 10-for-1 split in 2024: the 2024 report restates 2023, but 2022 is
+      // only in the 2023 report, before the split.
+      EarningsPerShareDiluted: {
+        units: {
+          "USD/shares": [
+            year(2022, 4, { filed: "2023-11-01" }),
+            year(2023, 5, { filed: "2023-11-01" }),
+            year(2023, 0.5, { filed: "2024-11-01" }),
+            year(2024, 0.6, { filed: "2024-11-01" }),
+          ],
+        },
+      },
       PaymentsToAcquirePropertyPlantAndEquipment: { units: { USD: [year(2024, 8)] } },
     },
   },
@@ -70,6 +82,12 @@ describe("buildFinancials", () => {
   it("shows money spent as negative and works out free cash flow", () => {
     expect(row("Cash flow", "Capital spending").values).toEqual([null, null, -8]);
     expect(row("Cash flow", "Free cash flow").values).toEqual([null, null, 22]);
+  });
+
+  it("adjusts per-share numbers for stock splits", () => {
+    const eps = row("Income statement", "EPS (diluted)").values;
+    expect(eps[0]).toBeCloseTo(0.4);
+    expect(eps.slice(1)).toEqual([0.5, 0.6]);
   });
 
   it("reads balance sheet numbers at the year end", () => {
