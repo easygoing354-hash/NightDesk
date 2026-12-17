@@ -847,6 +847,325 @@
   color: var(--dim);
 }
 
+/* ---- Explainer (EXP) ----------------------------------------------------- */
+
+.expScreen {
+  max-width: 58rem;
+}
+
+.expProgress {
+  position: relative;
+  height: 3px;
+  margin-top: 1.2rem;
+  background: var(--line-soft);
+}
+
+.expProgress i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--gold);
+  box-shadow: 0 0 10px rgba(243, 220, 166, 0.6);
+}
+
+.expProgressRun {
+  animation: expProgress linear both;
+}
+
+@keyframes expProgress {
+  from {
+    width: var(--from);
+  }
+  to {
+    width: var(--to);
+  }
+}
+
+.expStageScroll {
+  overflow-x: auto;
+  margin-top: 0.8rem;
+}
+
+.expStage {
+  min-height: 18rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 0%, rgba(243, 220, 166, 0.07), transparent 70%),
+    rgba(4, 4, 5, 0.55);
+  animation: screenIn 420ms ease-out both;
+}
+
+.expStage svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 26rem;
+  overflow: visible;
+}
+
+.expCaption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.2rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+
+.expCaption p {
+  max-width: 46rem;
+  font-size: 0.95rem;
+}
+
+.expTitle {
+  margin: 0.3rem 0 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 1.5rem;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+
+.expControls {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.expControls .tab {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.expIntro {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 2rem 1.2rem;
+  padding: 3rem 1rem;
+}
+
+.expFigure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  animation: expFadeIn 0.7s ease-out both;
+}
+
+.expFigure b {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: clamp(1.3rem, 2.4vw, 2rem);
+  color: #fff;
+  text-shadow: 0 0 22px rgba(243, 220, 166, 0.35);
+  font-variant-numeric: tabular-nums;
+}
+
+.expFigure > span:last-child {
+  font-size: 0.85rem;
+}
+
+.expDeals {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+}
+
+.expDeals li {
+  margin: 0.4rem 0;
+}
+
+/* SVG pieces. The picture is 640 wide, so these sizes grow with the screen. */
+.expLabel {
+  font-size: 13px;
+  fill: var(--text);
+}
+
+.expSmall {
+  font-size: 11px;
+  fill: var(--dim);
+}
+
+.expTiny {
+  font-size: 9.5px;
+  fill: var(--dim);
+}
+
+.expValue {
+  font-size: 15px;
+  font-weight: 600;
+  fill: var(--gold);
+}
+
+.expSmallValue {
+  font-size: 12px;
+  fill: var(--text);
+}
+
+.expBig {
+  font-size: 30px;
+  font-family: var(--font-display), sans-serif;
+}
+
+.expVerdict {
+  font-size: 54px;
+  font-family: var(--font-display), sans-serif;
+  letter-spacing: 0.12em;
+}
+
+.expUp {
+  fill: var(--up);
+  filter: drop-shadow(0 0 10px rgba(127, 224, 196, 0.45));
+}
+
+.expDown {
+  fill: var(--down);
+  filter: drop-shadow(0 0 10px rgba(224, 112, 90, 0.45));
+}
+
+.expAxis {
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.expConnector {
+  stroke: var(--dim);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.expTrack {
+  fill: rgba(216, 180, 106, 0.06);
+}
+
+.expBarGold {
+  fill: var(--gold);
+  filter: drop-shadow(0 0 8px rgba(243, 220, 166, 0.35));
+}
+
+.expBarDim {
+  fill: rgba(216, 180, 106, 0.35);
+}
+
+.expBarUp {
+  fill: var(--up);
+}
+
+.expBarDown {
+  fill: var(--down);
+}
+
+.expBarOutline {
+  fill: rgba(216, 180, 106, 0.08);
+  stroke: var(--gold-deep);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+
+.expLine {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.expDot {
+  fill: #fff;
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.expRise,
+.expDrop,
+.expGrow {
+  transform-box: fill-box;
+  animation: expRise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.expRise {
+  transform-origin: 50% 100%;
+}
+
+.expDrop {
+  transform-origin: 50% 0%;
+}
+
+.expGrow {
+  transform-origin: 0% 50%;
+  animation-name: expGrow;
+}
+
+.expFade {
+  animation: expFadeIn 0.7s ease-out both;
+}
+
+.expDraw {
+  stroke-dasharray: 1;
+  animation: expDraw 1.6s ease-in-out both;
+}
+
+.expStamp {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: expStamp 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+@keyframes expRise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes expGrow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes expFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes expDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes expStamp {
+  from {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+@media (max-width: 720px) {
+  /* The picture keeps a readable size and scrolls sideways if needed. */
+  .expStage {
+    min-width: 36rem;
+  }
+
+  .expCaption {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .expProgressRun,
+  .expStage,
+  .expFigure,
+  .expRise,
+  .expDrop,
+  .expGrow,
+  .expFade,
+  .expDraw,
+  .expStamp {
+    animation: none;
+  }
+}
+
 /* ---- Ticker suggestions -------------------------------------------------- */
 
 /* Above the main panel, so the suggestion list can cover it. */

@@ -16,13 +16,16 @@ Built in ~30-minute sessions. Each session ends with something working.
 - [x] **Phase 4 – `CN` Company news.** Last 30 days from Finnhub (`/api/cn/[symbol]`).
 - [x] **Phase 5 – `W` Watchlist.** Saved in the browser; `TSLA W` adds, ✕ removes, click opens
       DES. Live prices from Finnhub (`/api/quotes`).
-- [ ] **Phase 6+ – Ideas.**
+- [x] **Phase 6+ – Ideas.**
   - [x] Ticker autocomplete (suggestions under the command bar, Tab picks).
   - [x] Market holidays and 1 pm early closes on the clock.
-  - [ ] Several panels at once.
-  - [ ] Screener.
-  - [ ] Quarterly financials in FA.
-  - [ ] Crypto / FX / macro data (FRED needs its own free key).
+  - [x] Several panels at once (`PANELS 1 · 2 · 4`).
+  - [x] Screener (`EQS`).
+  - [x] Quarterly financials in FA (Annual / Quarterly switch).
+  - [x] Bitcoin and Ethereum lookups. FX and macro data skipped: not wanted.
+  - [x] `PORT`: the TFSA as a pie chart; defaults tuned to AMD, ORCL, ELF, CELH.
+  - [x] Animations: ticker tape, price flashes, smooth screen changes, stronger aura.
+  - [x] `EXP`: animated explainer of the latest earnings report, with acquisitions.
 
 ## Design
 
@@ -40,8 +43,13 @@ a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
   The free plan has no intraday prices.
 - **Twelve Data** (free plan: 800 calls a day, 8 a minute): five-minute prices for the
   `GP` 1D chart. Key: `TWELVEDATA_API_KEY`.
-- **SEC EDGAR** (free, no key): annual financial statements for `FA`. Optional
-  `SEC_USER_AGENT` (e.g. "NightDesk you@example.com"), as SEC asks.
+- **SEC EDGAR** (free, no key): annual and quarterly statements for `FA` and `EXP`, and
+  deal notices (8-K item 2.01) for `EXP`. Optional `SEC_USER_AGENT`
+  (e.g. "NightDesk you@example.com"), as SEC asks.
+- **FMP** also answers the `EQS` screener (kept an hour per search, to save calls).
+- **Coinbase** (free, no key): Bitcoin and Ethereum prices and charts.
+- **Portfolio**: the `PORTFOLIO` setting on Vercel holds the TFSA holdings
+  (`SYMBOL:shares:cost,...`, copied from Questrade). The site shows percentages only.
 
 ## Going live
 
@@ -65,3 +73,4 @@ a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
 | 2026-12-17 | Phases 2–5 in one go: `GP` charts (FMP), `FA` statements (SEC), `CN` news, `W` watchlist. Plus ticker suggestions and market holidays. Tested against stand-in servers; FA checked against real Apple and Microsoft filings. `GP` waits on an FMP key. |
 | 2026-12-17 | FMP key live: 1M / 1Y / 5Y charts show real prices. FMP's free plan has no intraday data, so 1D now uses Twelve Data (tested with real Apple prices via their demo key). Waiting on a Twelve Data key. |
 | 2026-12-17 | Twelve Data key live: all four GP ranges show real prices. Checked AAPL, NVDA, TSLA. |
+| 2026-12-17 | Phase 6 done: Bitcoin/Ethereum lookups, `PORT` pie of the TFSA (from Questrade), ticker tape and other animations, quarterly `FA`, `EQS` screener, several panels, and `EXP` animated earnings explainers. Screener and EXP tested against stand-in servers; the live site turned out to be behind a Vercel login, so they're not yet checked live. |

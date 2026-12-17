@@ -14,7 +14,13 @@
   - FMP via `src/lib/fmp.ts` (key in `FMP_API_KEY`, 250 calls/day): GP daily history.
   - Twelve Data via `src/lib/twelvedata.ts` (key in `TWELVEDATA_API_KEY`, 800 calls/day):
     GP 1D five-minute prices (FMP's free plan has no intraday data).
-  - SEC EDGAR via `src/lib/sec.ts` (no key; optional `SEC_USER_AGENT`): FA statements.
-  - `FINNHUB_BASE_URL`, `FMP_BASE_URL`, `TWELVEDATA_BASE_URL`, `SEC_BASE_URL` can point at a stand-in server
+  - FMP also serves the `EQS` screener (`/company-screener`).
+  - SEC EDGAR via `src/lib/sec.ts` (no key; optional `SEC_USER_AGENT`): FA statements
+    (annual and quarterly), and the filings list for EXP deal notices.
+  - Coinbase via `src/lib/coinbase.ts` (no key): BTC and ETH prices and candles.
+  - Finnhub `/stock/earnings` gives EXP's analyst estimates.
+  - `PORTFOLIO` (server only) holds the TFSA as `SYMBOL:shares:cost,...`. Show
+    percentages only, never dollar amounts or share counts.
+  - `FINNHUB_BASE_URL`, `FMP_BASE_URL`, `TWELVEDATA_BASE_URL`, `SEC_BASE_URL`, `COINBASE_BASE_URL` can point at a stand-in server
     for local testing.
 - Before finishing: `npm test`, `npm run lint`, `npm run build`.

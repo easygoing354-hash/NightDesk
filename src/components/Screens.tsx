@@ -7,6 +7,7 @@ const EXAMPLES = [
   ["ORCL GP", "Oracle: price chart"],
   ["ELF FA", "e.l.f. Beauty: financial statements"],
   ["CELH CN", "Celsius: latest news"],
+  ["AMD EXP", "AMD's latest earnings, explained in scenes"],
   ["W", "Your watchlist (TSLA W adds Tesla)"],
   ["BTC", "Bitcoin (ETH for Ethereum)"],
   ["EQS", "Find stocks by sector, size and dividend"],
