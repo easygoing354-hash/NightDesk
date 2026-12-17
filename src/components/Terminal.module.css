@@ -671,6 +671,61 @@
   padding-left: 1rem;
 }
 
+/* ---- Screener (EQS) ------------------------------------------------------ */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 1.2rem;
+  margin: 1.2rem 0 0.4rem;
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.filter select {
+  min-width: 12rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  background: rgba(10, 11, 13, 0.9);
+  color: var(--gold);
+  font: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.filter select:hover,
+.filter select:focus {
+  border-color: var(--gold-deep);
+  outline: none;
+  box-shadow: 0 0 12px rgba(243, 220, 166, 0.2);
+}
+
+.eqsTable {
+  min-width: 44rem;
+}
+
+.eqsTable td:nth-child(2),
+.eqsTable th:nth-child(2) {
+  text-align: left;
+  white-space: normal;
+}
+
+.eqsIndustry {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--dim);
+}
+
 /* ---- Ticker suggestions -------------------------------------------------- */
 
 /* Above the main panel, so the suggestion list can cover it. */

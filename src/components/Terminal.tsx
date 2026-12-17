@@ -14,6 +14,7 @@ import { CryptoScreen } from "./CryptoScreen";
 import { DesScreen } from "./DesScreen";
 import { FaScreen } from "./FaScreen";
 import { GpScreen } from "./GpScreen";
+import { EqsScreen } from "./EqsScreen";
 import { PortScreen } from "./PortScreen";
 import { HelpScreen, HomeScreen } from "./Screens";
 import styles from "./Terminal.module.css";
@@ -75,6 +76,10 @@ export function Terminal() {
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
       const input = inputRef.current;
       if (!input || document.activeElement === input) return;
+      // Leave typing alone in other boxes and menus (e.g. the screener's filters).
+      const active = document.activeElement;
+      if (active instanceof HTMLSelectElement || active instanceof HTMLInputElement) return;
+      if (active instanceof HTMLTextAreaElement) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key.length === 1 || e.key === "Escape") input.focus();
     };
@@ -236,6 +241,7 @@ export function Terminal() {
         {view.fn === "CN" && view.ticker && <CnScreen key={view.ticker} ticker={view.ticker} />}
         {view.fn === "W" && <WatchlistScreen onOpen={run} />}
         {view.fn === "PORT" && <PortScreen onOpen={run} />}
+        {view.fn === "EQS" && <EqsScreen onOpen={run} />}
         </div>
       </main>
 

@@ -9,6 +9,7 @@ const EXAMPLES = [
   ["CELH CN", "Celsius: latest news"],
   ["W", "Your watchlist (TSLA W adds Tesla)"],
   ["BTC", "Bitcoin (ETH for Ethereum)"],
+  ["EQS", "Find stocks by sector, size and dividend"],
   ["FA", "A function alone uses the current ticker"],
   ["HELP", "Every command"],
 ];
