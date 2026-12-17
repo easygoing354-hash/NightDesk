@@ -146,6 +146,66 @@ function annualValues(
 }
 
 /**
+ * Per-share numbers and share counts, adjusted for stock splits.
+ *
+ * Each annual report restates its own years after a split, but older years
+ * are only found in older reports. So, going from the newest report back,
+ * each older report is scaled by how much a year it shares with a newer
+ * report changed (e.g. EPS 3.85 before a 10-for-1 split becomes 0.385).
+ */
+function splitAdjustedValues(
+  facts: SecCompanyFacts,
+  tag: string,
+  unit: string,
+): Map<string, number> {
+  const list = (facts.facts["us-gaap"]?.[tag]?.units[unit] ?? []).filter(
+    (f) =>
+      ANNUAL_FORMS.has(f.form) &&
+      (!f.start || (days(f.start, f.end) >= 340 && days(f.start, f.end) <= 380)),
+  );
+  const byFiling = new Map<string, Map<string, number>>();
+  for (const f of list) {
+    if (!byFiling.has(f.filed)) byFiling.set(f.filed, new Map());
+    byFiling.get(f.filed)!.set(f.end, f.val);
+  }
+
+  const adjusted = new Map<string, number>();
+  for (const filed of [...byFiling.keys()].sort().reverse()) {
+    const values = byFiling.get(filed)!;
+    let factor = 1;
+    for (const [end, val] of values) {
+      const newer = adjusted.get(end);
+      if (newer !== undefined && val !== 0) {
+        factor = newer / val;
+        break;
+      }
+    }
+    factor = snapToSplit(factor);
+    for (const [end, val] of values) {
+      if (!adjusted.has(end)) adjusted.set(end, val * factor);
+    }
+  }
+  return adjusted;
+}
+
+const SPLIT_RATIOS = [1.5, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100];
+
+/**
+ * Reports round EPS (0.17 instead of 0.174), so a measured factor is snapped
+ * to the nearest usual split ratio. Small differences are corrections, not splits.
+ */
+function snapToSplit(factor: number): number {
+  if (!Number.isFinite(factor) || factor <= 0) return 1;
+  const ratio = factor >= 1 ? factor : 1 / factor;
+  if (ratio < 1.3) return 1;
+  const nearest = SPLIT_RATIOS.reduce((best, r) =>
+    Math.abs(r / ratio - 1) < Math.abs(best / ratio - 1) ? r : best,
+  );
+  if (Math.abs(nearest / ratio - 1) > 0.15) return factor;
+  return factor >= 1 ? nearest : 1 / nearest;
+}
+
+/**
  * Matches a period end date to one of the fiscal year ends, allowing a few
  * days' difference (some companies end the year on "the last Saturday").
  */
@@ -160,7 +220,11 @@ function buildRow(facts: SecCompanyFacts, ends: string[], spec: RowSpec): Financ
   const unit = spec.unit ?? "USD";
   const byTag = spec.tags.map((tag) => {
     const values = new Map<string, number>();
-    for (const [end, val] of annualValues(facts, tag, unit)) {
+    const raw =
+      spec.format === "perShare" || spec.format === "shares"
+        ? splitAdjustedValues(facts, tag, unit)
+        : annualValues(facts, tag, unit);
+    for (const [end, val] of raw) {
       const year = matchYear(ends, end);
       if (year && !values.has(year)) values.set(year, val);
     }
