@@ -1,11 +1,74 @@
-/* NightDesk terminal look: near-black background, amber text, dense layout. */
+/*
+ * NightDesk look: "Monolith + Aura".
+ * Black and gold, large thin numbers, a soft golden aura of light behind
+ * the main panel and a faint blue-green beam falling from above.
+ * Design reference: Draft E on the NightDesk UI drafts canvas.
+ */
 
 .terminal {
+  position: relative;
+  overflow: hidden;
   display: grid;
   grid-template-rows: auto auto auto 1fr auto;
   height: 100dvh;
-  background: var(--bg);
+  background: radial-gradient(ellipse 80% 60% at 45% 20%, #11100d, var(--bg) 70%);
   color: var(--text);
+}
+
+/* Everything except the light layers sits above them. */
+.terminal > :not(.aura):not(.beam) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- Light ------------------------------------------------------------ */
+
+.aura {
+  position: absolute;
+  left: 12%;
+  top: -40px;
+  width: min(820px, 90vw);
+  height: 600px;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 226, 170, 0.28),
+    rgba(232, 170, 80, 0.14) 38%,
+    rgba(90, 200, 215, 0.06) 66%,
+    transparent
+  );
+  filter: blur(8px);
+  animation: breathe 9s ease-in-out infinite;
+}
+
+.beam {
+  position: absolute;
+  top: 0;
+  right: 22%;
+  width: 180px;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--beam), transparent 70%);
+  transform: skewX(-14deg);
+  filter: blur(14px);
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura {
+    animation: none;
+  }
 }
 
 /* ---- Top bar ---------------------------------------------------------- */
@@ -13,60 +76,72 @@
 .topBar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.4rem 0.9rem;
-  background: var(--bar);
+  gap: 1rem 2rem;
+  padding: 1.2rem 2.5rem;
   border-bottom: 1px solid var(--line);
 }
 
 .brand {
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  color: var(--text-bright);
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.6em;
+  color: var(--gold);
+  text-shadow: 0 0 14px rgba(255, 210, 140, 0.45);
+  white-space: nowrap;
 }
 
 .loaded {
   flex: 1;
-  text-align: center;
+  font-size: 0.85rem;
+  letter-spacing: 0.25em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .ticker {
-  color: var(--text-bright);
-  font-weight: 700;
+  color: var(--gold);
+  font-weight: 600;
 }
 
 .clock {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
+  gap: 1.4rem;
   white-space: nowrap;
+  font-size: 0.85rem;
+  color: var(--dim);
   font-variant-numeric: tabular-nums;
 }
 
+.clockTime {
+  color: var(--gold);
+}
+
 .session {
-  padding: 0.05rem 0.45rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  border-radius: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
 }
 
 .sessionOpen {
   background: var(--up);
-  color: #000;
+  box-shadow: 0 0 8px var(--up);
 }
 
 .sessionExtended {
-  background: var(--accent);
-  color: #000;
+  background: var(--gold-deep);
+  box-shadow: 0 0 8px var(--gold-deep);
 }
 
 .sessionClosed {
-  background: var(--line);
-  color: var(--text);
+  background: #4a5157;
 }
 
 /* ---- Command bar ------------------------------------------------------ */
@@ -74,14 +149,22 @@
 .commandBar {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.9rem;
-  border-bottom: 1px solid var(--line);
+  gap: 0.8rem;
+  margin: 1.4rem 2.5rem 0;
+  padding: 0 0 0 1rem;
+  min-height: 3.2rem;
+  background: #08090b;
+  border: 1px solid rgba(216, 180, 106, 0.45);
+  box-shadow: 0 0 18px rgba(216, 180, 106, 0.18);
+}
+
+.commandBar:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 26px rgba(243, 220, 166, 0.3);
 }
 
 .prompt {
-  color: var(--accent);
-  font-weight: 700;
+  color: var(--gold-deep);
 }
 
 .commandInput {
@@ -90,35 +173,37 @@
   background: transparent;
   border: none;
   outline: none;
-  color: var(--text-bright);
+  color: var(--gold);
   font: inherit;
-  font-size: 1.05rem;
-  letter-spacing: 0.05em;
-  caret-color: var(--accent);
+  font-size: 1.1rem;
+  letter-spacing: 0.2em;
+  caret-color: var(--gold);
 }
 
 .commandInput::placeholder {
-  color: var(--text-dim);
+  color: #5d666c;
+  letter-spacing: 0.1em;
 }
 
 .goButton {
-  background: var(--accent);
-  color: #000;
+  align-self: stretch;
+  min-width: 4.5rem;
+  background: var(--gold);
+  color: #1a1408;
   border: none;
-  padding: 0.25rem 0.9rem;
-  font: inherit;
-  font-weight: 700;
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
   cursor: pointer;
 }
 
 .goButton:hover {
-  background: var(--text-bright);
+  background: #fff1d0;
 }
 
 .message {
-  padding: 0.25rem 0.9rem;
+  padding: 0.5rem 2.5rem 0;
   font-size: 0.8rem;
-  border-bottom: 1px solid var(--line);
   min-height: 1.6rem;
 }
 
@@ -126,40 +211,44 @@
 
 .panel {
   overflow: auto;
-  padding: 1rem 1.2rem;
+  padding: 1.6rem 2.5rem;
 }
 
 .screen {
-  max-width: 60rem;
+  max-width: 62rem;
 }
 
 .screen p {
-  margin: 0.4rem 0;
+  margin: 0.5rem 0;
+  line-height: 1.6;
 }
 
 .logo {
-  margin: 0;
-  color: var(--accent);
-  font-size: clamp(0.45rem, 1.6vw, 0.9rem);
-  line-height: 1.25;
+  margin: 0.5rem 0 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: clamp(2rem, 6vw, 4.2rem);
+  line-height: 1.05;
+  letter-spacing: 0.35em;
+  color: var(--gold);
+  text-shadow: 0 0 30px rgba(255, 220, 160, 0.45);
 }
 
 .tagline {
-  color: var(--text-dim);
-  letter-spacing: 0.3em;
+  color: var(--dim);
+  letter-spacing: 0.4em;
   text-transform: uppercase;
   font-size: 0.8rem;
 }
 
 .sectionTitle {
-  margin: 1.4rem 0 0.5rem;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--header);
-  letter-spacing: 0.12em;
+  margin: 2rem 0 0.6rem;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 0.75rem;
+  letter-spacing: 0.35em;
+  color: var(--gold-deep);
   text-transform: uppercase;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 0.25rem;
 }
 
 .screen > .sectionTitle:first-child {
@@ -168,92 +257,100 @@
 
 .table {
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
 }
 
 .table th {
   text-align: left;
   font-weight: 400;
-  color: var(--text-dim);
+  color: var(--dim);
   font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  padding-bottom: 0.4rem;
 }
 
 .table th,
 .table td {
-  padding: 0.25rem 1.5rem 0.25rem 0;
+  padding: 0.55rem 2rem 0.55rem 0;
   vertical-align: top;
+  border-bottom: 1px solid var(--line-soft);
 }
 
 .table td:first-child {
   white-space: nowrap;
 }
 
-.table tbody tr:hover td {
-  background: var(--bar);
+.table tbody tr:last-child td {
+  border-bottom: none;
 }
 
 .comingSoon {
-  margin-top: 1rem;
-  padding: 1.2rem;
-  border: 1px dashed var(--line);
-  max-width: 32rem;
+  margin-top: 1.2rem;
+  padding: 1.6rem 1.8rem;
+  max-width: 34rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 0 28px rgba(216, 180, 106, 0.07),
+    inset 0 1px 0 rgba(255, 230, 180, 0.1);
 }
 
 /* ---- Function strip --------------------------------------------------- */
 
 .functionStrip {
   display: flex;
-  gap: 1px;
-  background: var(--line);
-  border-top: 1px solid var(--line);
+  gap: 0.6rem;
+  padding: 0 2.5rem 1.5rem;
   overflow-x: auto;
 }
 
 .functionKey {
   flex: 1;
   min-width: 6.5rem;
+  min-height: 3.2rem;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.1rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
   padding: 0.4rem 0.7rem;
-  background: var(--bar);
-  color: var(--text);
-  border: none;
+  background: var(--panel);
+  color: #a7b2b8;
+  border: 1px solid var(--line);
   font: inherit;
   cursor: pointer;
-  text-align: left;
 }
 
 .functionKey:hover {
-  background: var(--line);
+  border-color: rgba(243, 220, 166, 0.6);
+  color: var(--gold);
 }
 
 .functionKeyActive,
 .functionKeyActive:hover {
-  background: var(--accent);
-  color: #000;
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #1a1408;
+  box-shadow: 0 0 24px rgba(243, 220, 166, 0.45);
 }
 
 .functionCode {
-  font-weight: 700;
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
 }
 
 .functionName {
-  font-size: 0.7rem;
-  opacity: 0.8;
+  font-size: 0.65rem;
+  opacity: 0.75;
 }
 
 /* ---- Shared text colours ---------------------------------------------- */
 
 .accent {
-  color: var(--accent);
+  color: var(--gold);
 }
 
 .dim {
-  color: var(--text-dim);
+  color: var(--dim);
 }
 
 .up {
@@ -266,23 +363,37 @@
 
 /* ---- Small screens (phones) ------------------------------------------- */
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .topBar {
     flex-wrap: wrap;
+    padding: 1rem 1.2rem;
   }
 
   .loaded {
     order: 3;
     flex-basis: 100%;
-    text-align: left;
   }
 
   .clock > :nth-child(2) {
     display: none;
   }
 
+  .commandBar {
+    margin: 1rem 1.2rem 0;
+  }
+
+  .message,
+  .panel {
+    padding-left: 1.2rem;
+    padding-right: 1.2rem;
+  }
+
+  .functionStrip {
+    padding: 0 1.2rem 1rem;
+  }
+
   .table th,
   .table td {
-    padding-right: 0.8rem;
+    padding-right: 0.9rem;
   }
 }

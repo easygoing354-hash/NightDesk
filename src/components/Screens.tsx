@@ -1,14 +1,6 @@
 import { FUNCTIONS, type FunctionCode } from "@/lib/commands";
 import styles from "./Terminal.module.css";
 
-const LOGO = String.raw`
- _   _ ___ ____ _   _ _____ ____  _____ ____  _  __
-| \ | |_ _/ ___| | | |_   _|  _ \| ____/ ___|| |/ /
-|  \| || | |  _| |_| | | | | | | |  _| \___ \| ' /
-| |\  || | |_| |  _  | | | | |_| | |___ ___) | . \
-|_| \_|___\____|_| |_| |_| |____/|_____|____/|_|\_\
-`;
-
 const EXAMPLES = [
   ["AAPL DES", "Apple: company description"],
   ["MSFT GP", "Microsoft: price chart"],
@@ -20,9 +12,7 @@ const EXAMPLES = [
 export function HomeScreen() {
   return (
     <div className={styles.screen}>
-      <pre className={styles.logo} aria-label="NightDesk">
-        {LOGO}
-      </pre>
+      <h1 className={styles.logo}>NIGHTDESK</h1>
       <p className={styles.tagline}>Stock research terminal</p>
 
       <h2 className={styles.sectionTitle}>Getting started</h2>
