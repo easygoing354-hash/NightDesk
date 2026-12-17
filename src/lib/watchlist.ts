@@ -3,7 +3,10 @@
 import { isTicker } from "./commands";
 
 export const MAX_WATCHLIST = 30;
-export const DEFAULT_WATCHLIST = ["SPY", "AAPL", "MSFT", "NVDA"];
+import { HOLDING_SYMBOLS } from "./portfolio";
+
+/** Starts as your holdings plus the S&P 500 fund, for context. */
+export const DEFAULT_WATCHLIST = [...HOLDING_SYMBOLS, "SPY"];
 
 /** Adds a ticker at the top. Already there or invalid: unchanged. */
 export function addTicker(list: string[], ticker: string): string[] {

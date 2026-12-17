@@ -14,6 +14,7 @@ import { CryptoScreen } from "./CryptoScreen";
 import { DesScreen } from "./DesScreen";
 import { FaScreen } from "./FaScreen";
 import { GpScreen } from "./GpScreen";
+import { PortScreen } from "./PortScreen";
 import { HelpScreen, HomeScreen } from "./Screens";
 import styles from "./Terminal.module.css";
 import { WatchlistScreen } from "./WatchlistScreen";
@@ -218,7 +219,7 @@ export function Terminal() {
       </div>
 
       <main className={styles.panel}>
-        {view.fn === null && <HomeScreen />}
+        {view.fn === null && <HomeScreen onOpen={run} />}
         {view.fn === "HELP" && <HelpScreen />}
         {view.fn === "DES" && view.ticker && !isCrypto(view.ticker) && (
           <DesScreen key={view.ticker} ticker={view.ticker} />
@@ -230,6 +231,7 @@ export function Terminal() {
         {view.fn === "FA" && view.ticker && <FaScreen key={view.ticker} ticker={view.ticker} />}
         {view.fn === "CN" && view.ticker && <CnScreen key={view.ticker} ticker={view.ticker} />}
         {view.fn === "W" && <WatchlistScreen onOpen={run} />}
+        {view.fn === "PORT" && <PortScreen onOpen={run} />}
       </main>
 
       <nav className={styles.functionStrip} aria-label="Functions">
