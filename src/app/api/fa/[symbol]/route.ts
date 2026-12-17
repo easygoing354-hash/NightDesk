@@ -1,0 +1,40 @@
+// GET /api/fa/AAPL → five years of financial statements from SEC filings.
+
+import { isTicker } from "@/lib/commands";
+import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
+import { buildFinancials, type FinancialsData } from "@/lib/financials";
+import { cikFor, getCompanyFacts } from "@/lib/sec";
+
+// Annual reports change a few times a year at most, so keep answers for hours.
+const cache = new TimedCache<FinancialsData>(12 * 60 * 60 * 1000, 200);
+
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ symbol: string }> },
+) {
+  const symbol = decodeURIComponent((await params).symbol).toUpperCase();
+  if (!isTicker(symbol)) {
+    return Response.json({ error: `${symbol} is not a valid ticker.` }, { status: 400 });
+  }
+
+  const hit = cache.get(symbol);
+  if (hit) return Response.json(hit);
+
+  try {
+    const cik = cikFor(symbol);
+    if (!cik) {
+      throw new DataError(
+        `No SEC filings found for ${symbol}. Funds and foreign companies may not file US statements.`,
+        404,
+      );
+    }
+    const data = buildFinancials(symbol, await getCompanyFacts(cik));
+    if (!data) {
+      throw new DataError(`${symbol} has no annual US financial statements at the SEC.`, 404);
+    }
+    cache.set(symbol, data);
+    return Response.json(data);
+  } catch (err) {
+    return errorResponse(err, `FA ${symbol}`);
+  }
+}

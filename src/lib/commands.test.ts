@@ -7,6 +7,7 @@ describe("parseCommand", () => {
       kind: "function",
       fn: "DES",
       ticker: "AAPL",
+      typedTicker: true,
     });
   });
 
@@ -15,6 +16,7 @@ describe("parseCommand", () => {
       kind: "function",
       fn: "GP",
       ticker: "MSFT",
+      typedTicker: true,
     });
   });
 
@@ -23,6 +25,7 @@ describe("parseCommand", () => {
       kind: "function",
       fn: "DES",
       ticker: "NVDA",
+      typedTicker: true,
     });
   });
 
@@ -31,6 +34,7 @@ describe("parseCommand", () => {
       kind: "function",
       fn: "FA",
       ticker: "AAPL",
+      typedTicker: false,
     });
   });
 
@@ -43,9 +47,15 @@ describe("parseCommand", () => {
       kind: "function",
       fn: "HELP",
       ticker: null,
+      typedTicker: false,
     });
     expect(parseCommand("?", "AAPL")).toMatchObject({ fn: "HELP" });
     expect(parseCommand("w", null)).toMatchObject({ fn: "W" });
+  });
+
+  it("tells W whether a ticker was typed (to add it to the watchlist)", () => {
+    expect(parseCommand("tsla w", "AAPL")).toMatchObject({ fn: "W", ticker: "TSLA", typedTicker: true });
+    expect(parseCommand("w", "AAPL")).toMatchObject({ fn: "W", ticker: "AAPL", typedTicker: false });
   });
 
   it("supports tickers with a dot or dash", () => {

@@ -4,21 +4,12 @@
 // FINNHUB_API_KEY environment variable and is never sent to the browser.
 
 import "server-only";
+import { DataError } from "./data-error";
+
+export { DataError };
 
 // FINNHUB_BASE_URL is only for testing against a stand-in server.
 const BASE_URL = process.env.FINNHUB_BASE_URL ?? "https://finnhub.io/api/v1";
-
-/** A problem getting data, with a message that is safe to show on screen. */
-export class DataError extends Error {
-  constructor(
-    message: string,
-    /** HTTP status NightDesk's own API should answer with. */
-    readonly status: number,
-  ) {
-    super(message);
-    this.name = "DataError";
-  }
-}
 
 /** Raw /quote answer. Field names are Finnhub's. */
 export interface FinnhubQuote {
@@ -103,4 +94,32 @@ export function getProfile(symbol: string) {
 
 export function getMetrics(symbol: string) {
   return call<FinnhubMetrics>("/stock/metric", { symbol, metric: "all" });
+}
+
+/** One headline from /company-news. */
+export interface FinnhubNewsItem {
+  category?: string;
+  datetime: number; // unix seconds
+  headline: string;
+  id: number;
+  image?: string;
+  related?: string;
+  source?: string;
+  summary?: string;
+  url: string;
+}
+
+/** Company news between two dates (YYYY-MM-DD). */
+export function getCompanyNews(symbol: string, from: string, to: string) {
+  return call<FinnhubNewsItem[]>("/company-news", { symbol, from, to });
+}
+
+/** Raw /search answer, used for ticker suggestions. */
+export interface FinnhubSearch {
+  count: number;
+  result: { description: string; displaySymbol: string; symbol: string; type: string }[];
+}
+
+export function searchSymbols(q: string) {
+  return call<FinnhubSearch>("/search", { q, exchange: "US" });
 }

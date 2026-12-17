@@ -1,0 +1,97 @@
+"use client";
+
+import { formatPrice, formatSigned } from "@/lib/des";
+import type { WatchQuote } from "@/lib/watchlist";
+import { ErrorPanel, ScreenTags, directionClass } from "./ScreenParts";
+import styles from "./Terminal.module.css";
+import { useApi } from "./useApi";
+import { removeFromWatchlist, useWatchlist } from "./watchlistStore";
+
+/** W: saved tickers with live prices. Click a ticker to open it. */
+export function WatchlistScreen({ onOpen }: { onOpen: (command: string) => void }) {
+  const list = useWatchlist();
+  const state = useApi<{ quotes: WatchQuote[] }>(
+    list.length ? `/api/quotes?symbols=${list.map(encodeURIComponent).join(",")}` : null,
+    60_000,
+  );
+  const quotes = new Map(
+    state.status === "ready" ? state.data.quotes.map((q) => [q.symbol, q]) : [],
+  );
+
+  return (
+    <div className={styles.screen}>
+      <ScreenTags parts={["W", "Watchlist"]} />
+      <p className={styles.asOf}>
+        Add with <span className={styles.accent}>TICKER W</span> (e.g. TSLA W) · click a ticker
+        to open it · saved in this browser · refreshes every minute
+      </p>
+
+      {state.status === "error" && list.length > 0 && (
+        <ErrorPanel title="Watchlist" message={state.message} />
+      )}
+
+      {list.length === 0 ? (
+        <div className={styles.comingSoon}>
+          <p className={styles.dim}>Your watchlist is empty. Type e.g. AAPL W to add Apple.</p>
+        </div>
+      ) : (
+        <div className={styles.tableScroll}>
+          <table className={`${styles.table} ${styles.numberTable} ${styles.watchTable}`}>
+            <thead>
+              <tr>
+                <th>Ticker</th>
+                <th>Last</th>
+                <th>Change</th>
+                <th>%</th>
+                <th>Day range</th>
+                <th>Prev close</th>
+                <th aria-label="Remove" />
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((symbol) => {
+                const q = quotes.get(symbol);
+                const dir = directionClass(q?.change);
+                return (
+                  <tr key={symbol}>
+                    <td>
+                      <button className={styles.tickerButton} onClick={() => onOpen(`${symbol} DES`)}>
+                        {symbol}
+                      </button>
+                    </td>
+                    {q?.error ? (
+                      <td colSpan={5} className={styles.dim}>
+                        {q.error}
+                      </td>
+                    ) : (
+                      <>
+                        <td className={styles.watchPrice}>{q ? formatPrice(q.price) : "…"}</td>
+                        <td className={dir}>{q ? formatSigned(q.change) : ""}</td>
+                        <td className={dir}>{q ? formatSigned(q.changePercent, "%") : ""}</td>
+                        <td>
+                          {q?.low && q.high ? `${formatPrice(q.low)}–${formatPrice(q.high)}` : q ? "—" : ""}
+                        </td>
+                        <td>{q ? formatPrice(q.previousClose) : ""}</td>
+                      </>
+                    )}
+                    <td>
+                      <button
+                        className={styles.removeButton}
+                        onClick={() => removeFromWatchlist(symbol)}
+                        aria-label={`Remove ${symbol}`}
+                        title={`Remove ${symbol}`}
+                      >
+                        ✕
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className={styles.asOf}>Data: Finnhub</p>
+    </div>
+  );
+}

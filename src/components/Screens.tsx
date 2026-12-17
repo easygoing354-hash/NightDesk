@@ -1,10 +1,13 @@
-import { FUNCTIONS, type FunctionCode } from "@/lib/commands";
+import { FUNCTIONS } from "@/lib/commands";
 import styles from "./Terminal.module.css";
 
 const EXAMPLES = [
   ["AAPL DES", "Apple: company description"],
   ["MSFT GP", "Microsoft: price chart"],
-  ["NVDA", "A ticker alone opens DES"],
+  ["NVDA FA", "Nvidia: five years of financial statements"],
+  ["TSLA CN", "Tesla: latest news"],
+  ["W", "Your watchlist (AMZN W adds Amazon)"],
+  ["META", "A ticker alone opens DES"],
   ["FA", "A function alone uses the current ticker"],
   ["HELP", "Every command"],
 ];
@@ -68,7 +71,6 @@ export function HelpScreen() {
             <th>Name</th>
             <th>What it shows</th>
             <th>Example</th>
-            <th>Status</th>
           </tr>
         </thead>
         <tbody>
@@ -80,9 +82,6 @@ export function HelpScreen() {
               <td className={styles.dim}>
                 {f.needsTicker ? `AAPL ${f.code}` : f.code}
               </td>
-              <td className={f.phase === 0 ? styles.up : styles.dim}>
-                {f.phase === 0 ? "LIVE" : `PHASE ${f.phase}`}
-              </td>
             </tr>
           ))}
           <tr>
@@ -90,33 +89,9 @@ export function HelpScreen() {
             <td>Home</td>
             <td>Back to the start screen</td>
             <td className={styles.dim}>HOME</td>
-            <td className={styles.up}>LIVE</td>
           </tr>
         </tbody>
       </table>
-    </div>
-  );
-}
-
-export function ComingSoonScreen({
-  fn,
-  ticker,
-}: {
-  fn: FunctionCode;
-  ticker: string | null;
-}) {
-  const info = FUNCTIONS[fn];
-  return (
-    <div className={styles.screen}>
-      <h2 className={styles.sectionTitle}>
-        {ticker ? `${ticker} · ` : ""}
-        {info.code} · {info.name}
-      </h2>
-      <div className={styles.comingSoon}>
-        <p className={styles.accent}>Under construction</p>
-        <p>{info.description}.</p>
-        <p className={styles.dim}>Arrives in roadmap phase {info.phase}.</p>
-      </div>
     </div>
   );
 }

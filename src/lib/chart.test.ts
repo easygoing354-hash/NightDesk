@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { buildDailyChart, buildIntradayChart, nyClockSeconds, shiftDate } from "./chart";
+
+function day(date: string, close: number) {
+  return { date, open: close, high: close + 1, low: close - 1, close, volume: 100 };
+}
+
+describe("shiftDate", () => {
+  it("goes back whole months", () => {
+    expect(shiftDate("2026-12-17", 1)).toBe("2026-11-17");
+    expect(shiftDate("2026-12-17", 12)).toBe("2025-12-17");
+    expect(shiftDate("2026-12-17", 60)).toBe("2021-12-17");
+  });
+  it("clamps to the end of a shorter month", () => {
+    expect(shiftDate("2026-03-31", 1)).toBe("2026-02-28");
+  });
+});
+
+describe("buildDailyChart", () => {
+  const bars = [
+    day("2026-12-17", 120),
+    day("2026-11-16", 100), // just before the 1M window
+    day("2026-11-17", 105),
+    day("2026-12-01", 110),
+  ];
+
+  it("keeps one month, sorted oldest first", () => {
+    const chart = buildDailyChart("AAPL", bars, "1M")!;
+    expect(chart.points.map((p) => p.t)).toEqual(["2026-11-17", "2026-12-01", "2026-12-17"]);
+  });
+
+  it("measures the change from the close before the window", () => {
+    const chart = buildDailyChart("AAPL", bars, "1M")!;
+    expect(chart.first).toBe(100);
+    expect(chart.last).toBe(120);
+    expect(chart.change).toBe(20);
+    expect(chart.changePercent).toBeCloseTo(20);
+    expect(chart.high).toBe(121);
+    expect(chart.low).toBe(104);
+  });
+
+  it("returns null without data", () => {
+    expect(buildDailyChart("AAPL", [], "1Y")).toBeNull();
+  });
+});
+
+describe("buildIntradayChart", () => {
+  const bar = (date: string, close: number) => ({ ...day(date, close), date });
+  const bars = [
+    bar("2026-12-16 15:55:00", 90),
+    bar("2026-12-17 09:30:00", 100),
+    bar("2026-12-17 09:35:00", 101),
+    bar("2026-12-17 16:00:00", 999), // after the close: left out
+    bar("2026-12-17 08:00:00", 999), // pre-market: left out
+  ];
+
+  it("keeps only regular hours of the newest day", () => {
+    const chart = buildIntradayChart("AAPL", bars, 95)!;
+    expect(chart.points).toHaveLength(2);
+    expect(chart.points[0].t).toBe(nyClockSeconds("2026-12-17 09:30:00"));
+    expect(chart.first).toBe(95);
+    expect(chart.last).toBe(101);
+  });
+
+  it("ignores a previous close that does not match today's prices", () => {
+    expect(buildIntradayChart("AAPL", bars, 300)!.first).toBe(100);
+  });
+
+  it("stores New York clock time as if it were UTC", () => {
+    expect(new Date(nyClockSeconds("2026-12-17 09:30:00") * 1000).toISOString()).toBe(
+      "2026-12-17T09:30:00.000Z",
+    );
+  });
+});
