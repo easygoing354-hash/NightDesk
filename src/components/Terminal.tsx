@@ -7,6 +7,7 @@ import {
   type FunctionCode,
 } from "@/lib/commands";
 import { isCrypto } from "@/lib/crypto";
+import { LAYOUTS, withActiveView, withLayout, type PanelView } from "@/lib/panels";
 import type { Suggestion } from "@/lib/search";
 import { Clock } from "./Clock";
 import { CnScreen } from "./CnScreen";
@@ -20,18 +21,16 @@ import { HelpScreen, HomeScreen } from "./Screens";
 import styles from "./Terminal.module.css";
 import { TickerTape } from "./TickerTape";
 import { WatchlistScreen } from "./WatchlistScreen";
+import { updatePanels, usePanels } from "./panelsStore";
 import { addToWatchlist } from "./watchlistStore";
-
-/** What the main panel is showing. `null` function = home screen. */
-interface View {
-  fn: FunctionCode | null;
-  ticker: string | null;
-}
 
 const MAX_HISTORY = 50;
 
 export function Terminal() {
-  const [view, setView] = useState<View>({ fn: null, ticker: null });
+  const panels = usePanels();
+  const view = panels.views[panels.active];
+  const setView = (next: PanelView) => updatePanels((p) => withActiveView(p, next));
+  const multi = panels.layout > 1;
   const [input, setInput] = useState("");
   const [message, setMessage] = useState<{ text: string; error: boolean }>({
     text: "Ready. Type HELP for commands.",
@@ -219,30 +218,55 @@ export function Terminal() {
         )}
       </div>
 
-      <div
-        className={`${styles.message} ${message.error ? styles.down : styles.dim}`}
-        role="status"
-      >
-        {message.text}
+      <div className={styles.messageRow}>
+        <div
+          className={`${styles.message} ${message.error ? styles.down : styles.dim}`}
+          role="status"
+        >
+          {message.text}
+        </div>
+        <div className={styles.layoutPicker} role="group" aria-label="Number of panels">
+          <span className={styles.dim}>PANELS</span>
+          {LAYOUTS.map((n) => (
+            <button
+              key={n}
+              className={`${styles.layoutButton} ${panels.layout === n ? styles.layoutButtonActive : ""}`}
+              aria-pressed={panels.layout === n}
+              onClick={() => {
+                updatePanels((p) => withLayout(p, n));
+                inputRef.current?.focus();
+              }}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <main className={styles.panel}>
-        <div key={`${view.fn}-${view.ticker}`} className={styles.screenEnter}>
-        {view.fn === null && <HomeScreen onOpen={run} />}
-        {view.fn === "HELP" && <HelpScreen />}
-        {view.fn === "DES" && view.ticker && !isCrypto(view.ticker) && (
-          <DesScreen key={view.ticker} ticker={view.ticker} />
+      <main className={`${styles.panel} ${multi ? styles.panelMulti : ""}`}>
+        {multi ? (
+          <div className={`${styles.panelGrid} ${panels.layout === 4 ? styles.layout4 : styles.layout2}`}>
+            {panels.views.slice(0, panels.layout).map((v, i) => (
+              <section
+                key={i}
+                className={`${styles.pane} ${i === panels.active ? styles.paneActive : ""}`}
+                // Clicking a panel makes it the one the command bar talks to.
+                onMouseDown={() => {
+                  if (i !== panels.active) updatePanels((p) => ({ ...p, active: i }));
+                }}
+                aria-label={`Panel ${i + 1}`}
+              >
+                <div className={styles.paneLabel}>
+                  {i + 1} · {v.fn ? `${FUNCTIONS[v.fn].needsTicker ? `${v.ticker} ` : ""}${v.fn}` : "HOME"}
+                  {i === panels.active && <span className={styles.accent}> · ACTIVE</span>}
+                </div>
+                <PanelScreen view={v} onOpen={run} />
+              </section>
+            ))}
+          </div>
+        ) : (
+          <PanelScreen view={view} onOpen={run} />
         )}
-        {view.fn === "DES" && isCrypto(view.ticker) && (
-          <CryptoScreen key={view.ticker} ticker={view.ticker!} />
-        )}
-        {view.fn === "GP" && view.ticker && <GpScreen key={view.ticker} ticker={view.ticker} />}
-        {view.fn === "FA" && view.ticker && <FaScreen key={view.ticker} ticker={view.ticker} />}
-        {view.fn === "CN" && view.ticker && <CnScreen key={view.ticker} ticker={view.ticker} />}
-        {view.fn === "W" && <WatchlistScreen onOpen={run} />}
-        {view.fn === "PORT" && <PortScreen onOpen={run} />}
-        {view.fn === "EQS" && <EqsScreen onOpen={run} />}
-        </div>
       </main>
 
       <nav className={styles.functionStrip} aria-label="Functions">
@@ -258,6 +282,24 @@ export function Terminal() {
           </button>
         ))}
       </nav>
+    </div>
+  );
+}
+
+/** One panel's screen, faded in whenever it changes. */
+function PanelScreen({ view, onOpen }: { view: PanelView; onOpen: (command: string) => void }) {
+  return (
+    <div key={`${view.fn}-${view.ticker}`} className={styles.screenEnter}>
+      {view.fn === null && <HomeScreen onOpen={onOpen} />}
+      {view.fn === "HELP" && <HelpScreen />}
+      {view.fn === "DES" && view.ticker && !isCrypto(view.ticker) && <DesScreen ticker={view.ticker} />}
+      {view.fn === "DES" && view.ticker && isCrypto(view.ticker) && <CryptoScreen ticker={view.ticker} />}
+      {view.fn === "GP" && view.ticker && <GpScreen ticker={view.ticker} />}
+      {view.fn === "FA" && view.ticker && <FaScreen ticker={view.ticker} />}
+      {view.fn === "CN" && view.ticker && <CnScreen ticker={view.ticker} />}
+      {view.fn === "W" && <WatchlistScreen onOpen={onOpen} />}
+      {view.fn === "PORT" && <PortScreen onOpen={onOpen} />}
+      {view.fn === "EQS" && <EqsScreen onOpen={onOpen} />}
     </div>
   );
 }
