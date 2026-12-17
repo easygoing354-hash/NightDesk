@@ -10,13 +10,15 @@ import {
 import { isTicker } from "@/lib/commands";
 import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
 import { getQuote } from "@/lib/finnhub";
-import { getDailyHistory, getIntraday, type FmpDailyBar, type FmpIntradayBar } from "@/lib/fmp";
+import { getDailyHistory, type FmpDailyBar } from "@/lib/fmp";
 import { newYorkDay } from "@/lib/market";
+import { getIntradayBars, type IntradayBar } from "@/lib/twelvedata";
 
-// The free FMP plan allows 250 calls a day. One five-year download serves the
-// 1M, 1Y and 5Y charts, so it is kept for hours; 1D bars for a few minutes.
+// Free plans: FMP 250 calls a day, Twelve Data 800 a day. One five-year FMP
+// download serves the 1M, 1Y and 5Y charts, so it is kept for hours; the 1D
+// bars from Twelve Data for a few minutes.
 const daily = new TimedCache<FmpDailyBar[]>(6 * 60 * 60 * 1000);
-const intraday = new TimedCache<FmpIntradayBar[]>(3 * 60 * 1000);
+const intraday = new TimedCache<IntradayBar[]>(3 * 60 * 1000);
 
 export async function GET(
   request: Request,
@@ -38,8 +40,8 @@ export async function GET(
     if (range === "1D") {
       let bars = intraday.get(symbol);
       if (!bars) {
-        // Five days back, so weekends and holidays still show the last session.
-        bars = await getIntraday(symbol, shiftDays(today, -5), today);
+        // The last few sessions, so weekends and holidays still show one.
+        bars = await getIntradayBars(symbol);
         intraday.set(symbol, bars);
       }
       const previousClose = await getQuote(symbol)
