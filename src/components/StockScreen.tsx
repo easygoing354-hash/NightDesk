@@ -48,7 +48,13 @@ export function StockScreen({ ticker, onOpen }: { ticker: string; onOpen: (comma
             {(eps) => <EpsChart results={eps} />}
           </Part>
         </ChartCard>
-        <IncomeCard ticker={ticker} flows={extra?.income} state={page.status} note={extra?.notes.income} />
+        <IncomeCard
+          ticker={ticker}
+          flows={extra?.income}
+          state={page.status}
+          note={extra?.notes.income}
+          waiting={extra?.incomeNote}
+        />
       </div>
 
       <div className={styles.stockInsiders}>
@@ -68,7 +74,7 @@ export function StockScreen({ ticker, onOpen }: { ticker: string; onOpen: (comma
       </div>
 
       <p className={styles.asOf}>
-        Data: Finnhub (price, stats, insiders) · Alpha Vantage, else Finnhub (EPS) · SEC filings (income statement) · Financial Modeling Prep and Twelve
+        Data: Finnhub (price, stats, insiders) · Alpha Vantage, else Finnhub (EPS) · SEC filings, else Alpha Vantage for a just-announced quarter (income statement) · Financial Modeling Prep and Twelve
         Data (chart). Ownership, analyst estimates and price targets are left out: they need paid data.
       </p>
     </div>
@@ -345,11 +351,14 @@ function IncomeCard({
   flows,
   state,
   note,
+  waiting,
 }: {
   ticker: string;
   flows: IncomeFlow[] | null | undefined;
   state: "loading" | "error" | "ready";
   note?: string;
+  /** The newest quarter is announced but its statement isn't out yet. */
+  waiting?: string;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   const count = flows?.length ?? 0;
@@ -385,11 +394,25 @@ function IncomeCard({
   return (
     <ChartCard
       title={flow ? `${ticker} ${flow.label} income statement` : `${ticker} income statement`}
-      help="Where one quarter's sales went. Revenue splits into the cost of making what was sold and gross profit; gross profit pays for research and running the business, leaving operating profit; tax and interest come out of that, leaving net profit. From the company's SEC filings. Use the arrows to see earlier quarters."
+      help="Where one quarter's sales went. Revenue splits into the cost of making what was sold and gross profit; gross profit pays for research and running the business, leaving operating profit; tax and interest come out of that, leaving net profit. From the company's SEC filings; a quarter announced but not filed yet comes from Alpha Vantage. Use the arrows to see earlier quarters."
       controls={controls}
     >
       <Part state={state} items={flows} note={note} empty="No quarterly income statement found.">
-        {() => (flow ? <IncomeSankey flow={flow} /> : null)}
+        {() =>
+          flow ? (
+            <>
+              <IncomeSankey flow={flow} />
+              {flow.early ? (
+                <p className={styles.stockIncomeNote}>
+                  Early figures from Alpha Vantage, taken from the results announcement. The SEC filing for{" "}
+                  {flow.label} isn&apos;t out yet.
+                </p>
+              ) : waiting && index === count - 1 ? (
+                <p className={styles.stockIncomeNote}>{waiting}</p>
+              ) : null}
+            </>
+          ) : null
+        }
       </Part>
     </ChartCard>
   );

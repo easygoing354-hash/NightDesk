@@ -1,20 +1,34 @@
 // GET /api/stock/AAPL → the stock page's EPS results, insider trades and
 // quarterly income statements. Each part can fail on its own; the page
-// shows the rest.
+// shows the rest. When a quarter is announced but not yet in the SEC filings,
+// its income statement comes from Alpha Vantage, or a note says when to expect it.
 
 import { shiftDate } from "@/lib/chart";
 import { isTicker } from "@/lib/commands";
 import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
-import { getEarningsHistory, hasAlphaVantageKey } from "@/lib/alphavantage";
+import { getEarningsHistory, getIncomeStatements, hasAlphaVantageKey, type AlphaVantageIncome } from "@/lib/alphavantage";
 import { getEarningsSurprises, getInsiderTransactions } from "@/lib/finnhub";
 import { newYorkDay } from "@/lib/market";
 import { getQuarterSeries } from "@/lib/quarter-cache";
-import { buildEpsHistory, buildEpsResults, buildIncomeFlows, pickInsiderTrades, type EpsResult, type StockPageData } from "@/lib/stock";
+import {
+  announcedNotFiled,
+  buildEpsHistory,
+  buildEpsResults,
+  buildIncomeFlows,
+  earlyIncomeFlow,
+  nextQuarterLabel,
+  pickInsiderTrades,
+  waitingNote,
+  type EpsResult,
+  type IncomeFlow,
+  type StockPageData,
+} from "@/lib/stock";
 
 // Earnings and insider filings change a few times a month at most.
 const cache = new TimedCache<StockPageData>(3 * 60 * 60 * 1000, 300);
 // Alpha Vantage's free plan allows 25 calls a day: keep each stock's history a day.
 const epsHistory = new TimedCache<EpsResult[]>(24 * 60 * 60 * 1000, 300);
+const avIncome = new TimedCache<AlphaVantageIncome[]>(24 * 60 * 60 * 1000, 300);
 
 /**
  * Four years of EPS against estimates from Alpha Vantage when its key is set;
@@ -36,6 +50,25 @@ async function getEps(symbol: string): Promise<EpsResult[]> {
   }
   const recent = await getEarningsSurprises(symbol);
   return buildEpsResults(Array.isArray(recent) ? recent : []);
+}
+
+/**
+ * The newest quarter's income flow from Alpha Vantage, for a quarter that is
+ * announced but not yet filed with the SEC; null when it doesn't have it yet.
+ */
+async function getEarlyFlow(symbol: string, period: string, label: string): Promise<IncomeFlow | null> {
+  if (!hasAlphaVantageKey()) return null;
+  try {
+    let reports = avIncome.get(symbol);
+    if (!reports) {
+      reports = await getIncomeStatements(symbol);
+      avIncome.set(symbol, reports);
+    }
+    return earlyIncomeFlow(reports, period, label);
+  } catch (err) {
+    console.warn("Alpha Vantage income statement failed", symbol, err instanceof Error ? err.message : err);
+    return null;
+  }
 }
 
 function reason(err: unknown): string {
@@ -75,6 +108,16 @@ export async function GET(
     }
     if (quarters.status === "fulfilled") {
       data.income = buildIncomeFlows(quarters.value);
+      const pending = announcedNotFiled(data.eps, quarters.value.ends.at(-1));
+      const label = pending && nextQuarterLabel(quarters.value.labels.at(-1) ?? "");
+      if (pending && label) {
+        const early = await getEarlyFlow(symbol, pending.period, label);
+        if (early) {
+          data.income = [...data.income, early].slice(-8);
+        } else {
+          data.incomeNote = waitingNote(label, pending.reported);
+        }
+      }
     } else {
       data.notes.income = reason(quarters.reason);
     }

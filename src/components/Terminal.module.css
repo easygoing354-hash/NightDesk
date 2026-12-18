@@ -3052,6 +3052,15 @@
   gap: 0.3rem;
 }
 
+.stockIncomeNote {
+  margin: 0.4rem 0.8rem 0.2rem;
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--gold);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--dim);
+}
+
 .stockPager {
   display: flex;
   align-items: center;
