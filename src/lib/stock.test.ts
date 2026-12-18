@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { QuarterSeries, QuarterSeriesKey } from "./financials";
-import { buildEpsResults, buildIncomeFlows, pickInsiderTrades, shortMoney } from "./stock";
+import { buildEpsHistory, buildEpsResults, buildIncomeFlows, pickInsiderTrades, shortMoney } from "./stock";
 
 describe("buildEpsResults", () => {
   it("sorts oldest first and labels by fiscal quarter", () => {
@@ -10,6 +10,20 @@ describe("buildEpsResults", () => {
     ]);
     expect(results.map((r) => r.label)).toEqual(["Q2 '26", "Q4 '26"]);
     expect(results[0]).toMatchObject({ actual: 1.5, estimate: 1.6 });
+  });
+});
+
+describe("buildEpsHistory", () => {
+  it("keeps the last quarters, oldest first, and reads missing numbers as null", () => {
+    const raw = Array.from({ length: 20 }, (_, i) => ({
+      fiscalDateEnding: `${2026 - Math.floor(i / 4)}-${["12", "09", "06", "03"][i % 4]}-30`,
+      reportedEPS: String(2 - i * 0.01),
+      estimatedEPS: i === 0 ? "None" : "1.5",
+    }));
+    const results = buildEpsHistory(raw, 16);
+    expect(results).toHaveLength(16);
+    expect(results[15]).toMatchObject({ label: "Q4 '26", actual: 2, estimate: null });
+    expect(results[0].label).toBe("Q1 '23");
   });
 });
 
