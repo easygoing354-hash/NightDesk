@@ -4,14 +4,10 @@
 import { pricesAt, type ChartsData } from "@/lib/charts";
 import { isTicker } from "@/lib/commands";
 import { isCrypto } from "@/lib/crypto";
-import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
-import { buildQuarterSeries, type QuarterSeries } from "@/lib/financials";
+import { errorResponse } from "@/lib/data-error";
 import type { FmpDailyBar } from "@/lib/fmp";
 import { getFiveYearHistory } from "@/lib/price-history";
-import { cikFor, getCompanyFacts } from "@/lib/sec";
-
-// Filings change a few times a year; prices are refreshed through the shared price cache.
-const filings = new TimedCache<QuarterSeries>(12 * 60 * 60 * 1000, 200);
+import { getQuarterSeries } from "@/lib/quarter-cache";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ symbol: string }> }) {
   const symbol = decodeURIComponent((await params).symbol).toUpperCase();
@@ -26,20 +22,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sym
   }
 
   try {
-    let quarters = filings.get(symbol);
-    if (!quarters) {
-      const cik = cikFor(symbol);
-      if (!cik) {
-        throw new DataError(
-          `No SEC filings found for ${symbol}. Funds and foreign companies may not file US statements.`,
-          404,
-        );
-      }
-      const built = buildQuarterSeries(await getCompanyFacts(cik));
-      if (!built) throw new DataError(`${symbol} has no quarterly US financial statements at the SEC.`, 404);
-      quarters = built;
-      filings.set(symbol, quarters);
-    }
+    const quarters = await getQuarterSeries(symbol);
 
     // Without price history the fundamentals still show; only P/E and yields go blank.
     const bars: FmpDailyBar[] = await getFiveYearHistory(symbol).catch((err) => {

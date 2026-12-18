@@ -18,6 +18,7 @@ See [ROADMAP.md](ROADMAP.md) for what's built, what's next, and the session log.
 | `W` / `TSLA W` | Watchlist with live prices / add Tesla to it | Finnhub |
 | `PORT` | Your TFSA as a pie chart (percentages only, no dollar amounts) | Finnhub + the `PORTFOLIO` setting |
 | `AMD CH` | Charts: five years of quarterly revenue, margins, EPS, cash flow, debt, shares, P/E, P/FCF, returns on capital, buybacks and dividends (`CHARTS` works too) | SEC filings, FMP prices |
+| `AMD COMP` | Compare up to three stocks: P/E, EPS and revenue growth, margins, P/S, PEG, ROE, P/B, P/FCF, yields, with what's typical (`COMPARE` works too) | SEC filings, Finnhub price |
 | `PROJ` | Your own five-year share price projection: last 12 months' revenue and net income filled in, you enter growth and P/E | SEC filings, Finnhub |
 | `MKT` | The market: indices and big ETFs, the 11 sectors with their biggest companies, today's biggest gainers and losers | Finnhub (movers from FMP when its free plan allows) |
 | `BTC` / `ETH` | Bitcoin or Ethereum: price, chart (`BTC GP`) and news (`BTC CN`) | Coinbase (free, no key) |

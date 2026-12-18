@@ -10,6 +10,7 @@ const EXAMPLES = [
   ["CELH CN", "Celsius: latest news"],
   ["AMD EXP", "AMD's latest earnings, explained in scenes"],
   ["AMD CH", "AMD: five years of quarterly charts"],
+  ["AMD COMP", "Compare AMD with two other stocks"],
   ["CELH PROJ", "Celsius: your own five-year price projection"],
   ["W", "Your watchlist (TSLA W adds Tesla)"],
   ["BTC", "Bitcoin (ETH for Ethereum)"],

@@ -2606,3 +2606,182 @@
     grid-column: 1 / -1;
   }
 }
+
+/* ---------- COMP: compare ---------- */
+
+.compareScreen {
+  max-width: 80rem;
+}
+
+.comparePicker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  margin-bottom: 0.6rem;
+}
+
+.compareButton {
+  padding: 0.65rem 2.6rem;
+  border: 0;
+  background: linear-gradient(180deg, var(--gold), var(--gold-deep));
+  color: #07090b;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 0 22px rgba(243, 220, 166, 0.35);
+}
+
+.compareSlots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 13rem));
+  gap: 1rem;
+}
+
+.compareSlot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.compareSlot input {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid currentColor;
+  background: rgba(0, 0, 0, 0.6);
+  color: inherit;
+  font: inherit;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  text-align: center;
+  outline: none;
+}
+
+.compareSlot input:focus {
+  box-shadow: 0 0 14px currentColor;
+}
+
+.compareSlot small {
+  min-height: 1em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.65rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--dim);
+}
+
+.compareSlot0 {
+  color: var(--amber);
+}
+
+.compareSlot1 {
+  color: #f2f5f7;
+}
+
+.compareSlot2 {
+  color: var(--neon);
+}
+
+.compareGroup {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1.6fr) repeat(3, minmax(6.5rem, 1fr)) minmax(13rem, 1.4fr);
+  gap: 0.5rem 0.8rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.compareTone_gold {
+  background: linear-gradient(90deg, rgba(207, 160, 60, 0.42), rgba(207, 160, 60, 0.08) 45%, rgba(5, 7, 10, 0.85));
+  border-color: rgba(207, 160, 60, 0.4);
+}
+
+.compareTone_rust {
+  background: linear-gradient(90deg, rgba(196, 84, 40, 0.45), rgba(196, 84, 40, 0.08) 45%, rgba(5, 7, 10, 0.85));
+  border-color: rgba(196, 84, 40, 0.4);
+}
+
+.compareTone_teal {
+  background: linear-gradient(90deg, rgba(40, 140, 160, 0.45), rgba(40, 140, 160, 0.08) 45%, rgba(5, 7, 10, 0.85));
+  border-color: rgba(40, 140, 160, 0.4);
+}
+
+.compareLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f2f5f7;
+}
+
+.compareHelp {
+  border-color: rgba(242, 245, 247, 0.6);
+  color: #f2f5f7;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.compareValue {
+  padding: 0.5rem 0.4rem;
+  border: 1px solid currentColor;
+  background: rgba(0, 0, 0, 0.72);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.compareTypical {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid rgba(242, 245, 247, 0.35);
+  background: rgba(0, 0, 0, 0.72);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #f2f5f7;
+}
+
+@media (max-width: 900px) {
+  .compareGroup {
+    grid-template-columns: minmax(8.5rem, 1.4fr) repeat(3, minmax(4.2rem, 1fr));
+    gap: 0.4rem;
+    padding: 0.5rem;
+  }
+
+  .compareTypical {
+    grid-column: 2 / -1;
+    padding: 0.25rem;
+    font-size: 0.62rem;
+  }
+
+  .compareLabel {
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+  }
+
+  .compareValue {
+    font-size: 0.78rem;
+    padding: 0.4rem 0.2rem;
+  }
+
+  .compareSlots {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+}
