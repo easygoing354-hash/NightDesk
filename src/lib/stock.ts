@@ -83,23 +83,25 @@ interface RawInsider {
 /**
  * Open-market buys (code P) and sells (code S), newest first. Awards,
  * option exercises, gifts and tax withholding are left out: they aren't
- * decisions to buy or sell.
+ * decisions to buy or sell. A sale filled in several lots on one day is one row.
  */
 export function pickInsiderTrades(raw: RawInsider[], limit = 10): InsiderTrade[] {
-  return raw
-    .filter((t) => (t.transactionCode === "P" || t.transactionCode === "S") && t.change !== 0)
-    .sort((a, b) => b.transactionDate.localeCompare(a.transactionDate))
-    .slice(0, limit)
-    .map((t) => {
-      const shares = Math.abs(t.change);
-      return {
-        date: t.transactionDate,
-        name: t.name,
-        kind: t.transactionCode === "P" ? "BUY" : "SELL",
-        shares,
-        value: t.transactionPrice ? shares * t.transactionPrice : null,
-      };
-    });
+  const rows = new Map<string, InsiderTrade>();
+  for (const t of raw) {
+    if ((t.transactionCode !== "P" && t.transactionCode !== "S") || t.change === 0) continue;
+    const kind = t.transactionCode === "P" ? "BUY" : "SELL";
+    const shares = Math.abs(t.change);
+    const value = t.transactionPrice ? shares * t.transactionPrice : null;
+    const key = `${t.transactionDate}|${t.name}|${kind}`;
+    const row = rows.get(key);
+    if (row) {
+      row.shares += shares;
+      row.value = row.value === null || value === null ? null : row.value + value;
+    } else {
+      rows.set(key, { date: t.transactionDate, name: t.name, kind, shares, value });
+    }
+  }
+  return [...rows.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
 }
 
 /** The last `count` quarters that have revenue and gross profit, oldest first. */
