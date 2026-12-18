@@ -157,8 +157,16 @@ export function Terminal() {
 
   return (
     <div className={styles.terminal}>
+      <div className={styles.city} aria-hidden="true" />
+      <div className={styles.rain} aria-hidden="true" />
       <div className={styles.beam} aria-hidden="true" />
       <div className={styles.aura} aria-hidden="true" />
+      <div className={styles.billboard} aria-hidden="true">
+        {/* "NightDesk" in katakana, like the neon signs in a night city. */}
+        {["ナ", "イ", "ト", "デ", "ス", "ク"].map((c, i) => (
+          <span key={i}>{c}</span>
+        ))}
+      </div>
       <header className={styles.topBar}>
         <div className={styles.brand}>NIGHTDESK</div>
         <div className={styles.loaded}>

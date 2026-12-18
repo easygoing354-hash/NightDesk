@@ -189,7 +189,7 @@ export function FundChart({
                         height={9}
                         transform={`rotate(45 ${p[0]} ${p[1]})`}
                         fill={s.color}
-                        stroke="#05070a"
+                        stroke="#0a0614"
                         strokeWidth={1.5}
                       />
                     ) : null,

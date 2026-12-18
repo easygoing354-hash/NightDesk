@@ -126,8 +126,8 @@ export function PriceChart({ data, className }: { data: ChartData; className?: s
     const el = box.current;
     if (!el) return;
     const css = getComputedStyle(document.documentElement);
-    const gold = css.getPropertyValue("--gold").trim() || "#f3dca6";
-    const dim = css.getPropertyValue("--dim").trim() || "#8d9aa2";
+    const gold = css.getPropertyValue("--gold").trim() || "#ff8ad8";
+    const dim = css.getPropertyValue("--dim").trim() || "#a197c2";
 
     const chart = createChart(el, {
       autoSize: true,
@@ -139,18 +139,18 @@ export function PriceChart({ data, className }: { data: ChartData; className?: s
         attributionLogo: false,
       },
       grid: {
-        vertLines: { color: "rgba(216, 180, 106, 0.06)" },
-        horzLines: { color: "rgba(216, 180, 106, 0.06)" },
+        vertLines: { color: "rgba(255, 79, 163, 0.06)" },
+        horzLines: { color: "rgba(255, 79, 163, 0.06)" },
       },
-      rightPriceScale: { borderColor: "rgba(216, 180, 106, 0.22)" },
+      rightPriceScale: { borderColor: "rgba(255, 79, 163, 0.22)" },
       timeScale: {
-        borderColor: "rgba(216, 180, 106, 0.22)",
+        borderColor: "rgba(255, 79, 163, 0.22)",
         timeVisible: data.range === "1D" || data.range === "1W",
         secondsVisible: false,
       },
       crosshair: {
-        vertLine: { color: "rgba(243, 220, 166, 0.4)", style: LineStyle.Dashed, labelBackgroundColor: "#2a2418" },
-        horzLine: { color: "rgba(243, 220, 166, 0.4)", style: LineStyle.Dashed, labelBackgroundColor: "#2a2418" },
+        vertLine: { color: "rgba(255, 138, 216, 0.4)", style: LineStyle.Dashed, labelBackgroundColor: "#2a1030" },
+        horzLine: { color: "rgba(255, 138, 216, 0.4)", style: LineStyle.Dashed, labelBackgroundColor: "#2a1030" },
       },
       handleScroll: false,
       handleScale: false,
@@ -159,8 +159,8 @@ export function PriceChart({ data, className }: { data: ChartData; className?: s
     const area = chart.addSeries(AreaSeries, {
       lineColor: gold,
       lineWidth: 2,
-      topColor: "rgba(243, 220, 166, 0.28)",
-      bottomColor: "rgba(243, 220, 166, 0)",
+      topColor: "rgba(255, 138, 216, 0.28)",
+      bottomColor: "rgba(255, 138, 216, 0)",
       priceLineVisible: false,
       lastValueVisible: true,
     });
@@ -169,7 +169,7 @@ export function PriceChart({ data, className }: { data: ChartData; className?: s
     const volume = chart.addSeries(HistogramSeries, {
       priceScaleId: "volume",
       priceFormat: { type: "volume" },
-      color: "rgba(141, 154, 162, 0.3)",
+      color: "rgba(161, 151, 194, 0.3)",
       lastValueVisible: false,
       priceLineVisible: false,
     });

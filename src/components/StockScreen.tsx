@@ -283,7 +283,7 @@ function EpsChart({ results }: { results: EpsResult[] }) {
                 <path
                   d={diamond(x(i), y(r.actual), 6.5)}
                   fill={beat === false ? PINK : GREEN}
-                  stroke="#05070a"
+                  stroke="#0a0614"
                   strokeWidth="2"
                 />
               )}

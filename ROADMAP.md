@@ -36,10 +36,13 @@ Built in ~30-minute sessions. Each session ends with something working.
 
 ## Design
 
-Look: "Monolith + Aura", Draft E on the design canvas
+Look: "Blade Runner night" (since 2026-12-18). A rainy city at night: violet-black
+sky, pink and violet neon haze, a skyline of lit windows (`public/city.svg`), falling
+rain (`public/rain.svg`), a cyan searchlight and a flickering pink neon billboard reading
+ナイトデスク ("NightDesk"). Pink marks what is selected; cyan lines the panels.
+Fonts: Michroma (titles) and IBM Plex Mono (text). The earlier look, "Monolith + Aura"
+(black and gold), was Draft E on the design canvas
 (https://claude.ai/artifact/UofqEAEqXfQQ8fGsyDQq7K, private to the owner).
-Black and gold, large thin numbers, a soft golden aura behind the main panel,
-a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
 
 ## Data
 
@@ -90,3 +93,4 @@ a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
 | 2026-12-18 | Rebuild, part 3: `CH` (Charts), like 1000xStocks' charts page. 13 charts over five years of quarters in four sections: performance (revenue, margins, EPS, cash flow), financial health (current assets vs liabilities, cash/securities/debt, shares, equity), valuation (P/E and P/FCF with 4-year medians, operating income) and returns (ROE/ROIC/ROA, buybacks and dividends, CapEx and R&D). Header with today's and year-to-date change and the 52-week range. Hover any bar for its numbers. No analyst-forecast bars (not free). GP and CH share one FMP price download. |
 | 2026-12-18 | Rebuild, part 4: `COMP` (Compare), like 1000xStocks' compare page. Three stock boxes and a Compare button; colour-banded rows (P/E; EPS growth; revenue growth; margins and P/S; then last-year and latest-quarter growth, PEG, ROE, P/B, P/FCF, FCF yield, dividend yield and payout) with a 'many stocks trade at' guide and a '?' on each. Worked out from SEC filings and today's price; remembers the last three stocks. Forward P/E and expected-growth rows left out (need paid analyst forecasts). |
 | 2026-12-18 | Rebuild, part 5: `DES` becomes the stock page, like 1000xStocks'. Key stats box and a price chart with 1D, 1W, 1MO, 3MO, 6MO, YTD, 1Y, 3Y, 5Y; historical EPS results (actual against estimate, from Finnhub); the quarter's income statement as a flow from revenue to net profit (from SEC filings, arrows for earlier quarters); recent insider open-market buys and sells (Finnhub). Left out: ownership, revenue and EPS estimates, price targets (paid data) and MAX (free history is five years). Also: one row per insider sale, and R&D now found for software companies like Adobe (FA, CH, stock page). |
+| 2026-12-18 | New look: "Blade Runner night". Gold swapped for neon pink and violet; a rainy skyline, searchlight and a katakana neon billboard behind the terminal. Chart colours re-checked on the new background. |

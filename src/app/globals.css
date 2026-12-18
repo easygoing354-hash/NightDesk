@@ -1,13 +1,13 @@
 :root {
-  --bg: #040405;
-  --panel: rgba(10, 11, 13, 0.72);
-  --line: rgba(216, 180, 106, 0.22);
-  --line-soft: rgba(216, 180, 106, 0.1);
-  --text: #c9d3d8;
-  --dim: #8d9aa2;
-  --gold: #f3dca6;
-  --gold-deep: #d8b46a;
-  --beam: rgba(120, 215, 230, 0.1);
+  --bg: #06030c;
+  --panel: rgba(16, 9, 30, 0.72);
+  --line: rgba(255, 79, 163, 0.22);
+  --line-soft: rgba(255, 79, 163, 0.1);
+  --text: #e2daf3;
+  --dim: #a197c2;
+  --gold: #ff8ad8;
+  --gold-deep: #b45cff;
+  --beam: rgba(95, 230, 240, 0.12);
   --up: #7fe0c4;
   --down: #e0705a;
   --neon: #5fe6f0;
@@ -42,5 +42,5 @@ kbd {
 
 ::selection {
   background: var(--gold);
-  color: #1a1408;
+  color: #1a0718;
 }
