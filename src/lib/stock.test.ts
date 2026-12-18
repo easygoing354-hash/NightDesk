@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { QuarterSeries, QuarterSeriesKey } from "./financials";
-import { buildEpsHistory, buildEpsResults, buildIncomeFlows, pickInsiderTrades, shortMoney } from "./stock";
+import {
+  announcedNotFiled,
+  buildEpsHistory,
+  buildEpsResults,
+  buildIncomeFlows,
+  earlyIncomeFlow,
+  nextQuarterLabel,
+  pickInsiderTrades,
+  shortMoney,
+  waitingNote,
+  type EpsResult,
+} from "./stock";
 
 describe("buildEpsResults", () => {
   it("sorts oldest first and labels by fiscal quarter", () => {
@@ -91,5 +102,70 @@ describe("shortMoney", () => {
   it("writes money short", () => {
     expect(shortMoney(28_040_000_000)).toBe("$28.0B");
     expect(shortMoney(-718_000_000)).toBe("−$718.0M");
+  });
+});
+
+describe("a quarter announced but not filed yet", () => {
+  const eps: EpsResult[] = [
+    { period: "2026-08-31", label: "Q3 '26", actual: 6.13, estimate: 6.09 },
+    { period: "2026-11-30", label: "Q4 '26", actual: 5.14, estimate: 5.11, reported: "2026-12-09" },
+  ];
+
+  it("spots it when the newest EPS quarter ends well after the last filed quarter", () => {
+    expect(announcedNotFiled(eps, "2026-08-29")?.period).toBe("2026-11-30");
+    expect(announcedNotFiled(eps, "2026-11-27")).toBeNull();
+    expect(announcedNotFiled(null, "2026-08-29")).toBeNull();
+    expect(announcedNotFiled([...eps.slice(0, 1), { ...eps[1], actual: null }], "2026-08-29")).toBeNull();
+  });
+
+  it("names the next fiscal quarter", () => {
+    expect(nextQuarterLabel("Q3 FY2026")).toBe("Q4 FY2026");
+    expect(nextQuarterLabel("Q4 FY2026")).toBe("Q1 FY2027");
+    expect(nextQuarterLabel("FY2026")).toBeNull();
+  });
+
+  it("builds its flow from Alpha Vantage's statement for that quarter", () => {
+    const reports = [
+      {
+        fiscalDateEnding: "2026-11-28",
+        totalRevenue: "6200000000",
+        grossProfit: "None",
+        costOfRevenue: "700000000",
+        researchAndDevelopment: "1100000000",
+        operatingIncome: "2300000000",
+        incomeTaxExpense: "400000000",
+        netIncome: "1850000000",
+      },
+      { fiscalDateEnding: "2026-08-29", totalRevenue: "6000000000", grossProfit: "5300000000" },
+    ];
+    const flow = earlyIncomeFlow(reports, "2026-11-30", "Q4 FY2026");
+    expect(flow).toMatchObject({
+      label: "Q4 FY2026",
+      revenue: 6.2e9,
+      grossProfit: 5.5e9,
+      costOfRevenue: 7e8,
+      rnd: 1.1e9,
+      otherOpex: 2.1e9,
+      interestAndOther: 5e7,
+      early: true,
+    });
+    expect(earlyIncomeFlow(reports.slice(1), "2026-11-30", "Q4 FY2026")).toBeNull();
+  });
+
+  it("says when the full statement is due", () => {
+    expect(waitingNote("Q4 FY2026", "2026-12-09")).toBe(
+      "Q4 FY2026 was announced Dec 9. Its full income statement comes with the annual report, usually 4–6 weeks later.",
+    );
+    expect(waitingNote("Q2 FY2027")).toBe(
+      "Q2 FY2027 has been announced. Its full income statement comes with the quarterly report, usually 2–4 weeks later.",
+    );
+  });
+
+  it("keeps the announcement day in the EPS history", () => {
+    const history = buildEpsHistory([
+      { fiscalDateEnding: "2026-11-30", reportedDate: "2026-12-09", reportedEPS: "5.14", estimatedEPS: "5.11" },
+      { fiscalDateEnding: "2026-08-31", reportedDate: "None", reportedEPS: "6.13", estimatedEPS: "6.09" },
+    ]);
+    expect(history.map((r) => r.reported)).toEqual([undefined, "2026-12-09"]);
   });
 });

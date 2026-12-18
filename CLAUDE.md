@@ -27,7 +27,9 @@
     EPS vs estimate from Alpha Vantage `EARNINGS` (`src/lib/alphavantage.ts`, key in
     `ALPHAVANTAGE_API_KEY`, 25 calls/day, cached a day; 16 quarters), else Finnhub
     `/stock/earnings` (4 quarters); Finnhub `/stock/insider-transactions`; the income flow
-    from the cached SEC quarters.
+    from the cached SEC quarters. When the newest EPS quarter is announced but not yet in the
+    SEC filings, that quarter's flow comes from Alpha Vantage `INCOME_STATEMENT` (only then,
+    cached a day), else a note says when the filing is due.
   - `COMP` (`src/lib/compare.ts`, `/api/compare?symbols=A,B,C`): measures from the same
     cached SEC quarters (`src/lib/quarter-cache.ts`, shared with CH) plus a Finnhub quote.
   - `PROJ` (`src/lib/projection.ts`, `/api/proj/[symbol]`): last-12-months revenue and net

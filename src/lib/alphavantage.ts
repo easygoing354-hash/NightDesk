@@ -1,5 +1,6 @@
 // Talks to Alpha Vantage (https://www.alphavantage.co), NightDesk's source of
-// long EPS history: every quarter's reported EPS against analysts' estimate.
+// long EPS history (every quarter's reported EPS against analysts' estimate)
+// and of a newly announced quarter's income statement before its SEC filing.
 //
 // This file only runs on the server. The API key is read from the
 // ALPHAVANTAGE_API_KEY environment variable and is never sent to the browser.
@@ -19,16 +20,35 @@ export interface AlphaVantageQuarter {
   estimatedEPS?: string;
 }
 
+/** One quarter from function=INCOME_STATEMENT. Dollars as text, "None" when missing. */
+export interface AlphaVantageIncome {
+  fiscalDateEnding: string;
+  totalRevenue?: string;
+  grossProfit?: string;
+  costOfRevenue?: string;
+  researchAndDevelopment?: string;
+  operatingIncome?: string;
+  incomeTaxExpense?: string;
+  netIncome?: string;
+}
+
 export function hasAlphaVantageKey(): boolean {
   return Boolean(process.env.ALPHAVANTAGE_API_KEY);
 }
 
-/** Every reported quarter, newest first. */
-export async function getEarningsHistory(symbol: string): Promise<AlphaVantageQuarter[]> {
+type Answer = {
+  quarterlyEarnings?: AlphaVantageQuarter[];
+  quarterlyReports?: AlphaVantageIncome[];
+  Information?: string;
+  Note?: string;
+  "Error Message"?: string;
+};
+
+async function query(fn: "EARNINGS" | "INCOME_STATEMENT", symbol: string, missing: string): Promise<Answer> {
   const key = process.env.ALPHAVANTAGE_API_KEY;
   if (!key) throw new DataError("The Alpha Vantage API key is missing.", 503);
 
-  const params = new URLSearchParams({ function: "EARNINGS", symbol, apikey: key });
+  const params = new URLSearchParams({ function: fn, symbol, apikey: key });
   let res: Response;
   try {
     res = await fetch(`${BASE_URL}/query?${params}`, {
@@ -39,12 +59,22 @@ export async function getEarningsHistory(symbol: string): Promise<AlphaVantageQu
     throw new DataError("Could not reach Alpha Vantage. Try again.", 502);
   }
 
-  const body = (await res.json().catch(() => null)) as
-    | { quarterlyEarnings?: AlphaVantageQuarter[]; Information?: string; Note?: string; "Error Message"?: string }
-    | null;
+  const body = (await res.json().catch(() => null)) as Answer | null;
   // Alpha Vantage reports limits and errors inside a normal-looking answer.
   if (!res.ok || !body) throw new DataError(`Alpha Vantage answered with an error (${res.status}).`, 502);
   if (body.Information || body.Note) throw new DataError("Alpha Vantage's daily limit is used up.", 429);
-  if (body["Error Message"]) throw new DataError(`No EPS history found for ${symbol}.`, 404);
+  if (body["Error Message"]) throw new DataError(missing, 404);
+  return body;
+}
+
+/** Every reported quarter's EPS, newest first. */
+export async function getEarningsHistory(symbol: string): Promise<AlphaVantageQuarter[]> {
+  const body = await query("EARNINGS", symbol, `No EPS history found for ${symbol}.`);
   return body.quarterlyEarnings ?? [];
+}
+
+/** Every quarter's income statement, newest first. */
+export async function getIncomeStatements(symbol: string): Promise<AlphaVantageIncome[]> {
+  const body = await query("INCOME_STATEMENT", symbol, `No income statement found for ${symbol}.`);
+  return body.quarterlyReports ?? [];
 }

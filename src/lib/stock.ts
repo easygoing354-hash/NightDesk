@@ -12,6 +12,8 @@ export interface EpsResult {
   label: string;
   actual: number | null;
   estimate: number | null;
+  /** The day the results were announced, "2026-12-09", when known. */
+  reported?: string;
 }
 
 export interface InsiderTrade {
@@ -39,6 +41,8 @@ export interface IncomeFlow {
   netIncome: number | null;
   /** Interest and other items between operating profit, tax and net profit. */
   interestAndOther: number | null;
+  /** True for an announced quarter taken from Alpha Vantage before its SEC filing. */
+  early?: boolean;
 }
 
 export interface StockPageData {
@@ -49,6 +53,8 @@ export interface StockPageData {
   income: IncomeFlow[] | null;
   /** Why a part is missing, when it is. */
   notes: { eps?: string; insiders?: string; income?: string };
+  /** A line under the income flow: the newest quarter is announced but not filed yet. */
+  incomeNote?: string;
 }
 
 /** Finnhub's quarter fields, when present: fiscal quarter and year. */
@@ -74,16 +80,24 @@ export function buildEpsResults(raw: RawEps[]): EpsResult[] {
 
 /** Alpha Vantage's quarters (newest first, numbers as text) → the last `count`, oldest first. */
 export function buildEpsHistory(
-  raw: { fiscalDateEnding: string; reportedEPS?: string; estimatedEPS?: string }[],
+  raw: { fiscalDateEnding: string; reportedDate?: string; reportedEPS?: string; estimatedEPS?: string }[],
   count = 16,
 ): EpsResult[] {
-  const number = (v: string | undefined) => {
-    const n = v === undefined || v === "None" || v === "" ? NaN : Number(v);
-    return Number.isFinite(n) ? n : null;
-  };
+  const reported = new Map(raw.map((q) => [q.fiscalDateEnding, q.reportedDate]));
   return buildEpsResults(
-    raw.map((q) => ({ period: q.fiscalDateEnding, actual: number(q.reportedEPS), estimate: number(q.estimatedEPS) })),
-  ).slice(-count);
+    raw.map((q) => ({ period: q.fiscalDateEnding, actual: avNumber(q.reportedEPS), estimate: avNumber(q.estimatedEPS) })),
+  )
+    .slice(-count)
+    .map((r) => {
+      const day = reported.get(r.period);
+      return day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? { ...r, reported: day } : r;
+    });
+}
+
+/** Alpha Vantage's numbers come as text, "None" when missing. */
+function avNumber(v: string | undefined): number | null {
+  const n = v === undefined || v === "None" || v === "" ? NaN : Number(v);
+  return Number.isFinite(n) ? n : null;
 }
 
 interface RawInsider {
@@ -118,37 +132,119 @@ export function pickInsiderTrades(raw: RawInsider[], limit = 10): InsiderTrade[]
   return [...rows.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
 }
 
+interface IncomeNumbers {
+  revenue: number | null;
+  grossProfit: number | null;
+  operatingIncome: number | null;
+  rnd: number | null;
+  tax: number | null;
+  netIncome: number | null;
+}
+
+/** One quarter's flow; null without revenue and gross profit. */
+function makeFlow(label: string, n: IncomeNumbers): IncomeFlow | null {
+  const { revenue, grossProfit, operatingIncome, tax, netIncome, rnd } = n;
+  if (revenue === null || grossProfit === null || revenue <= 0) return null;
+  const opex = operatingIncome === null ? null : grossProfit - operatingIncome;
+  const usableRnd = rnd !== null && opex !== null && rnd > 0 && rnd <= opex ? rnd : null;
+  return {
+    label,
+    revenue,
+    grossProfit,
+    costOfRevenue: revenue - grossProfit,
+    rnd: usableRnd,
+    otherOpex: opex === null ? null : opex - (usableRnd ?? 0),
+    operatingIncome,
+    tax,
+    netIncome,
+    interestAndOther:
+      operatingIncome !== null && tax !== null && netIncome !== null ? operatingIncome - tax - netIncome : null,
+  };
+}
+
 /** The last `count` quarters that have revenue and gross profit, oldest first. */
 export function buildIncomeFlows(q: QuarterSeries, count = 8): IncomeFlow[] {
   const s = q.series;
   const flows: IncomeFlow[] = [];
   q.labels.forEach((label, i) => {
-    const revenue = s.revenue[i];
-    const grossProfit = s.grossProfit[i];
-    if (revenue === null || grossProfit === null || revenue <= 0) return;
-    const operatingIncome = s.operatingIncome[i];
-    const tax = s.tax[i];
-    const netIncome = s.netIncome[i];
-    const opex = operatingIncome === null ? null : grossProfit - operatingIncome;
-    const rnd = s.rnd[i];
-    const usableRnd = rnd !== null && opex !== null && rnd > 0 && rnd <= opex ? rnd : null;
-    flows.push({
-      label,
-      revenue,
-      grossProfit,
-      costOfRevenue: revenue - grossProfit,
-      rnd: usableRnd,
-      otherOpex: opex === null ? null : opex - (usableRnd ?? 0),
-      operatingIncome,
-      tax,
-      netIncome,
-      interestAndOther:
-        operatingIncome !== null && tax !== null && netIncome !== null
-          ? operatingIncome - tax - netIncome
-          : null,
+    const flow = makeFlow(label, {
+      revenue: s.revenue[i],
+      grossProfit: s.grossProfit[i],
+      operatingIncome: s.operatingIncome[i],
+      rnd: s.rnd[i],
+      tax: s.tax[i],
+      netIncome: s.netIncome[i],
     });
+    if (flow) flows.push(flow);
   });
   return flows.slice(-count);
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+const daysBetween = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / DAY;
+
+/**
+ * The newest quarter whose results are announced (EPS reported) but whose
+ * quarter ends well after the last quarter in the SEC filings: the company
+ * has put out its numbers, the filing hasn't come yet.
+ */
+export function announcedNotFiled(eps: EpsResult[] | null, lastFiledEnd: string | undefined): EpsResult | null {
+  if (!eps || !lastFiledEnd) return null;
+  const newest = [...eps].reverse().find((r) => r.actual !== null);
+  if (!newest || daysBetween(lastFiledEnd, newest.period) < 45) return null;
+  return newest;
+}
+
+/** "Q3 FY2026" → "Q4 FY2026"; "Q4 FY2026" → "Q1 FY2027". */
+export function nextQuarterLabel(label: string): string | null {
+  const m = /^Q([1-4]) FY(\d{4})$/.exec(label);
+  if (!m) return null;
+  const q = Number(m[1]);
+  const year = Number(m[2]);
+  return q === 4 ? `Q1 FY${year + 1}` : `Q${q + 1} FY${year}`;
+}
+
+/** Alpha Vantage's statement for the quarter ending near `period`, as a flow. */
+export function earlyIncomeFlow(
+  reports: {
+    fiscalDateEnding: string;
+    totalRevenue?: string;
+    grossProfit?: string;
+    costOfRevenue?: string;
+    researchAndDevelopment?: string;
+    operatingIncome?: string;
+    incomeTaxExpense?: string;
+    netIncome?: string;
+  }[],
+  period: string,
+  label: string,
+): IncomeFlow | null {
+  const r = reports.find((x) => Math.abs(daysBetween(x.fiscalDateEnding, period)) <= 10);
+  if (!r) return null;
+  const revenue = avNumber(r.totalRevenue);
+  const cost = avNumber(r.costOfRevenue);
+  const gross = avNumber(r.grossProfit) ?? (revenue !== null && cost !== null ? revenue - cost : null);
+  const flow = makeFlow(label, {
+    revenue,
+    grossProfit: gross,
+    operatingIncome: avNumber(r.operatingIncome),
+    rnd: avNumber(r.researchAndDevelopment),
+    tax: avNumber(r.incomeTaxExpense),
+    netIncome: avNumber(r.netIncome),
+  });
+  return flow && { ...flow, early: true };
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "Q4 FY2026 was announced Dec 9. Its full income statement comes with the annual report, usually 4–6 weeks later." */
+export function waitingNote(label: string, reported?: string): string {
+  const [, m, d] = reported?.split("-").map(Number) ?? [];
+  const announced = m && d ? `${label} was announced ${MONTHS[m - 1]} ${d}.` : `${label} has been announced.`;
+  const filing = label.startsWith("Q4")
+    ? "the annual report, usually 4–6 weeks later"
+    : "the quarterly report, usually 2–4 weeks later";
+  return `${announced} Its full income statement comes with ${filing}.`;
 }
 
 /** "$28.0B", "$718.0M", "−$12.5M". */
