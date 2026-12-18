@@ -67,11 +67,14 @@ const REVENUE = [
   "SalesRevenueNet",
 ];
 
+// Software companies such as Adobe file R&D under its own name.
+const RND = ["ResearchAndDevelopmentExpense", "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost", "ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost"];
+
 const INCOME: RowSpec[] = [
   { label: "Revenue", tags: REVENUE, total: true },
   { label: "Cost of revenue", tags: ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"] },
   { label: "Gross profit", tags: ["GrossProfit"], total: true },
-  { label: "Research & development", tags: ["ResearchAndDevelopmentExpense"] },
+  { label: "Research & development", tags: RND },
   { label: "Selling, general & admin", tags: ["SellingGeneralAndAdministrativeExpense"] },
   { label: "Operating income", tags: ["OperatingIncomeLoss"], total: true },
   {
@@ -604,7 +607,7 @@ const INCOME_LAYOUT: GroupSpec[] = [
     title: "Opex",
     lines: [
       { id: "sga", label: "SG&A", tags: ["SellingGeneralAndAdministrativeExpense"] },
-      { id: "rnd", label: "R&D", tags: ["ResearchAndDevelopmentExpense"] },
+      { id: "rnd", label: "R&D", tags: RND },
       { id: "opex", label: "Total opex", tags: ["OperatingExpenses"], total: true },
       { id: "operating", label: "Operating income", tags: ["OperatingIncomeLoss"], total: true },
     ],
@@ -877,7 +880,7 @@ const QUARTER_SPECS: Record<QuarterSeriesKey, RowSpec> = {
   operatingCashFlow: { label: "", tags: CASH_FLOW[0].tags },
   // Money spent is kept positive here.
   capex: { label: "", tags: CASH_FLOW[1].tags },
-  rnd: { label: "", tags: ["ResearchAndDevelopmentExpense"] },
+  rnd: { label: "", tags: RND },
   tax: { label: "", tags: ["IncomeTaxExpenseBenefit"] },
   dividends: { label: "", tags: CASH_FLOW[5].tags },
   buybacks: { label: "", tags: CASH_FLOW[6].tags },
