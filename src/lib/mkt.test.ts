@@ -44,6 +44,10 @@ describe("movers", () => {
         { symbol: "AAA", name: "Aaa", price: 12, change: 3, changesPercentage: 33, exchange: "NASDAQ" },
         { symbol: "BBB", name: "Bbb", price: 40, change: 20, changesPercentage: 50, exchange: "NYSE" },
         { name: "No symbol", price: 40, changesPercentage: 50 },
+        { symbol: "DPU", name: "Split glitch", price: 18.5, changesPercentage: 4768, exchange: "NASDAQ" },
+        { symbol: "MWEFX", name: "MFS Global Equity", price: 26, changesPercentage: 40, exchange: "NASDAQ" },
+        { symbol: "SOXS", name: "Direxion Daily Semiconductor Bear 3X ETF", price: 32, changesPercentage: 26 },
+        { symbol: "MIGH", name: "Investors Growth Stock Fund", price: 27, changesPercentage: 25 },
       ],
       "up",
     );
