@@ -144,7 +144,7 @@ function Pie({
             key={r.symbol}
             d={arc(start, Math.max(end, start + 0.0001), hover === r.symbol ? R + 6 : R)}
             fill={colorFor(r.symbol)}
-            stroke="#08090b"
+            stroke="#0c0818"
             strokeWidth={2}
             opacity={hover && hover !== r.symbol ? 0.45 : 1}
             onMouseEnter={() => onHover(r.symbol)}

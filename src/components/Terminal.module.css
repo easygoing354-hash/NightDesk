@@ -1,8 +1,8 @@
 /*
- * NightDesk look: "Monolith + Aura".
- * Black and gold, large thin numbers, a soft golden aura of light behind
- * the main panel and a faint blue-green beam falling from above.
- * Design reference: Draft E on the NightDesk UI drafts canvas.
+ * NightDesk look: "Blade Runner night".
+ * A rainy city at night: violet-black sky, pink and violet neon haze,
+ * a skyline of lit windows, falling rain and a neon billboard in katakana.
+ * Cyan neon lines the panels; pink marks what is selected.
  */
 
 .terminal {
@@ -11,33 +11,37 @@
   display: grid;
   grid-template-rows: auto auto auto auto 1fr auto;
   height: 100dvh;
-  background: radial-gradient(ellipse 80% 60% at 45% 20%, #11100d, var(--bg) 70%);
+  background:
+    radial-gradient(ellipse 70% 45% at 20% 0%, rgba(180, 60, 200, 0.22), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 85% 10%, rgba(95, 120, 255, 0.14), transparent 70%),
+    linear-gradient(180deg, #0d0620 0%, var(--bg) 55%, #0a0418 100%);
   color: var(--text);
 }
 
-/* Everything except the light layers sits above them. */
-.terminal > :not(.aura):not(.beam) {
+/* Everything except the scenery sits above it. */
+.terminal > :not(.aura):not(.beam):not(.city):not(.rain):not(.billboard) {
   position: relative;
   z-index: 1;
 }
 
-/* ---- Light ------------------------------------------------------------ */
+/* ---- Scenery ---------------------------------------------------------- */
 
+/* Pink and violet neon haze, breathing. */
 .aura {
   position: absolute;
-  left: 12%;
-  top: -40px;
-  width: min(820px, 90vw);
-  height: 600px;
+  left: 8%;
+  top: -60px;
+  width: min(900px, 90vw);
+  height: 620px;
   pointer-events: none;
   background: radial-gradient(
     closest-side,
-    rgba(255, 226, 170, 0.4),
-    rgba(232, 170, 80, 0.22) 38%,
-    rgba(90, 200, 215, 0.09) 66%,
+    rgba(255, 90, 190, 0.34),
+    rgba(160, 80, 255, 0.2) 42%,
+    rgba(95, 230, 240, 0.06) 70%,
     transparent
   );
-  filter: blur(10px);
+  filter: blur(12px);
   animation: breathe 7s ease-in-out infinite;
 }
 
@@ -46,20 +50,87 @@
   content: "";
   position: absolute;
   inset: -25% -15%;
-  background: radial-gradient(closest-side, rgba(255, 210, 140, 0.12), transparent 70%);
+  background: radial-gradient(closest-side, rgba(200, 90, 255, 0.12), transparent 70%);
   animation: breathe 11s ease-in-out infinite reverse;
 }
 
+/* A cyan searchlight cutting down through the rain. */
 .beam {
   position: absolute;
   top: 0;
-  right: 22%;
-  width: 180px;
+  right: 24%;
+  width: 200px;
   height: 100%;
   pointer-events: none;
-  background: linear-gradient(180deg, var(--beam), transparent 70%);
-  transform: skewX(-14deg);
-  filter: blur(14px);
+  background: linear-gradient(180deg, var(--beam), transparent 75%);
+  transform: skewX(-16deg);
+  filter: blur(16px);
+  animation: sweep 14s ease-in-out infinite;
+}
+
+/* The skyline along the bottom, behind everything. */
+.city {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 42vh;
+  pointer-events: none;
+  background: url("/city.svg") center bottom / cover no-repeat;
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 45%);
+  mask-image: linear-gradient(180deg, transparent, #000 45%);
+}
+
+/* Two sheets of rain falling at different speeds. */
+.rain,
+.rain::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("/rain.svg") 0 0 / 240px 240px repeat;
+}
+
+.rain {
+  opacity: 0.22;
+  animation: fall 0.9s linear infinite;
+}
+
+.rain::after {
+  content: "";
+  background-size: 160px 160px;
+  opacity: 0.6;
+  animation: fallFar 1.5s linear infinite;
+}
+
+/* A neon billboard on the right, flickering now and then. */
+.billboard {
+  position: absolute;
+  top: 27vh;
+  right: 1.2vw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15em;
+  padding: 0.6em 0.35em;
+  pointer-events: none;
+  font-size: clamp(1.6rem, 3.2vw, 3rem);
+  line-height: 1;
+  font-weight: 700;
+  color: #ffd1f0;
+  border: 2px solid rgba(255, 79, 163, 0.8);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, rgba(255, 79, 163, 0.16), rgba(140, 70, 255, 0.12));
+  box-shadow:
+    0 0 18px rgba(255, 79, 163, 0.55),
+    inset 0 0 22px rgba(255, 79, 163, 0.25);
+  text-shadow:
+    0 0 6px #ff4fa3,
+    0 0 18px #ff4fa3,
+    0 0 36px rgba(180, 92, 255, 0.8);
+  opacity: 0.55;
+  animation: flicker 9s infinite;
 }
 
 @keyframes breathe {
@@ -74,9 +145,60 @@
   }
 }
 
+@keyframes sweep {
+  0%,
+  100% {
+    transform: skewX(-16deg) translateX(0);
+  }
+  50% {
+    transform: skewX(-10deg) translateX(-60px);
+  }
+}
+
+@keyframes fall {
+  to {
+    background-position: -44px 240px;
+  }
+}
+
+@keyframes fallFar {
+  to {
+    background-position: -29px 160px;
+  }
+}
+
+@keyframes flicker {
+  0%,
+  100%,
+  41%,
+  45%,
+  47% {
+    opacity: 0.55;
+  }
+  43%,
+  46% {
+    opacity: 0.18;
+  }
+}
+
+/* Panels and cards stay readable over the city. */
+.screen {
+  text-shadow: 0 0 1px rgba(6, 3, 12, 0.6);
+}
+
+@media (max-width: 900px) {
+  .billboard {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aura,
-  .aura::after {
+  .aura::after,
+  .beam,
+  .rain,
+  .rain::after,
+  .billboard {
     animation: none;
   }
 }
@@ -95,8 +217,11 @@
   font-family: var(--font-display), sans-serif;
   font-size: 1.15rem;
   letter-spacing: 0.6em;
-  color: var(--gold);
-  text-shadow: 0 0 14px rgba(255, 210, 140, 0.45);
+  color: #ffd1f0;
+  text-shadow:
+    0 0 6px #ff4fa3,
+    0 0 16px rgba(255, 79, 163, 0.8),
+    0 0 32px rgba(180, 92, 255, 0.6);
   white-space: nowrap;
 }
 
@@ -163,14 +288,14 @@
   margin: 1.4rem 2.5rem 0;
   padding: 0 0 0 1rem;
   min-height: 3.2rem;
-  background: #08090b;
-  border: 1px solid rgba(216, 180, 106, 0.45);
-  box-shadow: 0 0 18px rgba(216, 180, 106, 0.18);
+  background: #0c0818;
+  border: 1px solid rgba(255, 79, 163, 0.45);
+  box-shadow: 0 0 18px rgba(255, 79, 163, 0.18);
 }
 
 .commandBar:focus-within {
   border-color: var(--gold);
-  box-shadow: 0 0 26px rgba(243, 220, 166, 0.3);
+  box-shadow: 0 0 26px rgba(255, 138, 216, 0.3);
 }
 
 .prompt {
@@ -199,7 +324,7 @@
   align-self: stretch;
   min-width: 4.5rem;
   background: var(--gold);
-  color: #1a1408;
+  color: #1a0718;
   border: none;
   font-family: var(--font-display), sans-serif;
   font-size: 0.75rem;
@@ -208,7 +333,7 @@
 }
 
 .goButton:hover {
-  background: #fff1d0;
+  background: #ffe0f4;
 }
 
 .message {
@@ -255,7 +380,7 @@
 
 .layoutButtonActive,
 .layoutButtonActive:hover {
-  color: #0b0905;
+  color: #12081c;
   background: var(--gold);
   border-color: var(--gold);
 }
@@ -288,13 +413,13 @@
   overflow: auto;
   padding: 0.8rem 1.2rem 1.2rem;
   border: 1px solid var(--line-soft);
-  background: rgba(4, 4, 5, 0.4);
+  background: rgba(8, 4, 14, 0.4);
   transition: border-color 0.25s, box-shadow 0.25s;
 }
 
 .paneActive {
   border-color: var(--gold-deep);
-  box-shadow: 0 0 22px rgba(243, 220, 166, 0.12);
+  box-shadow: 0 0 22px rgba(255, 138, 216, 0.12);
 }
 
 .paneLabel {
@@ -362,7 +487,7 @@
   line-height: 1.05;
   letter-spacing: 0.35em;
   color: var(--gold);
-  text-shadow: 0 0 30px rgba(255, 220, 160, 0.45);
+  text-shadow: 0 0 30px rgba(255, 120, 210, 0.45);
 }
 
 .tagline {
@@ -420,8 +545,8 @@
   max-width: 34rem;
   border: 1px solid var(--line);
   background: var(--panel);
-  box-shadow: 0 0 28px rgba(216, 180, 106, 0.07),
-    inset 0 1px 0 rgba(255, 230, 180, 0.1);
+  box-shadow: 0 0 28px rgba(255, 79, 163, 0.07),
+    inset 0 1px 0 rgba(255, 120, 210, 0.1);
 }
 
 /* ---- Function strip --------------------------------------------------- */
@@ -444,14 +569,14 @@
   gap: 0.15rem;
   padding: 0.4rem 0.7rem;
   background: var(--panel);
-  color: #a7b2b8;
+  color: #b6abd3;
   border: 1px solid var(--line);
   font: inherit;
   cursor: pointer;
 }
 
 .functionKey:hover {
-  border-color: rgba(243, 220, 166, 0.6);
+  border-color: rgba(255, 138, 216, 0.6);
   color: var(--gold);
 }
 
@@ -459,8 +584,8 @@
 .functionKeyActive:hover {
   background: var(--gold);
   border-color: var(--gold);
-  color: #1a1408;
-  box-shadow: 0 0 24px rgba(243, 220, 166, 0.45);
+  color: #1a0718;
+  box-shadow: 0 0 24px rgba(255, 138, 216, 0.45);
 }
 
 .functionCode {
@@ -544,7 +669,7 @@
 .desTags {
   font-size: 0.75rem;
   letter-spacing: 0.3em;
-  color: #a7b2b8;
+  color: #b6abd3;
   text-transform: uppercase;
 }
 
@@ -573,7 +698,7 @@
   line-height: 1;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 30px rgba(255, 220, 160, 0.55), 0 0 2px rgba(255, 255, 255, 0.8);
+  text-shadow: 0 0 30px rgba(255, 120, 210, 0.55), 0 0 2px rgba(255, 255, 255, 0.8);
 }
 
 .change {
@@ -595,8 +720,8 @@
   padding: 1.2rem 1.4rem;
   border: 1px solid var(--line);
   background: var(--panel);
-  box-shadow: 0 0 28px rgba(216, 180, 106, 0.07),
-    inset 0 1px 0 rgba(255, 230, 180, 0.1);
+  box-shadow: 0 0 28px rgba(255, 79, 163, 0.07),
+    inset 0 1px 0 rgba(255, 120, 210, 0.1);
 }
 
 .statLabel {
@@ -649,10 +774,10 @@
 
 .tabActive,
 .tabActive:hover {
-  color: #0b0905;
+  color: #12081c;
   background: var(--gold);
   border-color: var(--gold);
-  box-shadow: 0 0 16px rgba(243, 220, 166, 0.35);
+  box-shadow: 0 0 16px rgba(255, 138, 216, 0.35);
 }
 
 .chart {
@@ -661,7 +786,7 @@
   margin-top: 1rem;
   border: 1px solid var(--line);
   background: var(--panel);
-  box-shadow: 0 0 28px rgba(216, 180, 106, 0.07);
+  box-shadow: 0 0 28px rgba(255, 79, 163, 0.07);
 }
 
 /* ---- Number tables (FA, W) --------------------------------------------- */
@@ -794,7 +919,7 @@
 .mktTile:hover,
 .mktTile:focus-visible {
   border-color: var(--gold-deep);
-  box-shadow: 0 0 18px rgba(243, 220, 166, 0.16);
+  box-shadow: 0 0 18px rgba(255, 138, 216, 0.16);
   outline: none;
 }
 
@@ -852,7 +977,7 @@
 
 .sectorRow:hover,
 .sectorRowOpen {
-  background: rgba(243, 220, 166, 0.04);
+  background: rgba(255, 138, 216, 0.04);
 }
 
 .sectorRow:hover .sectorName {
@@ -971,7 +1096,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   background: var(--gold);
-  box-shadow: 0 0 10px rgba(243, 220, 166, 0.6);
+  box-shadow: 0 0 10px rgba(255, 138, 216, 0.6);
 }
 
 .expProgressRun {
@@ -997,8 +1122,8 @@
   padding: 1rem;
   border: 1px solid var(--line);
   background:
-    radial-gradient(ellipse 70% 60% at 50% 0%, rgba(243, 220, 166, 0.07), transparent 70%),
-    rgba(4, 4, 5, 0.55);
+    radial-gradient(ellipse 70% 60% at 50% 0%, rgba(255, 138, 216, 0.07), transparent 70%),
+    rgba(8, 4, 14, 0.55);
   animation: screenIn 420ms ease-out both;
 }
 
@@ -1061,7 +1186,7 @@
   font-weight: 400;
   font-size: clamp(1.3rem, 2.4vw, 2rem);
   color: #fff;
-  text-shadow: 0 0 22px rgba(243, 220, 166, 0.35);
+  text-shadow: 0 0 22px rgba(255, 138, 216, 0.35);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1139,16 +1264,16 @@
 }
 
 .expTrack {
-  fill: rgba(216, 180, 106, 0.06);
+  fill: rgba(255, 79, 163, 0.06);
 }
 
 .expBarGold {
   fill: var(--gold);
-  filter: drop-shadow(0 0 8px rgba(243, 220, 166, 0.35));
+  filter: drop-shadow(0 0 8px rgba(255, 138, 216, 0.35));
 }
 
 .expBarDim {
-  fill: rgba(216, 180, 106, 0.35);
+  fill: rgba(255, 79, 163, 0.35);
 }
 
 .expBarUp {
@@ -1160,7 +1285,7 @@
 }
 
 .expBarOutline {
-  fill: rgba(216, 180, 106, 0.08);
+  fill: rgba(255, 79, 163, 0.08);
   stroke: var(--gold-deep);
   stroke-width: 2;
   stroke-dasharray: 6 5;
@@ -1288,9 +1413,9 @@
   margin: 0;
   padding: 0.3rem 0;
   list-style: none;
-  background: #08090b;
-  border: 1px solid rgba(216, 180, 106, 0.45);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), 0 0 18px rgba(216, 180, 106, 0.12);
+  background: #0c0818;
+  border: 1px solid rgba(255, 79, 163, 0.45);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), 0 0 18px rgba(255, 79, 163, 0.12);
 }
 
 .suggestion {
@@ -1308,7 +1433,7 @@
 }
 
 .suggestion:hover {
-  background: rgba(243, 220, 166, 0.08);
+  background: rgba(255, 138, 216, 0.08);
 }
 
 .suggestion .accent {
@@ -1390,7 +1515,7 @@
 }
 
 .portRowActive td {
-  background: rgba(243, 220, 166, 0.06);
+  background: rgba(255, 138, 216, 0.06);
 }
 
 .swatch {
@@ -1446,7 +1571,7 @@
   overflow: hidden;
   height: 2.1rem;
   border-bottom: 1px solid var(--line-soft);
-  background: rgba(4, 4, 5, 0.55);
+  background: rgba(8, 4, 14, 0.55);
   mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
 }
 
@@ -1522,7 +1647,7 @@
 @keyframes glowIn {
   from {
     opacity: 0;
-    box-shadow: 0 0 60px rgba(243, 220, 166, 0.35);
+    box-shadow: 0 0 60px rgba(255, 138, 216, 0.35);
   }
   to {
     opacity: 1;
@@ -1568,7 +1693,7 @@
   font-size: 2.6rem;
   letter-spacing: 0.06em;
   color: var(--gold);
-  text-shadow: 0 0 18px rgba(243, 220, 166, 0.45);
+  text-shadow: 0 0 18px rgba(255, 138, 216, 0.45);
 }
 
 .projSearch {
@@ -1611,7 +1736,7 @@
   font-size: 2.2rem;
   font-variant-numeric: tabular-nums;
   color: var(--text);
-  text-shadow: 0 0 14px rgba(201, 211, 216, 0.35);
+  text-shadow: 0 0 14px rgba(226, 218, 243, 0.35);
 }
 
 .projLogo {
@@ -1651,7 +1776,7 @@
   background:
     linear-gradient(180deg, rgba(95, 230, 240, 0.05), transparent 30%),
     linear-gradient(0deg, rgba(255, 79, 163, 0.05), transparent 30%),
-    rgba(5, 7, 10, 0.85);
+    rgba(10, 6, 20, 0.85);
   box-shadow:
     0 0 24px rgba(95, 230, 240, 0.15),
     inset 0 0 40px rgba(255, 79, 163, 0.05);
@@ -1715,7 +1840,7 @@
 .projSave:hover,
 .projSave:focus-visible {
   border-color: var(--gold-deep);
-  box-shadow: 0 0 12px rgba(243, 220, 166, 0.2);
+  box-shadow: 0 0 12px rgba(255, 138, 216, 0.2);
 }
 
 .projSaveIcon {
@@ -1738,7 +1863,7 @@
   width: 16rem;
   padding: 0.6rem;
   border: 1px solid var(--line);
-  background: rgba(6, 7, 9, 0.97);
+  background: rgba(10, 6, 18, 0.97);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
   font-size: 0.8rem;
 }
@@ -1772,7 +1897,7 @@
 
 .projMenuMain:hover,
 .projMenuItem:hover {
-  background: rgba(243, 220, 166, 0.07);
+  background: rgba(255, 138, 216, 0.07);
 }
 
 .projMenuTitle {
@@ -1834,7 +1959,7 @@
   gap: 0.4rem;
   padding: 0.45rem 0.7rem;
   background: #e6edf0;
-  color: #07090b;
+  color: #0b0716;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -1924,10 +2049,10 @@
   width: 1.05rem;
   height: 1.05rem;
   padding: 0;
-  border: 1px solid #07090b;
+  border: 1px solid #0b0716;
   border-radius: 50%;
   background: transparent;
-  color: #07090b;
+  color: #0b0716;
   font: inherit;
   font-size: 0.65rem;
   line-height: 1;
@@ -1942,7 +2067,7 @@
   width: 17rem;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--neon);
-  background: rgba(4, 6, 8, 0.97);
+  background: rgba(9, 5, 18, 0.97);
   color: var(--text);
   font-size: 0.75rem;
   font-weight: 400;
@@ -2006,7 +2131,7 @@
   font-size: 2.4rem;
   letter-spacing: 0.08em;
   color: var(--gold);
-  text-shadow: 0 0 18px rgba(243, 220, 166, 0.45);
+  text-shadow: 0 0 18px rgba(255, 138, 216, 0.45);
 }
 
 .stockHeaderName {
@@ -2081,7 +2206,7 @@
   border: 1px solid rgba(95, 230, 240, 0.35);
   background:
     linear-gradient(180deg, rgba(95, 230, 240, 0.04), transparent 25%),
-    rgba(5, 7, 10, 0.85);
+    rgba(10, 6, 20, 0.85);
   box-shadow: 0 0 24px rgba(95, 230, 240, 0.1);
 }
 
@@ -2168,7 +2293,7 @@
   display: block;
   padding: 0.38rem 0.7rem;
   background: #e6edf0;
-  color: #07090b;
+  color: #0b0716;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -2243,7 +2368,7 @@
   padding: 0.9rem 1rem;
   margin-bottom: 1.4rem;
   border: 1px solid var(--line);
-  background: rgba(5, 7, 10, 0.85);
+  background: rgba(10, 6, 20, 0.85);
 }
 
 .chartsHeaderLogo img {
@@ -2346,7 +2471,7 @@
 
 .chartCard {
   border: 1px solid rgba(95, 230, 240, 0.3);
-  background: rgba(5, 7, 10, 0.88);
+  background: rgba(10, 6, 20, 0.88);
   box-shadow: 0 0 18px rgba(95, 230, 240, 0.07);
 }
 
@@ -2394,7 +2519,7 @@
 
 .chartSwitch button.chartSwitchOn {
   color: var(--gold);
-  background: rgba(243, 220, 166, 0.07);
+  background: rgba(255, 138, 216, 0.07);
 }
 
 .chartSwitch button:hover {
@@ -2482,7 +2607,7 @@
 }
 
 .fundBase {
-  stroke: rgba(201, 211, 216, 0.45);
+  stroke: rgba(226, 218, 243, 0.45);
 }
 
 .fundAxis {
@@ -2503,7 +2628,7 @@
 }
 
 .fundConnector {
-  stroke: rgba(201, 211, 216, 0.55);
+  stroke: rgba(226, 218, 243, 0.55);
   stroke-width: 1.5;
 }
 
@@ -2519,7 +2644,7 @@
   font-weight: 700;
   font-family: var(--font-mono), monospace;
   paint-order: stroke;
-  stroke: #05070a;
+  stroke: #0a0614;
   stroke-width: 3px;
 }
 
@@ -2530,7 +2655,7 @@
   min-width: 11rem;
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--neon);
-  background: rgba(4, 6, 8, 0.96);
+  background: rgba(9, 5, 18, 0.96);
   font-size: 0.72rem;
   pointer-events: none;
   box-shadow: 0 0 14px rgba(95, 230, 240, 0.2);
@@ -2625,13 +2750,13 @@
   padding: 0.65rem 2.6rem;
   border: 0;
   background: linear-gradient(180deg, var(--gold), var(--gold-deep));
-  color: #07090b;
+  color: #0b0716;
   font: inherit;
   font-weight: 700;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   cursor: pointer;
-  box-shadow: 0 0 22px rgba(243, 220, 166, 0.35);
+  box-shadow: 0 0 22px rgba(255, 138, 216, 0.35);
 }
 
 .compareSlots {
@@ -2703,17 +2828,17 @@
 }
 
 .compareTone_gold {
-  background: linear-gradient(90deg, rgba(207, 160, 60, 0.42), rgba(207, 160, 60, 0.08) 45%, rgba(5, 7, 10, 0.85));
-  border-color: rgba(207, 160, 60, 0.4);
+  background: linear-gradient(90deg, rgba(180, 92, 255, 0.42), rgba(180, 92, 255, 0.08) 45%, rgba(10, 6, 20, 0.85));
+  border-color: rgba(180, 92, 255, 0.4);
 }
 
 .compareTone_rust {
-  background: linear-gradient(90deg, rgba(196, 84, 40, 0.45), rgba(196, 84, 40, 0.08) 45%, rgba(5, 7, 10, 0.85));
-  border-color: rgba(196, 84, 40, 0.4);
+  background: linear-gradient(90deg, rgba(220, 50, 140, 0.45), rgba(220, 50, 140, 0.08) 45%, rgba(10, 6, 20, 0.85));
+  border-color: rgba(220, 50, 140, 0.4);
 }
 
 .compareTone_teal {
-  background: linear-gradient(90deg, rgba(40, 140, 160, 0.45), rgba(40, 140, 160, 0.08) 45%, rgba(5, 7, 10, 0.85));
+  background: linear-gradient(90deg, rgba(40, 140, 160, 0.45), rgba(40, 140, 160, 0.08) 45%, rgba(10, 6, 20, 0.85));
   border-color: rgba(40, 140, 160, 0.4);
 }
 
@@ -2882,7 +3007,7 @@
   min-width: 2.8rem;
   padding: 0.35rem 0.55rem;
   border: 1px solid rgba(95, 230, 240, 0.25);
-  background: rgba(5, 7, 10, 0.9);
+  background: rgba(10, 6, 20, 0.9);
   color: var(--text);
   font: inherit;
   font-size: 0.72rem;
@@ -2896,9 +3021,9 @@
 
 .stockRanges button.stockRangeActive {
   border-color: var(--gold);
-  background: rgba(243, 220, 166, 0.1);
+  background: rgba(255, 138, 216, 0.1);
   color: var(--gold);
-  box-shadow: 0 0 10px rgba(243, 220, 166, 0.18);
+  box-shadow: 0 0 10px rgba(255, 138, 216, 0.18);
 }
 
 .stockPlot {
@@ -2943,7 +3068,7 @@
 }
 
 .stockPager button:disabled {
-  color: rgba(141, 154, 162, 0.35);
+  color: rgba(161, 151, 194, 0.35);
   cursor: default;
 }
 
@@ -2953,7 +3078,7 @@
   height: 0.45rem;
   padding: 0;
   border-radius: 50%;
-  background: rgba(141, 154, 162, 0.4);
+  background: rgba(161, 151, 194, 0.4);
 }
 
 .stockPager button.stockDotActive {

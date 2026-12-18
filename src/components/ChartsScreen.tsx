@@ -340,7 +340,7 @@ function Charts({ data }: { data: ChartsData }) {
           <FundChart
             labels={labels}
             format={count}
-            series={[{ name: "Shares", color: "#8fa3b8", kind: "bar", values: cut(s.shares) }]}
+            series={[{ name: "Shares", color: "#a497c9", kind: "bar", values: cut(s.shares) }]}
           />
         </ChartCard>
 
@@ -440,7 +440,7 @@ function Charts({ data }: { data: ChartsData }) {
             labels={labels}
             format={money}
             series={[
-              { name: "Buybacks", color: "#8fa3b8", kind: "bar", stack: "returned", values: cut(s.buybacks) },
+              { name: "Buybacks", color: "#a497c9", kind: "bar", stack: "returned", values: cut(s.buybacks) },
               { name: "Dividends", color: AMBER, kind: "bar", stack: "returned", values: cut(s.dividends) },
             ]}
           />
