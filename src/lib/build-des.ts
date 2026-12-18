@@ -63,5 +63,8 @@ export function buildDes(
     beta: num(m.beta),
     dividendYield: num(m.dividendYieldIndicatedAnnual),
     avgVolume: millions(m["10DayAverageTradingVolume"]),
+    eps: num(m.epsTTM) ?? num(m.epsExclExtraItemsTTM),
+    dividendPerShare: num(m.dividendPerShareAnnual),
+    payoutRatio: num(m.payoutRatioTTM),
   };
 }

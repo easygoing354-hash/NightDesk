@@ -12,7 +12,7 @@ import type { Suggestion } from "@/lib/search";
 import { Clock } from "./Clock";
 import { CnScreen } from "./CnScreen";
 import { CryptoScreen } from "./CryptoScreen";
-import { DesScreen } from "./DesScreen";
+import { StockScreen } from "./StockScreen";
 import { FaScreen } from "./FaScreen";
 import { GpScreen } from "./GpScreen";
 import { MktScreen } from "./MktScreen";
@@ -296,7 +296,7 @@ function PanelScreen({ view, onOpen }: { view: PanelView; onOpen: (command: stri
     <div key={`${view.fn}-${view.ticker}`} className={styles.screenEnter}>
       {view.fn === null && <HomeScreen onOpen={onOpen} />}
       {view.fn === "HELP" && <HelpScreen />}
-      {view.fn === "DES" && view.ticker && !isCrypto(view.ticker) && <DesScreen ticker={view.ticker} />}
+      {view.fn === "DES" && view.ticker && !isCrypto(view.ticker) && <StockScreen ticker={view.ticker} onOpen={onOpen} />}
       {view.fn === "DES" && view.ticker && isCrypto(view.ticker) && <CryptoScreen ticker={view.ticker} />}
       {view.fn === "GP" && view.ticker && <GpScreen ticker={view.ticker} />}
       {view.fn === "FA" && view.ticker && <FaScreen ticker={view.ticker} onOpen={onOpen} />}

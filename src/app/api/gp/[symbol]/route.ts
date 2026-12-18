@@ -34,7 +34,7 @@ export async function GET(
   }
   const range = new URL(request.url).searchParams.get("range")?.toUpperCase() ?? "1Y";
   if (!isChartRange(range)) {
-    return Response.json({ error: `Unknown range ${range}. Use 1D, 1M, 1Y or 5Y.` }, { status: 400 });
+    return Response.json({ error: `Unknown range ${range}. Use 1D, 1W, 1M, 3M, 6M, YTD, 1Y, 3Y or 5Y.` }, { status: 400 });
   }
 
   try {
@@ -42,6 +42,9 @@ export async function GET(
 
     if (isCrypto(symbol)) {
       const product = CRYPTO[symbol].product;
+      if (range === "1W") {
+        throw new DataError("The 1W chart is for stocks only.", 400);
+      }
       if (range === "1D") {
         let candles = cryptoDay.get(symbol);
         if (!candles) {
@@ -57,7 +60,7 @@ export async function GET(
         }
         chart = buildDailyChart(symbol, candlesToDailyBars(candles), range);
       }
-    } else if (range === "1D") {
+    } else if (range === "1D" || range === "1W") {
       let bars = intraday.get(symbol);
       if (!bars) {
         // The last few sessions, so weekends and holidays still show one.
@@ -67,7 +70,7 @@ export async function GET(
       const previousClose = await getQuote(symbol)
         .then((q) => (q.pc > 0 ? q.pc : null))
         .catch(() => null);
-      chart = buildIntradayChart(symbol, bars, previousClose);
+      chart = buildIntradayChart(symbol, bars, previousClose, range);
     } else {
       chart = buildDailyChart(symbol, await getFiveYearHistory(symbol), range);
     }

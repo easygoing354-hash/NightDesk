@@ -50,6 +50,12 @@ describe("buildDailyChart", () => {
   it("returns null without data", () => {
     expect(buildDailyChart("AAPL", [], "1Y")).toBeNull();
   });
+
+  it("starts YTD on 1 January, measured from the last close of the year before", () => {
+    const chart = buildDailyChart("AAPL", [day("2025-12-31", 80), day("2026-01-02", 90), day("2026-12-17", 120)], "YTD")!;
+    expect(chart.points.map((p) => p.t)).toEqual(["2026-01-02", "2026-12-17"]);
+    expect(chart.first).toBe(80);
+  });
 });
 
 describe("buildIntradayChart", () => {
@@ -68,6 +74,14 @@ describe("buildIntradayChart", () => {
     expect(chart.points[0].t).toBe(nyClockSeconds("2026-12-17 09:30:00"));
     expect(chart.first).toBe(95);
     expect(chart.last).toBe(101);
+  });
+
+  it("keeps five days for 1W, measured from the first price", () => {
+    const week = ["10", "11", "14", "15", "16", "17"].map((d, i) => bar(`2026-12-${d} 10:00:00`, 100 + i));
+    const chart = buildIntradayChart("AAPL", week, 95, "1W")!;
+    expect(chart.range).toBe("1W");
+    expect(chart.points.map((p) => p.c)).toEqual([101, 102, 103, 104, 105]);
+    expect(chart.first).toBe(101);
   });
 
   it("ignores a previous close that does not match today's prices", () => {

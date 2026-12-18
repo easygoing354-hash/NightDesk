@@ -1,11 +1,17 @@
 // Turns raw price history into what the GP chart draws.
 // Pure functions (no network), so they can be tested.
 
-export type ChartRange = "1D" | "1M" | "1Y" | "5Y";
+export type ChartRange = "1D" | "1W" | "1M" | "3M" | "6M" | "YTD" | "1Y" | "3Y" | "5Y";
+/** The ranges on the GP screen. */
 export const CHART_RANGES: ChartRange[] = ["1D", "1M", "1Y", "5Y"];
+/** The ranges on the stock page (DES). */
+export const STOCK_RANGES: ChartRange[] = ["1D", "1W", "1M", "3M", "6M", "YTD", "1Y", "3Y", "5Y"];
+/** Ranges drawn from five-minute bars; the rest use daily closes. */
+export type IntradayRange = "1D" | "1W";
+export type DailyRange = Exclude<ChartRange, IntradayRange>;
 
 export function isChartRange(value: string): value is ChartRange {
-  return (CHART_RANGES as string[]).includes(value);
+  return (STOCK_RANGES as string[]).includes(value);
 }
 
 /**
@@ -49,9 +55,12 @@ export function shiftDate(day: string, months: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-const RANGE_MONTHS: Record<Exclude<ChartRange, "1D">, number> = {
+const RANGE_MONTHS: Record<Exclude<DailyRange, "YTD">, number> = {
   "1M": 1,
+  "3M": 3,
+  "6M": 6,
   "1Y": 12,
+  "3Y": 36,
   "5Y": 60,
 };
 
@@ -79,11 +88,11 @@ function summarize(
   };
 }
 
-/** Daily bars (any order) → the chart for 1M, 1Y or 5Y, ending at the newest bar. */
+/** Daily bars (any order) → the chart for a daily range, ending at the newest bar. */
 export function buildDailyChart(
   symbol: string,
   bars: Bar[],
-  range: Exclude<ChartRange, "1D">,
+  range: DailyRange,
 ): ChartData | null {
   const sorted = bars
     .filter((b) => Number.isFinite(b.close) && b.close > 0)
@@ -91,7 +100,8 @@ export function buildDailyChart(
   if (sorted.length === 0) return null;
 
   const newest = sorted[sorted.length - 1].date;
-  const cutoff = shiftDate(newest, RANGE_MONTHS[range]);
+  // YTD starts on 1 January of the newest bar's year.
+  const cutoff = range === "YTD" ? `${newest.slice(0, 4)}-01-01` : shiftDate(newest, RANGE_MONTHS[range]);
   const startIndex = sorted.findIndex((b) => b.date >= cutoff);
   const window = sorted.slice(startIndex);
   // Measure the change from the last close before the window, when we have it.
@@ -115,33 +125,38 @@ export function nyClockSeconds(date: string): number {
   return Date.UTC(y, m - 1, d, hh, mm, ss) / 1000;
 }
 
-/** Five-minute bars (any order) → the chart of the newest trading day. */
+/**
+ * Five-minute bars (any order) → the chart of the newest trading day (1D),
+ * or of the last five trading days (1W).
+ */
 export function buildIntradayChart(
   symbol: string,
   bars: Bar[],
   previousClose: number | null,
+  range: IntradayRange = "1D",
 ): ChartData | null {
-  const valid = bars.filter((b) => Number.isFinite(b.close) && b.close > 0);
+  const valid = bars.filter((b) => {
+    if (!Number.isFinite(b.close) || b.close <= 0) return false;
+    const time = b.date.slice(11, 16);
+    return time >= "09:30" && time < "16:00";
+  });
   if (valid.length === 0) return null;
-  const newestDay = valid.reduce((max, b) => (b.date > max ? b.date : max), "").slice(0, 10);
+  const days = [...new Set(valid.map((b) => b.date.slice(0, 10)))].sort();
+  const kept = new Set(days.slice(range === "1W" ? -5 : -1));
   const day = valid
-    .filter((b) => {
-      if (!b.date.startsWith(newestDay)) return false;
-      const time = b.date.slice(11, 16);
-      return time >= "09:30" && time < "16:00";
-    })
+    .filter((b) => kept.has(b.date.slice(0, 10)))
     .sort((a, b) => a.date.localeCompare(b.date));
-  if (day.length === 0) return null;
 
   // Only trust the previous close if it is near today's prices (it comes
   // from a different provider, so a mismatch would show a nonsense change).
+  // A week is measured from its first price.
   const open = day[0].open || day[0].close;
   const base =
-    previousClose && Math.abs(previousClose / open - 1) < 0.25 ? previousClose : open;
+    range === "1D" && previousClose && Math.abs(previousClose / open - 1) < 0.25 ? previousClose : open;
 
   return summarize(
     symbol,
-    "1D",
+    range,
     day.map((b) => ({ t: nyClockSeconds(b.date), c: b.close, v: b.volume })),
     base,
     day.map((b) => b.high || b.close),

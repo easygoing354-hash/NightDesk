@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import type { QuarterSeries, QuarterSeriesKey } from "./financials";
+import { buildEpsResults, buildIncomeFlows, pickInsiderTrades, shortMoney } from "./stock";
+
+describe("buildEpsResults", () => {
+  it("sorts oldest first and labels by fiscal quarter", () => {
+    const results = buildEpsResults([
+      { period: "2026-09-30", actual: 2.1, estimate: 1.98, quarter: 4, year: 2026 },
+      { period: "2026-06-30", actual: 1.5, estimate: 1.6 },
+    ]);
+    expect(results.map((r) => r.label)).toEqual(["Q2 '26", "Q4 '26"]);
+    expect(results[0]).toMatchObject({ actual: 1.5, estimate: 1.6 });
+  });
+});
+
+describe("pickInsiderTrades", () => {
+  it("keeps open-market buys and sells, newest first", () => {
+    const trades = pickInsiderTrades([
+      { name: "A", change: -100, transactionDate: "2026-09-07", transactionCode: "S", transactionPrice: 10 },
+      { name: "B", change: 500, transactionDate: "2026-12-01", transactionCode: "A", transactionPrice: 0 },
+      { name: "C", change: 20, transactionDate: "2026-12-06", transactionCode: "P", transactionPrice: 50 },
+    ]);
+    expect(trades).toEqual([
+      { date: "2026-12-06", name: "C", kind: "BUY", shares: 20, value: 1000 },
+      { date: "2026-09-07", name: "A", kind: "SELL", shares: 100, value: 1000 },
+    ]);
+  });
+});
+
+describe("buildIncomeFlows", () => {
+  const series = (values: Partial<Record<QuarterSeriesKey, (number | null)[]>>): QuarterSeries => ({
+    name: "Test",
+    ends: ["2026-06-30", "2026-09-30"],
+    labels: ["Q2 FY2026", "Q3 FY2026"],
+    series: new Proxy(values, { get: (t, k: string) => t[k as QuarterSeriesKey] ?? [null, null] }) as QuarterSeries["series"],
+  });
+
+  it("splits revenue into costs and profits", () => {
+    const [flow] = buildIncomeFlows(
+      series({
+        revenue: [null, 100],
+        grossProfit: [null, 60],
+        operatingIncome: [null, 25],
+        rnd: [null, 15],
+        tax: [null, 5],
+        netIncome: [null, 18],
+      }),
+    );
+    expect(flow).toEqual({
+      label: "Q3 FY2026",
+      revenue: 100,
+      grossProfit: 60,
+      costOfRevenue: 40,
+      rnd: 15,
+      otherOpex: 20,
+      operatingIncome: 25,
+      tax: 5,
+      netIncome: 18,
+      interestAndOther: 2,
+    });
+  });
+
+  it("skips quarters without revenue", () => {
+    expect(buildIncomeFlows(series({ revenue: [null, null], grossProfit: [1, 1] }))).toEqual([]);
+  });
+});
+
+describe("shortMoney", () => {
+  it("writes money short", () => {
+    expect(shortMoney(28_040_000_000)).toBe("$28.0B");
+    expect(shortMoney(-718_000_000)).toBe("−$718.0M");
+  });
+});

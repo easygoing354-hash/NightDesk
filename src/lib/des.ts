@@ -32,6 +32,12 @@ export interface DesData {
   dividendYield: number | null;
   /** Average daily volume over 10 days, in shares. */
   avgVolume: number | null;
+  /** Earnings per share over the last 12 months. */
+  eps: number | null;
+  /** Dividend per share over a year, in dollars. */
+  dividendPerShare: number | null;
+  /** Share of profit paid as dividends, in %. */
+  payoutRatio: number | null;
 }
 
 /** Big numbers the way terminals write them: 3.73T, 48.2M, 912K. */

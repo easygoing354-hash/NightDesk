@@ -16,10 +16,15 @@ import { ErrorPanel, LoadingPanel, ScreenTags, directionClass } from "./ScreenPa
 import styles from "./Terminal.module.css";
 import { useApi } from "./useApi";
 
-const RANGE_LABEL: Record<ChartRange, string> = {
+export const RANGE_LABEL: Record<ChartRange, string> = {
   "1D": "Today",
+  "1W": "1 week",
   "1M": "1 month",
+  "3M": "3 months",
+  "6M": "6 months",
+  YTD: "Year to date",
   "1Y": "1 year",
+  "3Y": "3 years",
   "5Y": "5 years",
 };
 
@@ -114,7 +119,7 @@ export function GpScreen({ ticker }: { ticker: string }) {
   );
 }
 
-export function PriceChart({ data }: { data: ChartData }) {
+export function PriceChart({ data, className }: { data: ChartData; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -140,7 +145,7 @@ export function PriceChart({ data }: { data: ChartData }) {
       rightPriceScale: { borderColor: "rgba(216, 180, 106, 0.22)" },
       timeScale: {
         borderColor: "rgba(216, 180, 106, 0.22)",
-        timeVisible: data.range === "1D",
+        timeVisible: data.range === "1D" || data.range === "1W",
         secondsVisible: false,
       },
       crosshair: {
@@ -175,5 +180,5 @@ export function PriceChart({ data }: { data: ChartData }) {
     return () => chart.remove();
   }, [data]);
 
-  return <div ref={box} className={styles.chart} aria-label={`${data.symbol} price chart`} />;
+  return <div ref={box} className={className ?? styles.chart} aria-label={`${data.symbol} price chart`} />;
 }

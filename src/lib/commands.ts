@@ -16,8 +16,8 @@ export interface FunctionInfo {
 export const FUNCTIONS: Record<FunctionCode, FunctionInfo> = {
   DES: {
     code: "DES",
-    name: "Description",
-    description: "Price, market cap, sector and company profile",
+    name: "Stock page",
+    description: "Price chart, key stats, EPS results, income statement flow, insider trades",
     needsTicker: true,
   },
   GP: {
@@ -112,6 +112,7 @@ const ALIASES: Record<string, FunctionCode> = {
   EQS: "MKT",
   CHARTS: "CH",
   COMPARE: "COMP",
+  STOCK: "DES",
 };
 
 function toFunctionCode(word: string): FunctionCode | null {
