@@ -16,7 +16,7 @@ describe("panels", () => {
           { fn: "FA", ticker: "ELF" },
           { fn: "HACK", ticker: null },
           { fn: "GP", ticker: null }, // GP needs a ticker
-          { fn: "EQS", ticker: null },
+          { fn: "EQS", ticker: null }, // the old screener, now MKT
         ],
       }),
     );
@@ -25,7 +25,7 @@ describe("panels", () => {
     expect(saved.views[0]).toEqual({ fn: "FA", ticker: "ELF" });
     expect(saved.views[1]).toEqual(DEFAULT_PANELS.views[1]);
     expect(saved.views[2]).toEqual(DEFAULT_PANELS.views[2]);
-    expect(saved.views[3]).toEqual({ fn: "EQS", ticker: null });
+    expect(saved.views[3]).toEqual({ fn: "MKT", ticker: null });
     // The active panel must be one that is shown.
     expect(parsePanels(JSON.stringify({ layout: 2, active: 3 })).active).toBe(0);
   });

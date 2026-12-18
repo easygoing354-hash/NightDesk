@@ -15,7 +15,7 @@ import { CryptoScreen } from "./CryptoScreen";
 import { DesScreen } from "./DesScreen";
 import { FaScreen } from "./FaScreen";
 import { GpScreen } from "./GpScreen";
-import { EqsScreen } from "./EqsScreen";
+import { MktScreen } from "./MktScreen";
 import { ExpScreen } from "./ExpScreen";
 import { PortScreen } from "./PortScreen";
 import { HelpScreen, HomeScreen } from "./Screens";
@@ -301,7 +301,7 @@ function PanelScreen({ view, onOpen }: { view: PanelView; onOpen: (command: stri
       {view.fn === "EXP" && view.ticker && <ExpScreen ticker={view.ticker} />}
       {view.fn === "W" && <WatchlistScreen onOpen={onOpen} />}
       {view.fn === "PORT" && <PortScreen onOpen={onOpen} />}
-      {view.fn === "EQS" && <EqsScreen onOpen={onOpen} />}
+      {view.fn === "MKT" && <MktScreen onOpen={onOpen} />}
     </div>
   );
 }

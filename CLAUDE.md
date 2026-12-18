@@ -14,7 +14,8 @@
   - FMP via `src/lib/fmp.ts` (key in `FMP_API_KEY`, 250 calls/day): GP daily history.
   - Twelve Data via `src/lib/twelvedata.ts` (key in `TWELVEDATA_API_KEY`, 800 calls/day):
     GP 1D five-minute prices (FMP's free plan has no intraday data).
-  - FMP also serves the `EQS` screener (`/company-screener`).
+  - `MKT` (`src/lib/mkt.ts`, `mkt-server.ts`): Finnhub quotes for index/sector ETFs and
+    big names; movers from FMP `/biggest-gainers` and `/biggest-losers`, else from big names.
   - SEC EDGAR via `src/lib/sec.ts` (no key; optional `SEC_USER_AGENT`): FA statements
     (annual and quarterly), and the filings list for EXP deal notices.
   - Coinbase via `src/lib/coinbase.ts` (no key): BTC and ETH prices and candles.
