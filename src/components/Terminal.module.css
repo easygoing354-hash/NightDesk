@@ -1,7 +1,8 @@
 /*
  * NightDesk look: "Blade Runner night".
  * A rainy city at night: violet-black sky, pink and violet neon haze,
- * a skyline of lit windows, falling rain and a neon billboard in katakana.
+ * a skyline of lit windows, falling rain, a neon billboard in katakana and
+ * Yume, NightDesk's own hologram: a woman in a long coat under a neon umbrella.
  * Cyan neon lines the panels; pink marks what is selected.
  */
 
@@ -19,7 +20,7 @@
 }
 
 /* Everything except the scenery sits above it. */
-.terminal > :not(.aura):not(.beam):not(.city):not(.rain):not(.billboard) {
+.terminal > :not(.aura):not(.beam):not(.city):not(.rain):not(.billboard):not(.yume) {
   position: relative;
   z-index: 1;
 }
@@ -133,6 +134,72 @@
   animation: flicker 9s infinite;
 }
 
+/* Yume, a hologram standing in the street, glitching now and then. */
+.yume {
+  position: absolute;
+  right: 9vw;
+  bottom: 9vh;
+  height: 70vh;
+  aspect-ratio: 360 / 820;
+  pointer-events: none;
+  background: url("/yume.svg") center bottom / contain no-repeat;
+  opacity: 0.42;
+  animation:
+    holo 7s ease-in-out infinite,
+    glitch 13s steps(1) infinite;
+}
+
+/* Her name in katakana on a small vertical neon sign beside her. */
+.yume::after {
+  content: "ユメ";
+  position: absolute;
+  left: 2%;
+  top: 38%;
+  writing-mode: vertical-rl;
+  padding: 0.45em 0.1em;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  color: #c9fbff;
+  border: 1px solid rgba(95, 230, 240, 0.7);
+  text-shadow:
+    0 0 6px #5fe6f0,
+    0 0 16px rgba(95, 230, 240, 0.8);
+  box-shadow: 0 0 12px rgba(95, 230, 240, 0.45);
+}
+
+@keyframes holo {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 0.52;
+    transform: translateY(-6px);
+  }
+}
+
+/* A split-second jump sideways, like a bad signal. */
+@keyframes glitch {
+  0%,
+  100% {
+    filter: none;
+    translate: 0 0;
+  }
+  62% {
+    filter: hue-rotate(40deg) brightness(1.5);
+    translate: 7px 0;
+  }
+  63% {
+    filter: none;
+    translate: -4px 0;
+  }
+  64% {
+    translate: 0 0;
+  }
+}
+
 @keyframes breathe {
   0%,
   100% {
@@ -187,7 +254,8 @@
 }
 
 @media (max-width: 900px) {
-  .billboard {
+  .billboard,
+  .yume {
     display: none;
   }
 }
@@ -198,7 +266,8 @@
   .beam,
   .rain,
   .rain::after,
-  .billboard {
+  .billboard,
+  .yume {
     animation: none;
   }
 }
