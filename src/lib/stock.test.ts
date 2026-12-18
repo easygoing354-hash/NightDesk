@@ -25,6 +25,14 @@ describe("pickInsiderTrades", () => {
       { date: "2026-09-07", name: "A", kind: "SELL", shares: 100, value: 1000 },
     ]);
   });
+
+  it("joins lots sold by one person on one day", () => {
+    const trades = pickInsiderTrades([
+      { name: "A", change: -100, transactionDate: "2026-09-17", transactionCode: "S", transactionPrice: 10 },
+      { name: "A", change: -50, transactionDate: "2026-09-17", transactionCode: "S", transactionPrice: 12 },
+    ]);
+    expect(trades).toEqual([{ date: "2026-09-17", name: "A", kind: "SELL", shares: 150, value: 1600 }]);
+  });
 });
 
 describe("buildIncomeFlows", () => {
