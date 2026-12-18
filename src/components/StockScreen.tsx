@@ -25,6 +25,11 @@ export function StockScreen({ ticker, onOpen }: { ticker: string; onOpen: (comma
   const page = useApi<StockPageData>(`/api/stock/${encodeURIComponent(ticker)}`);
   const extra = page.status === "ready" ? page.data : null;
 
+  // A ticker that doesn't exist gets one clear message instead of empty cards.
+  if (des.status === "error" && des.message.startsWith("No stock found")) {
+    return <NotFound ticker={ticker} onOpen={onOpen} />;
+  }
+
   return (
     <div className={`${styles.screen} ${styles.stockScreen}`}>
       <StockHeader ticker={ticker} fn="DES" onOpen={onOpen} />
@@ -74,8 +79,47 @@ export function StockScreen({ ticker, onOpen }: { ticker: string; onOpen: (comma
       </div>
 
       <p className={styles.asOf}>
-        Data: Finnhub (price, stats, insiders) · Alpha Vantage, else Finnhub (EPS) · SEC filings, else Alpha Vantage for a just-announced quarter (income statement) · Financial Modeling Prep and Twelve
-        Data (chart). Ownership, analyst estimates and price targets are left out: they need paid data.
+        Data: Finnhub (price, stats, insiders) · Alpha Vantage, else Finnhub (EPS) · SEC filings, else Alpha Vantage for a
+        just-announced quarter (income statement) · Twelve Data (chart). Ownership, analyst estimates and price targets are
+        left out: they need paid data.
+      </p>
+    </div>
+  );
+}
+
+/** An unknown ticker: one message, close matches to click, and a tip. */
+function NotFound({ ticker, onOpen }: { ticker: string; onOpen: (command: string) => void }) {
+  const search = useApi<{ suggestions: { symbol: string; name: string }[] }>(
+    `/api/search?q=${encodeURIComponent(ticker)}`,
+  );
+  const matches =
+    search.status === "ready" ? search.data.suggestions.filter((s) => s.symbol !== ticker).slice(0, 6) : [];
+
+  return (
+    <div className={`${styles.screen} ${styles.notFound}`}>
+      <h2 className={styles.notFoundTitle}>No stock found for {ticker}</h2>
+      <p className={styles.dim}>
+        Check the spelling of the ticker. Funds, foreign stocks and crypto other than BTC and ETH may not be covered.
+      </p>
+      {search.status === "loading" && <p className={styles.dim}>Looking for close matches…</p>}
+      {matches.length > 0 && (
+        <>
+          <p className={styles.notFoundLabel}>Did you mean</p>
+          <ul className={styles.notFoundList}>
+            {matches.map((m) => (
+              <li key={m.symbol}>
+                <button type="button" onClick={() => onOpen(`${m.symbol} DES`)}>
+                  <span className={styles.accent}>{m.symbol}</span>
+                  <span className={styles.dim}>{m.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className={styles.dim}>
+        Tip: start typing a company name in the command bar, like <span className={styles.accent}>ORACLE</span>, and
+        pick its ticker from the list.
       </p>
     </div>
   );
