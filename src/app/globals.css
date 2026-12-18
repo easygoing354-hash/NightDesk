@@ -10,6 +10,9 @@
   --beam: rgba(120, 215, 230, 0.1);
   --up: #7fe0c4;
   --down: #e0705a;
+  --neon: #5fe6f0;
+  --neon-pink: #ff4fa3;
+  --amber: #ffb347;
 
   color-scheme: dark;
 }

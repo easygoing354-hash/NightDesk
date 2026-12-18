@@ -768,30 +768,6 @@
   color: var(--down);
 }
 
-.faTable {
-  width: 100%;
-  min-width: 40rem;
-  max-width: 54rem;
-  table-layout: fixed;
-}
-
-.faTable th:first-child,
-.faTable td:first-child {
-  width: 15rem;
-}
-
-/* Eight quarters need more room than five years. */
-.faTable.faWide {
-  min-width: 62rem;
-  max-width: 70rem;
-}
-
-.faTable th:not(:first-child),
-.faTable td:not(:first-child) {
-  padding-right: 0;
-  padding-left: 1rem;
-}
-
 /* ---- Market (MKT) ------------------------------------------------------- */
 
 .mktTiles {
@@ -1354,30 +1330,6 @@
   padding: 0.05rem 0.35rem;
 }
 
-@media (max-width: 720px) {
-  .faTable {
-    min-width: 34rem;
-  }
-
-  .faTable.faWide {
-    min-width: 56rem;
-  }
-
-  .faTable th:first-child,
-  .faTable td:first-child {
-    width: 9.5rem;
-    white-space: normal;
-  }
-
-  /* The row names stay put while the years scroll sideways. */
-  .faTable td:first-child {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    background: var(--bg);
-  }
-}
-
 /* ---- Portfolio (PORT) --------------------------------------------------- */
 
 .portLayout {
@@ -1596,9 +1548,6 @@
 
 .projScreen {
   max-width: 72rem;
-  --neon: #5fe6f0;
-  --neon-pink: #ff4fa3;
-  --amber: #ffb347;
 }
 
 .projHeader {
@@ -2029,5 +1978,253 @@
   .projGrid {
     grid-template-columns: 9.5rem 1fr;
     min-width: 50rem;
+  }
+}
+
+/* ---------- Stock header (FA, charts, stock page) ---------- */
+
+.stockHeader {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.6rem;
+}
+
+.stockHeaderMiddle {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.stockHeaderTicker {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 2.4rem;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  text-shadow: 0 0 18px rgba(243, 220, 166, 0.45);
+}
+
+.stockHeaderName {
+  margin-top: -0.4rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.stockHeaderStats {
+  display: flex;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+}
+
+.stockHeaderStats span {
+  padding: 0.55rem 0.9rem;
+}
+
+.stockHeaderStats span + span {
+  border-left: 1px solid var(--line);
+}
+
+.stockHeaderStats b {
+  margin-left: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.stockHeaderLogo {
+  justify-self: center;
+}
+
+.stockHeaderLogo img {
+  display: block;
+  width: 5rem;
+  height: 5rem;
+  object-fit: contain;
+  padding: 0.6rem;
+  background: #fff;
+  box-shadow: 0 0 22px rgba(95, 230, 240, 0.3);
+}
+
+/* ---------- FA: financial statements ---------- */
+
+.faScreen {
+  max-width: 76rem;
+}
+
+.faSwitches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.faSwitches .tabs {
+  margin: 0;
+}
+
+.faPanel {
+  position: relative;
+  padding: 1.3rem 1.4rem 1rem;
+  border: 1px solid rgba(95, 230, 240, 0.35);
+  background:
+    linear-gradient(180deg, rgba(95, 230, 240, 0.04), transparent 25%),
+    rgba(5, 7, 10, 0.85);
+  box-shadow: 0 0 24px rgba(95, 230, 240, 0.1);
+}
+
+.faPanel::before {
+  content: "";
+  position: absolute;
+  inset: -1px auto auto -1px;
+  width: 4rem;
+  height: 2px;
+  background: var(--neon-pink);
+  box-shadow: 0 0 10px var(--neon-pink);
+}
+
+.faTitle {
+  margin: 0 0 0.6rem;
+  padding-left: 0.7rem;
+  border-left: 3px solid var(--gold);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.faGrid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.faGrid th,
+.faGrid td {
+  padding: 0.28rem 0.5rem;
+  white-space: nowrap;
+}
+
+.faGrid th[scope="row"] {
+  width: 14rem;
+  padding-left: 0;
+  text-align: left;
+}
+
+.faGrid td {
+  text-align: right;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 0.85rem;
+}
+
+.faReportedRow th {
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.62rem;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.faReportedRow th:first-child {
+  border-bottom: 0;
+}
+
+.faGroupRow th {
+  padding-top: 1rem;
+  padding-bottom: 0.4rem;
+  font-weight: 600;
+  text-align: right;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.faGroupRow th:first-child {
+  padding-left: 0;
+  text-align: left;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.faLabel {
+  display: block;
+  padding: 0.38rem 0.7rem;
+  background: #e6edf0;
+  color: #07090b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 0 10px rgba(230, 237, 240, 0.12);
+}
+
+.faTotal td {
+  background: rgba(95, 230, 240, 0.04);
+  font-weight: 600;
+}
+
+.faChange {
+  display: inline-block;
+  min-width: 4.4rem;
+  margin-left: 0.45rem;
+  padding: 0.05rem 0.35rem;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.7rem;
+  color: var(--dim);
+  text-align: left;
+}
+
+@media (max-width: 720px) {
+  .stockHeader {
+    grid-template-columns: 1fr auto;
+  }
+
+  .stockHeaderMiddle {
+    grid-column: 1;
+    align-items: flex-start;
+  }
+
+  .stockHeaderLogo img {
+    width: 3.6rem;
+    height: 3.6rem;
+  }
+
+  .faPanel {
+    padding: 1rem 0.8rem;
+  }
+
+  .faGrid th[scope="row"] {
+    width: 10rem;
+  }
+
+  /* The row names stay put while the years scroll sideways. */
+  .faGrid th[scope="row"],
+  .faGroupRow th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: rgb(5, 7, 10);
+  }
+
+  .faLabel {
+    white-space: normal;
   }
 }

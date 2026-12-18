@@ -12,7 +12,7 @@ See [ROADMAP.md](ROADMAP.md) for what's built, what's next, and the session log.
 |---|---|---|
 | `AAPL DES` | Company description with live price | Finnhub |
 | `AAPL GP` | Price chart: 1D, 1M, 1Y, 5Y | FMP (1M–5Y) and Twelve Data (1D) |
-| `AAPL FA` | Income statement, margins, balance sheet, cash flow: five years or eight quarters | SEC EDGAR (free, no key) |
+| `AAPL FA` | Income statement, balance sheet, cash flow, line by line with % change: five years or eight quarters | SEC EDGAR (free, no key) |
 | `AAPL EXP` | The latest quarterly report as an animated explainer: sales, where the money went, margins, beat or miss, cash, trend, acquisitions | SEC EDGAR and Finnhub |
 | `AAPL CN` | Company news, last 30 days | Finnhub |
 | `W` / `TSLA W` | Watchlist with live prices / add Tesla to it | Finnhub |

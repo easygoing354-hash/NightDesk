@@ -540,3 +540,301 @@ export function trailingTwelveMonths(facts: SecCompanyFacts): TrailingTwelveMont
   if (revenue === null && netIncome === null) return null;
   return { revenue, netIncome, through: year.years[0].label };
 }
+
+// ---------- Statements laid out for the FA screen ----------
+
+/** One line of a statement, with its change against a year before. */
+export interface StatementRow {
+  label: string;
+  format: RowFormat;
+  values: (number | null)[];
+  /** Percent change against the same period a year earlier. */
+  changes: (number | null)[];
+  total?: boolean;
+}
+
+export interface StatementGroup {
+  /** "Assets", "Opex"…; null for a group with no heading. */
+  title: string | null;
+  rows: StatementRow[];
+}
+
+export type StatementKey = "income" | "balance" | "cash";
+
+export interface Statement {
+  key: StatementKey;
+  title: string;
+  groups: StatementGroup[];
+}
+
+export interface StatementsData {
+  symbol: string;
+  name: string;
+  period: Period;
+  years: { label: string; end: string }[];
+  statements: Statement[];
+}
+
+/** A row read from filings, or worked out from rows above it. */
+type LineSpec =
+  | (RowSpec & { id: string })
+  | {
+      id: string;
+      label: string;
+      total?: boolean;
+      /** `whole` minus the `parts` (missing parts count as 0). */
+      remainder: { whole: string; parts: string[] };
+    };
+
+interface GroupSpec {
+  title: string | null;
+  lines: LineSpec[];
+}
+
+const INCOME_LAYOUT: GroupSpec[] = [
+  {
+    title: "Metric",
+    lines: [
+      { id: "revenue", label: "Total revenue", tags: REVENUE, total: true },
+      { id: "cost", label: "Cost of revenue", tags: ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"] },
+      { id: "gross", label: "Gross profit", tags: ["GrossProfit"], total: true },
+    ],
+  },
+  {
+    title: "Opex",
+    lines: [
+      { id: "sga", label: "SG&A", tags: ["SellingGeneralAndAdministrativeExpense"] },
+      { id: "rnd", label: "R&D", tags: ["ResearchAndDevelopmentExpense"] },
+      { id: "opex", label: "Total opex", tags: ["OperatingExpenses"], total: true },
+      { id: "operating", label: "Operating income", tags: ["OperatingIncomeLoss"], total: true },
+    ],
+  },
+  {
+    title: null,
+    lines: [
+      { id: "net", label: "Net income", tags: ["NetIncomeLoss", "ProfitLoss"], total: true },
+      {
+        id: "epsBasic",
+        label: "Basic EPS",
+        tags: ["EarningsPerShareBasic", "EarningsPerShareBasicAndDiluted"],
+        format: "perShare",
+        unit: "USD/shares",
+      },
+      {
+        id: "epsDiluted",
+        label: "Diluted EPS",
+        tags: ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"],
+        format: "perShare",
+        unit: "USD/shares",
+      },
+    ],
+  },
+];
+
+const BALANCE_LAYOUT: GroupSpec[] = [
+  {
+    title: "Assets",
+    lines: [
+      {
+        id: "cash",
+        label: "Cash and equiv.",
+        tags: ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
+      },
+      {
+        id: "securities",
+        label: "Securities",
+        tags: ["MarketableSecuritiesCurrent", "ShortTermInvestments", "AvailableForSaleSecuritiesDebtSecuritiesCurrent"],
+      },
+      { id: "receivables", label: "Acc. receivables", tags: ["AccountsReceivableNetCurrent"] },
+      { id: "inventory", label: "Inventory", tags: ["InventoryNet"] },
+      {
+        id: "otherCurrent",
+        label: "Oth. current assets",
+        remainder: { whole: "currentAssets", parts: ["cash", "securities", "receivables", "inventory"] },
+      },
+      { id: "currentAssets", label: "Total current assets", tags: ["AssetsCurrent"], total: true },
+      { id: "ppe", label: "Property, equipment", tags: ["PropertyPlantAndEquipmentNet"] },
+      { id: "leaseAsset", label: "Op. lease", tags: ["OperatingLeaseRightOfUseAsset"] },
+      { id: "goodwill", label: "Goodwill", tags: ["Goodwill"] },
+      {
+        id: "intangibles",
+        label: "Intangibles",
+        tags: ["IntangibleAssetsNetExcludingGoodwill", "FiniteLivedIntangibleAssetsNet"],
+      },
+      {
+        id: "otherAssets",
+        label: "Other assets",
+        remainder: { whole: "assets", parts: ["currentAssets", "ppe", "leaseAsset", "goodwill", "intangibles"] },
+      },
+      { id: "assets", label: "Total assets", tags: ["Assets"], total: true },
+    ],
+  },
+  {
+    title: "Liabilities/Equity",
+    lines: [
+      { id: "payable", label: "Accounts payable", tags: ["AccountsPayableCurrent"] },
+      { id: "debtCurrent", label: "Short-term debt", tags: ["LongTermDebtCurrent", "DebtCurrent"] },
+      { id: "leaseCurrent", label: "Op. lease liab. current", tags: ["OperatingLeaseLiabilityCurrent"] },
+      {
+        id: "accrued",
+        label: "Accrued exp. and other",
+        remainder: { whole: "currentLiabilities", parts: ["payable", "debtCurrent", "leaseCurrent"] },
+      },
+      { id: "currentLiabilities", label: "Total current liab.", tags: ["LiabilitiesCurrent"], total: true },
+      { id: "debt", label: "Long-term debt", tags: ["LongTermDebtNoncurrent"] },
+      { id: "leaseLong", label: "Op. lease, non-current", tags: ["OperatingLeaseLiabilityNoncurrent"] },
+      {
+        id: "otherLiabilities",
+        label: "Other liabilities",
+        remainder: { whole: "liabilities", parts: ["currentLiabilities", "debt", "leaseLong"] },
+      },
+      { id: "liabilities", label: "Total liabilities", tags: ["Liabilities"], total: true },
+    ],
+  },
+  {
+    title: "Other",
+    lines: [
+      { id: "otherEquity", label: "Other equity", remainder: { whole: "equity", parts: ["retained"] } },
+      { id: "retained", label: "Retained earnings", tags: ["RetainedEarningsAccumulatedDeficit"] },
+      {
+        id: "equity",
+        label: "Total equity",
+        tags: ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
+        total: true,
+      },
+      { id: "liabilitiesAndEquity", label: "Total liab. + equity", tags: ["LiabilitiesAndStockholdersEquity"], total: true },
+    ],
+  },
+];
+
+const CASH_LAYOUT: GroupSpec[] = [
+  {
+    title: "Cash flow",
+    lines: [
+      { id: "operatingCash", ...CASH_FLOW[0], label: "Operating cash flow" },
+      { id: "capex", ...CASH_FLOW[1], label: "Capital spending" },
+      { id: "fcf", label: "Free cash flow", total: true, remainder: { whole: "operatingCash", parts: ["capexSpent"] } },
+      { id: "investing", ...CASH_FLOW[2] },
+      { id: "financing", ...CASH_FLOW[3] },
+    ],
+  },
+  {
+    title: "Where cash went",
+    lines: [
+      { id: "acquisitions", ...CASH_FLOW[4] },
+      { id: "dividends", ...CASH_FLOW[5] },
+      { id: "buybacks", ...CASH_FLOW[6] },
+    ],
+  },
+];
+
+function changeAgainst(values: (number | null)[], lag: number): (number | null)[] {
+  return values.map((v, i) => {
+    const before = i >= lag ? values[i - lag] : null;
+    // From a loss to a profit (or back) has no meaningful percent.
+    if (v === null || before === null || before === 0 || Math.sign(v) !== Math.sign(before)) return null;
+    return ((v - before) / Math.abs(before)) * 100;
+  });
+}
+
+/**
+ * Income statement, balance sheet and cash flow, laid out line by line like
+ * a company's own statements, for the last `count` years (or quarters).
+ */
+export function buildStatements(
+  symbol: string,
+  facts: SecCompanyFacts,
+  period: Period = "annual",
+  count = period === "annual" ? 5 : 8,
+): StatementsData | null {
+  const years = yearEnds(facts);
+  const lag = period === "annual" ? 1 : 4;
+  const ends = (period === "annual" ? years : quarterEnds(facts)).slice(-(count + lag));
+  if (ends.length === 0) return null;
+
+  const found = new Map<string, (number | null)[]>();
+  const read = (spec: RowSpec) => buildRow(facts, ends, spec, period).values;
+  const zero = (id: string, i: number) => found.get(id)?.[i] ?? 0;
+
+  // Read every filed line first, so worked-out lines can use any of them.
+  const layouts: [StatementKey, string, GroupSpec[]][] = [
+    ["income", "Income statement", INCOME_LAYOUT],
+    ["balance", "Balance sheet", BALANCE_LAYOUT],
+    ["cash", "Cash flow", CASH_LAYOUT],
+  ];
+  for (const [, , groups] of layouts) {
+    for (const line of groups.flatMap((g) => g.lines)) {
+      if ("tags" in line) found.set(line.id, read(line));
+    }
+  }
+
+  // Fill gaps that follow from other lines.
+  const fill = (id: string, compute: (i: number) => number | null) => {
+    const values = found.get(id)!;
+    values.forEach((v, i) => {
+      if (v === null) values[i] = compute(i);
+    });
+  };
+  const has = (id: string, i: number) => found.get(id)?.[i] != null;
+  fill("gross", (i) => (has("revenue", i) && has("cost", i) ? zero("revenue", i) - zero("cost", i) : null));
+  fill("opex", (i) => (has("gross", i) && has("operating", i) ? zero("gross", i) - zero("operating", i) : null));
+  fill("sga", (i) => {
+    const parts = [
+      read({ label: "", tags: ["SellingAndMarketingExpense"] })[i],
+      read({ label: "", tags: ["GeneralAndAdministrativeExpense"] })[i],
+    ];
+    return parts.every((p) => p !== null) ? parts[0]! + parts[1]! : null;
+  });
+  fill("liabilities", (i) =>
+    has("liabilitiesAndEquity", i) && has("equity", i)
+      ? zero("liabilitiesAndEquity", i) - zero("equity", i)
+      : null,
+  );
+  // Capital spending is shown as negative; free cash flow adds it back.
+  found.set("capexSpent", found.get("capex")!.map((v) => (v === null ? null : -v)));
+
+  const shown = Math.min(count, ends.length);
+  const statements: Statement[] = layouts.map(([key, title, groups]) => ({
+    key,
+    title,
+    groups: groups
+      .map((group) => ({
+        title: group.title,
+        rows: group.lines
+          .map((line): StatementRow => {
+            let values: (number | null)[];
+            if ("remainder" in line) {
+              const { whole, parts } = line.remainder;
+              values = ends.map((_, i) => (has(whole, i) ? parts.reduce((left, p) => left - zero(p, i), zero(whole, i)) : null));
+              // A sliver left over from rounding isn't a real line.
+              const scale = Math.max(...ends.map((_, i) => Math.abs(zero(whole, i))));
+              values = values.map((v) => (v !== null && Math.abs(v) < scale * 0.0005 ? 0 : v));
+              found.set(line.id, values);
+            } else {
+              values = found.get(line.id)!;
+            }
+            const format = "format" in line && line.format ? line.format : "money";
+            return {
+              label: line.label,
+              format,
+              total: line.total,
+              values: values.slice(-shown),
+              changes: changeAgainst(values, lag).slice(-shown),
+            };
+          })
+          .filter((row) => row.values.some((v) => v !== null && v !== 0)),
+      }))
+      .filter((group) => group.rows.length > 0),
+  }));
+
+  return {
+    symbol,
+    name: facts.entityName,
+    period,
+    years: ends.slice(-shown).map((end) => ({
+      label: period === "annual" ? fiscalLabel(end) : quarterLabel(end, years),
+      end,
+    })),
+    statements: statements.filter((s) => s.groups.length > 0),
+  };
+}
