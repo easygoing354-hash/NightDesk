@@ -2228,3 +2228,381 @@
     white-space: normal;
   }
 }
+
+/* ---------- CH: fundamental charts ---------- */
+
+.chartsScreen {
+  max-width: 82rem;
+}
+
+.chartsHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.4rem;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1.4rem;
+  border: 1px solid var(--line);
+  background: rgba(5, 7, 10, 0.85);
+}
+
+.chartsHeaderLogo img {
+  display: block;
+  width: 2.6rem;
+  height: 2.6rem;
+  object-fit: contain;
+  padding: 0.25rem;
+  background: #fff;
+}
+
+.chartsHeaderName {
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.chartsHeaderName b {
+  color: var(--text);
+}
+
+.chartsHeaderPrice {
+  margin-left: auto;
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.7rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.chartsHeaderMoves {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+}
+
+.chartsHeaderMoves span {
+  padding: 0.12rem 0.45rem;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.chartsRange {
+  min-width: 15rem;
+  font-size: 0.68rem;
+  color: var(--dim);
+}
+
+.chartsRangeTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  letter-spacing: 0.1em;
+}
+
+.chartsRangeBar {
+  position: relative;
+  height: 4px;
+  margin-top: 0.5rem;
+  background: linear-gradient(90deg, var(--gold-deep), var(--gold));
+}
+
+.chartsRangeMark {
+  position: absolute;
+  top: 50%;
+  width: 0.7rem;
+  height: 0.7rem;
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.chartSection {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.6rem 0 0.9rem;
+  padding-left: 0.7rem;
+  border-left: 3px solid var(--gold);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.chartSection::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--line), transparent);
+}
+
+.chartGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 34rem), 1fr));
+  gap: 1rem;
+}
+
+.chartCard {
+  border: 1px solid rgba(95, 230, 240, 0.3);
+  background: rgba(5, 7, 10, 0.88);
+  box-shadow: 0 0 18px rgba(95, 230, 240, 0.07);
+}
+
+.chartCardTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(95, 230, 240, 0.3);
+}
+
+.chartCardTop h3 {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.82rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.chartCardControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.chartSwitch {
+  display: flex;
+}
+
+.chartSwitch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  border-left: 1px solid rgba(95, 230, 240, 0.25);
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.chartSwitch button.chartSwitchOn {
+  color: var(--gold);
+  background: rgba(243, 220, 166, 0.07);
+}
+
+.chartSwitch button:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.chartHelpButton {
+  width: 2rem;
+  border: 0;
+  border-left: 1px solid rgba(95, 230, 240, 0.25);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: help;
+}
+
+.chartHelp {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid rgba(95, 230, 240, 0.2);
+  background: rgba(95, 230, 240, 0.05);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.chartCardBody {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.6rem 0.6rem 0.4rem;
+}
+
+.chartCardPlot {
+  flex: 1;
+  min-width: 0;
+}
+
+.chartStats {
+  flex: 0 0 10.5rem;
+  margin: 0.3rem 0 0;
+  font-size: 0.7rem;
+}
+
+.chartStats div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.28rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.chartStats dt {
+  color: var(--dim);
+}
+
+.chartStats dd {
+  margin: 0;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.chartStats .chartStatsHeading {
+  margin-top: 0.4rem;
+  border-bottom: 0;
+}
+
+.chartStats .chartStatsHeading dt {
+  color: var(--gold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.fundChart {
+  position: relative;
+}
+
+.fundChart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.fundGrid {
+  stroke: rgba(255, 255, 255, 0.06);
+}
+
+.fundBase {
+  stroke: rgba(201, 211, 216, 0.45);
+}
+
+.fundAxis {
+  fill: var(--dim);
+  font-size: 9.5px;
+  font-family: var(--font-mono), monospace;
+}
+
+.fundYear {
+  fill: var(--text);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-family: var(--font-mono), monospace;
+}
+
+.fundHoverBand {
+  fill: rgba(95, 230, 240, 0.07);
+}
+
+.fundConnector {
+  stroke: rgba(201, 211, 216, 0.55);
+  stroke-width: 1.5;
+}
+
+.fundReference {
+  stroke: var(--gold);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.fundReferenceText {
+  fill: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-mono), monospace;
+  paint-order: stroke;
+  stroke: #05070a;
+  stroke-width: 3px;
+}
+
+.fundTip {
+  position: absolute;
+  top: 0.4rem;
+  z-index: 3;
+  min-width: 11rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--neon);
+  background: rgba(4, 6, 8, 0.96);
+  font-size: 0.72rem;
+  pointer-events: none;
+  box-shadow: 0 0 14px rgba(95, 230, 240, 0.2);
+}
+
+.fundTipTitle {
+  margin-bottom: 0.3rem;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+}
+
+.fundTipRow {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.1rem 0;
+}
+
+.fundTipRow b {
+  margin-left: auto;
+  padding-left: 0.8rem;
+  font-weight: 400;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.fundSwatch {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 1px solid transparent;
+}
+
+.fundLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  padding: 0.2rem 0 0 3.6rem;
+  font-size: 0.7rem;
+  color: var(--dim);
+}
+
+.fundLegend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.fundEmpty {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--dim);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 720px) {
+  .chartsHeaderPrice {
+    margin-left: 0;
+  }
+
+  .chartCardBody {
+    flex-direction: column;
+  }
+
+  .chartStats {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 1rem;
+  }
+
+  .chartStats .chartStatsHeading {
+    grid-column: 1 / -1;
+  }
+}

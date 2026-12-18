@@ -24,6 +24,7 @@ Built in ~30-minute sessions. Each session ends with something working.
         the `EQS` screener, whose data isn't in FMP's free plan (typing `EQS` opens `MKT`).
   - [x] Quarterly financials in FA (Annual / Quarterly switch).
   - [x] FA laid out like the statements on 1000xStocks: stock header, line by line, % change.
+  - [x] `CH` charts like 1000xStocks: performance, financial health, valuation, returns.
   - [x] Bitcoin and Ethereum lookups. FX and macro data skipped: not wanted.
   - [x] `PORT`: the TFSA as a pie chart; defaults tuned to AMD, ORCL, ELF, CELH.
   - [x] Animations: ticker tape, price flashes, smooth screen changes, stronger aura.
@@ -84,3 +85,4 @@ a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
 | 2026-12-18 | `EQS` screener failed live (not in FMP's free plan). Replaced by `MKT`: indices and big ETFs (S&P 500, Nasdaq, Dow, Russell 2000, Canada, bonds, gold…), the 11 sectors with their biggest companies, and today's biggest gainers and losers (FMP's free plan does include these; funds and split glitches filtered out). Checked live. |
 | 2026-12-18 | Started the 1000xStocks-style rebuild with `PROJ`, the projection tool: revenue and net income for the last 12 months (SEC), today's price, market cap and share count (Finnhub); you type growth and P/E per year and it works out EPS, low/high share prices and yearly returns. Load / Save keeps projections in the browser. No price chart, as asked. |
 | 2026-12-18 | Rebuild, part 2: `FA` redone like 1000xStocks' financials. Stock header (search, price, market cap, logo); income statement (revenue → opex → EPS), full balance sheet (assets, liabilities, equity, with 'other' lines worked out so totals add up) and cash flow, each number with its change against the year before. No analyst estimate columns (not in the free data). |
+| 2026-12-18 | Rebuild, part 3: `CH` (Charts), like 1000xStocks' charts page. 13 charts over five years of quarters in four sections: performance (revenue, margins, EPS, cash flow), financial health (current assets vs liabilities, cash/securities/debt, shares, equity), valuation (P/E and P/FCF with 4-year medians, operating income) and returns (ROE/ROIC/ROA, buybacks and dividends, CapEx and R&D). Header with today's and year-to-date change and the 52-week range. Hover any bar for its numbers. No analyst-forecast bars (not free). GP and CH share one FMP price download. |
