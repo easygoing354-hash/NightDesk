@@ -3,7 +3,7 @@
 // You type things like "AAPL DES" or "MSFT GP" into the command bar.
 // This file turns that text into a structured command the screen can act on.
 
-export type FunctionCode = "DES" | "GP" | "FA" | "CN" | "W" | "PORT" | "MKT" | "EXP" | "PROJ" | "CH" | "HELP";
+export type FunctionCode = "DES" | "GP" | "FA" | "CN" | "W" | "PORT" | "MKT" | "EXP" | "PROJ" | "CH" | "COMP" | "HELP";
 
 export interface FunctionInfo {
   code: FunctionCode;
@@ -49,6 +49,12 @@ export const FUNCTIONS: Record<FunctionCode, FunctionInfo> = {
     name: "Charts",
     description: "Five years of quarterly charts: revenue, margins, cash flow, debt, P/E, returns",
     needsTicker: true,
+  },
+  COMP: {
+    code: "COMP",
+    name: "Compare",
+    description: "Up to three stocks side by side: P/E, growth, margins, returns, yields",
+    needsTicker: false,
   },
   PROJ: {
     code: "PROJ",
@@ -105,6 +111,7 @@ const ALIASES: Record<string, FunctionCode> = {
   // The stock screener EQS became MKT.
   EQS: "MKT",
   CHARTS: "CH",
+  COMPARE: "COMP",
 };
 
 function toFunctionCode(word: string): FunctionCode | null {

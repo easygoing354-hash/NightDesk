@@ -20,6 +20,7 @@ import { ExpScreen } from "./ExpScreen";
 import { PortScreen } from "./PortScreen";
 import { ProjScreen } from "./ProjScreen";
 import { ChartsScreen } from "./ChartsScreen";
+import { CompareScreen } from "./CompareScreen";
 import { HelpScreen, HomeScreen } from "./Screens";
 import styles from "./Terminal.module.css";
 import { TickerTape } from "./TickerTape";
@@ -302,6 +303,7 @@ function PanelScreen({ view, onOpen }: { view: PanelView; onOpen: (command: stri
       {view.fn === "CN" && view.ticker && <CnScreen ticker={view.ticker} />}
       {view.fn === "EXP" && view.ticker && <ExpScreen ticker={view.ticker} />}
       {view.fn === "CH" && view.ticker && <ChartsScreen ticker={view.ticker} onOpen={onOpen} />}
+      {view.fn === "COMP" && <CompareScreen key={view.ticker ?? ""} ticker={view.ticker} />}
       {view.fn === "PROJ" && view.ticker && <ProjScreen ticker={view.ticker} onOpen={onOpen} />}
       {view.fn === "W" && <WatchlistScreen onOpen={onOpen} />}
       {view.fn === "PORT" && <PortScreen onOpen={onOpen} />}
