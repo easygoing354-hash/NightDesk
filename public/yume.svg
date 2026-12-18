@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 820">
+  <!-- Yume: NightDesk's own hologram. A woman in a long coat under a neon umbrella. -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7ff3ff" stop-opacity="0.75"/>
+      <stop offset="0.55" stop-color="#9a7bff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#b45cff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="canopy" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff8ad8" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#b45cff" stop-opacity="0.15"/>
+    </linearGradient>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="2.2" fill="#fff"/>
+    </pattern>
+    <mask id="lines"><rect width="360" height="820" fill="url(#scan)"/></mask>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <g filter="url(#glow)" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Umbrella, resting on her right shoulder -->
+    <g transform="rotate(9 200 330) translate(40 0)">
+    <path d="M38 196 Q160 34 282 196 Q252 180 221 196 Q191 180 160 196 Q129 180 99 196 Q68 180 38 196 Z"
+          fill="url(#canopy)" stroke="#ff8ad8" stroke-width="2.5"/>
+    <path d="M160 62 L99 196 M160 62 L221 196 M160 62 L160 196 M160 62 L38 196 M160 62 L282 196"
+          fill="none" stroke="#ff8ad8" stroke-width="1" stroke-opacity="0.6"/>
+    <path d="M160 50 L160 62" stroke="#ff8ad8" stroke-width="2.5"/>
+    <path d="M160 196 L160 340 Q160 354 150 354" fill="none" stroke="#7ff3ff" stroke-width="3"/>
+    </g>
+
+    <!-- Figure, filled with scan lines -->
+    <g mask="url(#lines)" fill="url(#body)">
+      <!-- hair, long and swept by the wind -->
+      <path d="M134 228 Q138 202 164 204 Q190 208 188 238 Q196 290 214 344 Q222 372 238 392 Q206 384 192 350 Q182 318 178 286 L142 286 Q134 260 134 228 Z"/>
+      <!-- face and neck -->
+      <path d="M142 236 Q142 212 162 212 Q181 214 180 238 Q179 262 162 270 L162 284 L150 284 L150 268 Q142 258 142 236 Z"/>
+      <!-- long coat, opening to the right as it blows -->
+      <path d="M150 284 Q128 288 118 304 Q106 330 108 380 L104 470 Q98 600 82 760 Q140 776 204 768 Q236 764 262 748 Q236 650 224 560 Q214 470 206 384 Q204 330 196 304 Q186 288 162 284 Z"/>
+      <!-- arm raised to the umbrella -->
+      <path d="M192 300 Q214 314 222 344 Q226 364 208 360 L190 352 L192 338 L206 342 Q204 324 186 308 Z"/>
+    </g>
+
+    <!-- Outline -->
+    <path d="M150 284 Q128 288 118 304 Q106 330 108 380 L104 470 Q98 600 82 760" fill="none" stroke="#7ff3ff" stroke-width="2" stroke-opacity="0.85"/>
+    <path d="M162 284 Q186 288 196 304 Q204 330 206 384 Q214 470 224 560 Q236 650 262 748" fill="none" stroke="#9a7bff" stroke-width="2" stroke-opacity="0.75"/>
+    <path d="M142 236 Q142 212 162 212 Q181 214 180 238 Q179 262 162 270" fill="none" stroke="#7ff3ff" stroke-width="2"/>
+    <path d="M192 300 Q214 314 222 344 Q226 364 208 360 L190 352" fill="none" stroke="#9a7bff" stroke-width="1.5" stroke-opacity="0.8"/>
+    <path d="M188 238 Q196 290 214 344 Q222 372 238 392" fill="none" stroke="#7ff3ff" stroke-width="1.5" stroke-opacity="0.7"/>
+    <!-- belt and coat seam -->
+    <path d="M110 420 Q160 432 210 420" fill="none" stroke="#ff8ad8" stroke-width="2" stroke-opacity="0.8"/>
+    <path d="M156 300 Q160 520 176 766" fill="none" stroke="#7ff3ff" stroke-width="1" stroke-opacity="0.45"/>
+
+    <!-- light pooled on the wet street -->
+    <ellipse cx="172" cy="782" rx="120" ry="12" fill="#7ff3ff" fill-opacity="0.12" stroke="#7ff3ff" stroke-opacity="0.35"/>
+  </g>
+</svg>

@@ -161,6 +161,8 @@ export function Terminal() {
       <div className={styles.rain} aria-hidden="true" />
       <div className={styles.beam} aria-hidden="true" />
       <div className={styles.aura} aria-hidden="true" />
+      {/* Yume: NightDesk's own hologram, standing in the rainy street. */}
+      <div className={styles.yume} aria-hidden="true" />
       <div className={styles.billboard} aria-hidden="true">
         {/* "NightDesk" in katakana, like the neon signs in a night city. */}
         {["ナ", "イ", "ト", "デ", "ス", "ク"].map((c, i) => (
