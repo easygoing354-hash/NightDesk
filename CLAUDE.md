@@ -11,7 +11,9 @@
   handlers and read keys from environment variables.
 - Data (all server only):
   - Finnhub via `src/lib/finnhub.ts` (key in `FINNHUB_API_KEY`): quotes, profile, news, search.
-  - FMP via `src/lib/fmp.ts` (key in `FMP_API_KEY`, 250 calls/day): GP daily history.
+  - FMP via `src/lib/fmp.ts` (key in `FMP_API_KEY`, 250 calls/day): GP daily history. The
+    free plan refuses some stocks (402: ORCL, ELF, CELH); `price-history.ts` then uses
+    Twelve Data daily bars instead.
   - Twelve Data via `src/lib/twelvedata.ts` (key in `TWELVEDATA_API_KEY`, 800 calls/day):
     GP 1D five-minute prices (FMP's free plan has no intraday data).
   - `MKT` (`src/lib/mkt.ts`, `mkt-server.ts`): Finnhub quotes for index/sector ETFs and
@@ -25,7 +27,8 @@
     `src/lib/price-history.ts` (one cached five-year download shared with GP).
   - `DES` stock page (`src/lib/stock.ts`, `/api/stock/[symbol]` plus `/api/des` and `/api/gp`):
     EPS vs estimate from Alpha Vantage `EARNINGS` (`src/lib/alphavantage.ts`, key in
-    `ALPHAVANTAGE_API_KEY`, 25 calls/day, cached a day; 16 quarters), else Finnhub
+    `ALPHAVANTAGE_API_KEY`, 25 calls/day, kept a day with `unstable_cache` so all server
+    instances and deploys share it; 16 quarters, named by fiscal quarter), else Finnhub
     `/stock/earnings` (4 quarters); Finnhub `/stock/insider-transactions`; the income flow
     from the cached SEC quarters. When the newest EPS quarter is announced but not yet in the
     SEC filings, that quarter's flow comes from Alpha Vantage `INCOME_STATEMENT` (only then,

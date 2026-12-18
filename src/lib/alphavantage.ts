@@ -4,9 +4,12 @@
 //
 // This file only runs on the server. The API key is read from the
 // ALPHAVANTAGE_API_KEY environment variable and is never sent to the browser.
-// Free plan: 25 calls a day, so the stock page keeps each answer for a day.
+// Free plan: 25 calls a day, so each answer is kept a day in Next.js's shared
+// cache: one saved copy for every server instance, kept across deploys.
+// Errors (like the daily limit) are never kept.
 
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { DataError } from "./data-error";
 
 // ALPHAVANTAGE_BASE_URL is only for testing against a stand-in server.
@@ -67,14 +70,28 @@ async function query(fn: "EARNINGS" | "INCOME_STATEMENT", symbol: string, missin
   return body;
 }
 
+const DAY = 24 * 60 * 60;
+
+const cachedEarnings = unstable_cache(
+  async (symbol: string) =>
+    (await query("EARNINGS", symbol, `No EPS history found for ${symbol}.`)).quarterlyEarnings ?? [],
+  ["alphavantage-earnings-v1"],
+  { revalidate: DAY },
+);
+
+const cachedIncome = unstable_cache(
+  async (symbol: string) =>
+    (await query("INCOME_STATEMENT", symbol, `No income statement found for ${symbol}.`)).quarterlyReports ?? [],
+  ["alphavantage-income-v1"],
+  { revalidate: DAY },
+);
+
 /** Every reported quarter's EPS, newest first. */
-export async function getEarningsHistory(symbol: string): Promise<AlphaVantageQuarter[]> {
-  const body = await query("EARNINGS", symbol, `No EPS history found for ${symbol}.`);
-  return body.quarterlyEarnings ?? [];
+export function getEarningsHistory(symbol: string): Promise<AlphaVantageQuarter[]> {
+  return cachedEarnings(symbol);
 }
 
 /** Every quarter's income statement, newest first. */
-export async function getIncomeStatements(symbol: string): Promise<AlphaVantageIncome[]> {
-  const body = await query("INCOME_STATEMENT", symbol, `No income statement found for ${symbol}.`);
-  return body.quarterlyReports ?? [];
+export function getIncomeStatements(symbol: string): Promise<AlphaVantageIncome[]> {
+  return cachedIncome(symbol);
 }

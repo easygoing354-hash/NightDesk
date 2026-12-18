@@ -30,8 +30,9 @@ export interface IncomeFlow {
   /** "Q3 FY2026". */
   label: string;
   revenue: number;
-  grossProfit: number;
-  costOfRevenue: number;
+  /** Null when the company doesn't report gross profit or its cost of sales (Oracle). */
+  grossProfit: number | null;
+  costOfRevenue: number | null;
   /** Null when the company doesn't report it. */
   rnd: number | null;
   /** Operating costs other than R&D (selling, general, admin, ...). */
@@ -141,17 +142,21 @@ interface IncomeNumbers {
   netIncome: number | null;
 }
 
-/** One quarter's flow; null without revenue and gross profit. */
+/**
+ * One quarter's flow; null without revenue, or without both gross profit and
+ * operating profit. Without gross profit, operating costs include the cost of sales.
+ */
 function makeFlow(label: string, n: IncomeNumbers): IncomeFlow | null {
   const { revenue, grossProfit, operatingIncome, tax, netIncome, rnd } = n;
-  if (revenue === null || grossProfit === null || revenue <= 0) return null;
-  const opex = operatingIncome === null ? null : grossProfit - operatingIncome;
+  if (revenue === null || revenue <= 0 || (grossProfit === null && operatingIncome === null)) return null;
+  const top = grossProfit ?? revenue;
+  const opex = operatingIncome === null ? null : top - operatingIncome;
   const usableRnd = rnd !== null && opex !== null && rnd > 0 && rnd <= opex ? rnd : null;
   return {
     label,
     revenue,
     grossProfit,
-    costOfRevenue: revenue - grossProfit,
+    costOfRevenue: grossProfit === null ? null : revenue - grossProfit,
     rnd: usableRnd,
     otherOpex: opex === null ? null : opex - (usableRnd ?? 0),
     operatingIncome,
@@ -162,7 +167,7 @@ function makeFlow(label: string, n: IncomeNumbers): IncomeFlow | null {
   };
 }
 
-/** The last `count` quarters that have revenue and gross profit, oldest first. */
+/** The last `count` quarters that have revenue and gross or operating profit, oldest first. */
 export function buildIncomeFlows(q: QuarterSeries, count = 8): IncomeFlow[] {
   const s = q.series;
   const flows: IncomeFlow[] = [];
@@ -233,6 +238,25 @@ export function earlyIncomeFlow(
     netIncome: avNumber(r.netIncome),
   });
   return flow && { ...flow, early: true };
+}
+
+/**
+ * Names EPS quarters the way the company does ("Q2 FY27"), from the fiscal
+ * quarters in its SEC filings: Oracle's quarter ending in November is Q2 of
+ * its next fiscal year, not calendar Q4. Quarters newer than the filings
+ * count on from the last one; quarters with no match keep their name.
+ */
+export function fiscalEpsLabels(eps: EpsResult[], ends: string[], labels: string[]): EpsResult[] {
+  const lastEnd = ends.at(-1);
+  const short = (label: string) => label.replace(/FY\d{2}(\d{2})$/, "FY$1");
+  return eps.map((r) => {
+    const i = ends.findIndex((end) => Math.abs(daysBetween(end, r.period)) <= 10);
+    if (i >= 0) return { ...r, label: short(labels[i]) };
+    if (!lastEnd || r.period < lastEnd) return r;
+    let label: string | null = labels.at(-1) ?? null;
+    for (let n = Math.round(daysBetween(lastEnd, r.period) / 91); n > 0 && label; n--) label = nextQuarterLabel(label);
+    return label ? { ...r, label: short(label) } : r;
+  });
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

@@ -460,28 +460,41 @@ function IncomeSankey({ flow }: { flow: IncomeFlow }) {
   };
 
   const revenue = add({ key: "rev", label: "Revenue", value: flow.revenue, x: cols[0], y: 76, color: BLUE, side: "top" });
-  const [gross, cost] = stack(
-    1,
-    56,
-    [
-      { key: "gross", label: "Gross profit", value: Math.max(flow.grossProfit, 0), color: GREEN },
-      { key: "cost", label: "Cost of revenue", value: Math.max(flow.costOfRevenue, 0), color: PINK },
-    ],
-    "top",
-    GAP,
-  );
-  links.push({ from: revenue, to: gross, value: gross.value, color: GREEN });
-  links.push({ from: revenue, to: cost, value: cost.value, color: PINK });
+  // Without gross profit (some companies don't report cost of sales), revenue
+  // splits straight into operating costs and operating profit.
+  const hasGross = flow.grossProfit !== null && flow.costOfRevenue !== null;
+  let source = revenue;
+  let costCol = 2;
+  if (hasGross) {
+    const [gross, cost] = stack(
+      1,
+      56,
+      [
+        { key: "gross", label: "Gross profit", value: Math.max(flow.grossProfit!, 0), color: GREEN },
+        { key: "cost", label: "Cost of revenue", value: Math.max(flow.costOfRevenue!, 0), color: PINK },
+      ],
+      "top",
+      GAP,
+    );
+    links.push({ from: revenue, to: gross, value: gross.value, color: GREEN });
+    links.push({ from: revenue, to: cost, value: cost.value, color: PINK });
+    source = gross;
+  } else {
+    costCol = 1;
+  }
+  const top = flow.grossProfit ?? flow.revenue;
 
   const op = flow.operatingIncome;
-  if (op !== null && flow.grossProfit > 0) {
+  if (op !== null && top > 0) {
     if (op > 0) {
       const items = [{ key: "op", label: "Operating profit", value: op, color: GREEN }];
       if (flow.rnd) items.push({ key: "rnd", label: "R&D", value: flow.rnd, color: PINK });
-      if (flow.otherOpex && flow.otherOpex > 0)
-        items.push({ key: "sga", label: flow.rnd ? "SG&A + other" : "Operating costs", value: flow.otherOpex, color: PINK });
-      const col2 = stack(2, 40, items, "top", GAP);
-      col2.forEach((node) => links.push({ from: gross, to: node, value: node.value, color: node.color }));
+      if (flow.otherOpex && flow.otherOpex > 0) {
+        const label = !hasGross ? (flow.rnd ? "Other costs" : "Operating costs") : flow.rnd ? "SG&A + other" : "Operating costs";
+        items.push({ key: "sga", label, value: flow.otherOpex, color: PINK });
+      }
+      const col2 = stack(costCol, 40, items, "top", GAP);
+      col2.forEach((node) => links.push({ from: source, to: node, value: node.value, color: node.color }));
       const operating = col2[0];
 
       const ends: { key: string; label: string; value: number; color: string }[] = [];
@@ -502,14 +515,14 @@ function IncomeSankey({ flow }: { flow: IncomeFlow }) {
       const costs = add({
         key: "opex",
         label: "Operating costs",
-        value: flow.grossProfit - op,
-        x: cols[2],
+        value: top - op,
+        x: cols[costCol],
         y: 56,
         color: PINK,
         side: "top",
       });
-      links.push({ from: gross, to: costs, value: flow.grossProfit, color: PINK });
-      notes.push({ text: `Operating loss ${shortMoney(op)}`, x: cols[2], y: costs.y + Math.min(costs.h, 220) + 22, color: PINK });
+      links.push({ from: source, to: costs, value: top, color: PINK });
+      notes.push({ text: `Operating loss ${shortMoney(op)}`, x: cols[costCol], y: costs.y + Math.min(costs.h, 220) + 22, color: PINK });
     }
   }
 

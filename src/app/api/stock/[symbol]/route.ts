@@ -16,6 +16,7 @@ import {
   buildEpsResults,
   buildIncomeFlows,
   earlyIncomeFlow,
+  fiscalEpsLabels,
   nextQuarterLabel,
   pickInsiderTrades,
   waitingNote,
@@ -108,6 +109,7 @@ export async function GET(
     }
     if (quarters.status === "fulfilled") {
       data.income = buildIncomeFlows(quarters.value);
+      if (data.eps) data.eps = fiscalEpsLabels(data.eps, quarters.value.ends, quarters.value.labels);
       const pending = announcedNotFiled(data.eps, quarters.value.ends.at(-1));
       const label = pending && nextQuarterLabel(quarters.value.labels.at(-1) ?? "");
       if (pending && label) {
