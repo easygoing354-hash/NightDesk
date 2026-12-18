@@ -68,7 +68,7 @@ export function StockScreen({ ticker, onOpen }: { ticker: string; onOpen: (comma
       </div>
 
       <p className={styles.asOf}>
-        Data: Finnhub (price, stats, EPS, insiders) · SEC filings (income statement) · Financial Modeling Prep and Twelve
+        Data: Finnhub (price, stats, insiders) · Alpha Vantage, else Finnhub (EPS) · SEC filings (income statement) · Financial Modeling Prep and Twelve
         Data (chart). Ownership, analyst estimates and price targets are left out: they need paid data.
       </p>
     </div>
@@ -245,8 +245,12 @@ function EpsChart({ results }: { results: EpsResult[] }) {
   for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Number(v.toFixed(6)));
 
   const plotW = W - EPS_PAD.left - EPS_PAD.right;
-  const plotH = EPS_H - EPS_PAD.top - EPS_PAD.bottom;
   const slot = plotW / n;
+  // With many quarters the names turn sideways so they don't run together.
+  const tilt = slot < 46;
+  const plotH = EPS_H - EPS_PAD.top - (tilt ? 52 : EPS_PAD.bottom);
+  const outer = Math.min(10, slot * 0.32);
+  const inner = Math.min(6.5, slot * 0.21);
   const x = (i: number) => EPS_PAD.left + (i + 0.5) * slot;
   const y = (v: number) => EPS_PAD.top + ((hi - v) / (hi - lo)) * plotH;
   const money = (v: number | null) => (v === null ? "—" : `${v < 0 ? "−" : ""}$${Math.abs(v).toFixed(2)}`);
@@ -277,19 +281,31 @@ function EpsChart({ results }: { results: EpsResult[] }) {
                 <rect x={x(i) - slot / 2} y={EPS_PAD.top} width={slot} height={plotH} fill="rgba(95, 230, 240, 0.06)" />
               )}
               {r.estimate !== null && (
-                <path d={diamond(x(i), y(r.estimate), 10)} fill="none" stroke={AMBER} strokeWidth="2" />
+                <path d={diamond(x(i), y(r.estimate), outer)} fill="none" stroke={AMBER} strokeWidth="2" />
               )}
               {r.actual !== null && (
                 <path
-                  d={diamond(x(i), y(r.actual), 6.5)}
+                  d={diamond(x(i), y(r.actual), inner)}
                   fill={beat === false ? PINK : GREEN}
                   stroke="#0a0614"
                   strokeWidth="2"
                 />
               )}
-              <text x={x(i)} y={EPS_H - 12} textAnchor="middle" className={styles.fundAxis}>
-                {r.label}
-              </text>
+              {tilt ? (
+                <text
+                  x={x(i) + 3}
+                  y={EPS_PAD.top + plotH + 12}
+                  textAnchor="end"
+                  transform={`rotate(-55 ${x(i) + 3} ${EPS_PAD.top + plotH + 12})`}
+                  className={styles.fundAxis}
+                >
+                  {r.label}
+                </text>
+              ) : (
+                <text x={x(i)} y={EPS_H - 12} textAnchor="middle" className={styles.fundAxis}>
+                  {r.label}
+                </text>
+              )}
               <rect
                 x={x(i) - slot / 2}
                 y={0}

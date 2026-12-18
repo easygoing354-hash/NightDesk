@@ -24,8 +24,10 @@
     `buildQuarterSeries` in `financials.ts`, quarter-end prices from FMP via
     `src/lib/price-history.ts` (one cached five-year download shared with GP).
   - `DES` stock page (`src/lib/stock.ts`, `/api/stock/[symbol]` plus `/api/des` and `/api/gp`):
-    Finnhub `/stock/earnings` (EPS vs estimate) and `/stock/insider-transactions`, and the
-    income flow from the cached SEC quarters.
+    EPS vs estimate from Alpha Vantage `EARNINGS` (`src/lib/alphavantage.ts`, key in
+    `ALPHAVANTAGE_API_KEY`, 25 calls/day, cached a day; 16 quarters), else Finnhub
+    `/stock/earnings` (4 quarters); Finnhub `/stock/insider-transactions`; the income flow
+    from the cached SEC quarters.
   - `COMP` (`src/lib/compare.ts`, `/api/compare?symbols=A,B,C`): measures from the same
     cached SEC quarters (`src/lib/quarter-cache.ts`, shared with CH) plus a Finnhub quote.
   - `PROJ` (`src/lib/projection.ts`, `/api/proj/[symbol]`): last-12-months revenue and net
@@ -33,6 +35,6 @@
     logo from Finnhub. Projections save in the browser (`nightdesk.projections`).
   - `PORTFOLIO` (server only) holds the TFSA as `SYMBOL:shares:cost,...`. Show
     percentages only, never dollar amounts or share counts.
-  - `FINNHUB_BASE_URL`, `FMP_BASE_URL`, `TWELVEDATA_BASE_URL`, `SEC_BASE_URL`, `COINBASE_BASE_URL` can point at a stand-in server
+  - `FINNHUB_BASE_URL`, `FMP_BASE_URL`, `TWELVEDATA_BASE_URL`, `SEC_BASE_URL`, `COINBASE_BASE_URL`, `ALPHAVANTAGE_BASE_URL` can point at a stand-in server
     for local testing.
 - Before finishing: `npm test`, `npm run lint`, `npm run build`.

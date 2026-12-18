@@ -5,13 +5,38 @@
 import { shiftDate } from "@/lib/chart";
 import { isTicker } from "@/lib/commands";
 import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
+import { getEarningsHistory, hasAlphaVantageKey } from "@/lib/alphavantage";
 import { getEarningsSurprises, getInsiderTransactions } from "@/lib/finnhub";
 import { newYorkDay } from "@/lib/market";
 import { getQuarterSeries } from "@/lib/quarter-cache";
-import { buildEpsResults, buildIncomeFlows, pickInsiderTrades, type StockPageData } from "@/lib/stock";
+import { buildEpsHistory, buildEpsResults, buildIncomeFlows, pickInsiderTrades, type EpsResult, type StockPageData } from "@/lib/stock";
 
 // Earnings and insider filings change a few times a month at most.
 const cache = new TimedCache<StockPageData>(3 * 60 * 60 * 1000, 300);
+// Alpha Vantage's free plan allows 25 calls a day: keep each stock's history a day.
+const epsHistory = new TimedCache<EpsResult[]>(24 * 60 * 60 * 1000, 300);
+
+/**
+ * Four years of EPS against estimates from Alpha Vantage when its key is set;
+ * otherwise, or when its daily limit is used up, Finnhub's last four quarters.
+ */
+async function getEps(symbol: string): Promise<EpsResult[]> {
+  const hit = epsHistory.get(symbol);
+  if (hit) return hit;
+  if (hasAlphaVantageKey()) {
+    try {
+      const history = buildEpsHistory(await getEarningsHistory(symbol));
+      if (history.length > 0) {
+        epsHistory.set(symbol, history);
+        return history;
+      }
+    } catch (err) {
+      console.warn("Alpha Vantage EPS failed, using Finnhub", symbol, err instanceof Error ? err.message : err);
+    }
+  }
+  const recent = await getEarningsSurprises(symbol);
+  return buildEpsResults(Array.isArray(recent) ? recent : []);
+}
 
 function reason(err: unknown): string {
   return err instanceof DataError ? err.message : "Could not load this part.";
@@ -32,14 +57,14 @@ export async function GET(
 
     const yearAgo = shiftDate(newYorkDay(new Date()), 12);
     const [earnings, insiders, quarters] = await Promise.allSettled([
-      getEarningsSurprises(symbol),
+      getEps(symbol),
       getInsiderTransactions(symbol, yearAgo),
       getQuarterSeries(symbol),
     ]);
 
     const data: StockPageData = { symbol, eps: null, insiders: null, income: null, notes: {} };
     if (earnings.status === "fulfilled") {
-      data.eps = buildEpsResults(Array.isArray(earnings.value) ? earnings.value : []);
+      data.eps = earnings.value;
     } else {
       data.notes.eps = reason(earnings.reason);
     }

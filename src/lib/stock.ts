@@ -72,6 +72,20 @@ export function buildEpsResults(raw: RawEps[]): EpsResult[] {
     });
 }
 
+/** Alpha Vantage's quarters (newest first, numbers as text) → the last `count`, oldest first. */
+export function buildEpsHistory(
+  raw: { fiscalDateEnding: string; reportedEPS?: string; estimatedEPS?: string }[],
+  count = 16,
+): EpsResult[] {
+  const number = (v: string | undefined) => {
+    const n = v === undefined || v === "None" || v === "" ? NaN : Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  return buildEpsResults(
+    raw.map((q) => ({ period: q.fiscalDateEnding, actual: number(q.reportedEPS), estimate: number(q.estimatedEPS) })),
+  ).slice(-count);
+}
+
 interface RawInsider {
   name: string;
   change: number;
