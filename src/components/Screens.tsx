@@ -2,6 +2,7 @@ import { FUNCTIONS } from "@/lib/commands";
 import styles from "./Terminal.module.css";
 
 const EXAMPLES = [
+  ["MKT", "The market: indices, big ETFs, sectors, top movers"],
   ["PORT", "Your TFSA as a pie chart"],
   ["AMD DES", "AMD: company description"],
   ["ORCL GP", "Oracle: price chart"],
@@ -10,7 +11,6 @@ const EXAMPLES = [
   ["AMD EXP", "AMD's latest earnings, explained in scenes"],
   ["W", "Your watchlist (TSLA W adds Tesla)"],
   ["BTC", "Bitcoin (ETH for Ethereum)"],
-  ["EQS", "Find stocks by sector, size and dividend"],
   ["FA", "A function alone uses the current ticker"],
   ["HELP", "Every command"],
 ];

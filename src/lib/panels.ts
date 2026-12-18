@@ -34,7 +34,10 @@ export const DEFAULT_PANELS: PanelsState = {
 
 function parseView(value: unknown, fallback: PanelView): PanelView {
   if (!value || typeof value !== "object") return fallback;
-  const { fn, ticker } = value as Record<string, unknown>;
+  const saved = value as Record<string, unknown>;
+  const ticker = saved.ticker;
+  // EQS (the old stock screener) became MKT.
+  const fn = saved.fn === "EQS" ? "MKT" : saved.fn;
   const validFn = fn === null || (typeof fn === "string" && fn in FUNCTIONS);
   const validTicker = ticker === null || (typeof ticker === "string" && isTicker(ticker));
   if (!validFn || !validTicker) return fallback;

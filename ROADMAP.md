@@ -20,7 +20,8 @@ Built in ~30-minute sessions. Each session ends with something working.
   - [x] Ticker autocomplete (suggestions under the command bar, Tab picks).
   - [x] Market holidays and 1 pm early closes on the clock.
   - [x] Several panels at once (`PANELS 1 · 2 · 4`).
-  - [x] Screener (`EQS`).
+  - [x] Market overview (`MKT`): indices, big ETFs, sectors, gainers and losers. Replaced
+        the `EQS` screener, whose data isn't in FMP's free plan (typing `EQS` opens `MKT`).
   - [x] Quarterly financials in FA (Annual / Quarterly switch).
   - [x] Bitcoin and Ethereum lookups. FX and macro data skipped: not wanted.
   - [x] `PORT`: the TFSA as a pie chart; defaults tuned to AMD, ORCL, ELF, CELH.
@@ -46,7 +47,9 @@ a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
 - **SEC EDGAR** (free, no key): annual and quarterly statements for `FA` and `EXP`, and
   deal notices (8-K item 2.01) for `EXP`. Optional `SEC_USER_AGENT`
   (e.g. "NightDesk you@example.com"), as SEC asks.
-- **FMP** also answers the `EQS` screener (kept an hour per search, to save calls).
+- **MKT** uses Finnhub quotes for the index ETFs, sector ETFs and their biggest companies
+  (kept a minute). Gainers and losers come from FMP's whole-market lists (kept 15 minutes)
+  when its free plan allows them; otherwise they're picked from the 33 biggest companies.
 - **Coinbase** (free, no key): Bitcoin and Ethereum prices and charts.
 - **Portfolio**: the `PORTFOLIO` setting on Vercel holds the TFSA holdings
   (`SYMBOL:shares:cost,...`, copied from Questrade). The site shows percentages only.
@@ -74,3 +77,4 @@ a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
 | 2026-12-17 | FMP key live: 1M / 1Y / 5Y charts show real prices. FMP's free plan has no intraday data, so 1D now uses Twelve Data (tested with real Apple prices via their demo key). Waiting on a Twelve Data key. |
 | 2026-12-17 | Twelve Data key live: all four GP ranges show real prices. Checked AAPL, NVDA, TSLA. |
 | 2026-12-17 | Phase 6 done: Bitcoin/Ethereum lookups, `PORT` pie of the TFSA (from Questrade), ticker tape and other animations, quarterly `FA`, `EQS` screener, several panels, and `EXP` animated earnings explainers. Screener and EXP tested against stand-in servers; the live site turned out to be behind a Vercel login, so they're not yet checked live. |
+| 2026-12-18 | `EQS` screener failed live (not in FMP's free plan). Replaced by `MKT`: indices and big ETFs (S&P 500, Nasdaq, Dow, Russell 2000, Canada, bonds, gold…), the 11 sectors with their biggest companies, and today's biggest gainers and losers. |

@@ -1,6 +1,6 @@
 // Talks to Financial Modeling Prep (https://financialmodelingprep.com),
 // NightDesk's source of daily price history for the 1M, 1Y and 5Y charts,
-// and of the EQS stock screener.
+// and of MKT's biggest gainers and losers.
 //
 // This file only runs on the server. The API key is read from the
 // FMP_API_KEY environment variable and is never sent to the browser.
@@ -8,7 +8,7 @@
 
 import "server-only";
 import { DataError } from "./data-error";
-import type { FmpScreenerItem } from "./screener";
+import type { FmpMover } from "./mkt";
 
 // FMP_BASE_URL is only for testing against a stand-in server.
 const BASE_URL = process.env.FMP_BASE_URL ?? "https://financialmodelingprep.com/stable";
@@ -64,8 +64,7 @@ export function getDailyHistory(symbol: string, from: string, to: string) {
   return call<FmpDailyBar[]>("/historical-price-eod/full", { symbol, from, to });
 }
 
-
-/** Companies that match the screener's filters (see screener.ts). */
-export function getScreener(params: Record<string, string>) {
-  return call<FmpScreenerItem[]>("/company-screener", params);
+/** Today's biggest gainers ("up") or losers ("down") across US stocks. */
+export function getBiggestMovers(direction: "up" | "down") {
+  return call<FmpMover[]>(direction === "up" ? "/biggest-gainers" : "/biggest-losers", {});
 }
