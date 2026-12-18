@@ -838,3 +838,95 @@ export function buildStatements(
     statements: statements.filter((s) => s.groups.length > 0),
   };
 }
+
+// ---------- Quarterly series for the CH charts ----------
+
+export type QuarterSeriesKey =
+  | "revenue"
+  | "grossProfit"
+  | "operatingIncome"
+  | "netIncome"
+  | "eps"
+  | "operatingCashFlow"
+  | "capex"
+  | "rnd"
+  | "dividends"
+  | "buybacks"
+  | "shares"
+  | "currentAssets"
+  | "currentLiabilities"
+  | "cash"
+  | "securities"
+  | "debtCurrent"
+  | "debtLong"
+  | "equity"
+  | "assets";
+
+const QUARTER_SPECS: Record<QuarterSeriesKey, RowSpec> = {
+  revenue: { label: "", tags: REVENUE },
+  grossProfit: { label: "", tags: ["GrossProfit"] },
+  operatingIncome: { label: "", tags: ["OperatingIncomeLoss"] },
+  netIncome: { label: "", tags: ["NetIncomeLoss", "ProfitLoss"] },
+  eps: {
+    label: "",
+    tags: ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"],
+    format: "perShare",
+    unit: "USD/shares",
+  },
+  operatingCashFlow: { label: "", tags: CASH_FLOW[0].tags },
+  // Money spent is kept positive here.
+  capex: { label: "", tags: CASH_FLOW[1].tags },
+  rnd: { label: "", tags: ["ResearchAndDevelopmentExpense"] },
+  dividends: { label: "", tags: CASH_FLOW[5].tags },
+  buybacks: { label: "", tags: CASH_FLOW[6].tags },
+  shares: {
+    label: "",
+    tags: ["WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfSharesOutstandingBasic"],
+    format: "shares",
+    unit: "shares",
+  },
+  currentAssets: { label: "", tags: ["AssetsCurrent"] },
+  currentLiabilities: { label: "", tags: ["LiabilitiesCurrent"] },
+  cash: {
+    label: "",
+    tags: ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
+  },
+  securities: {
+    label: "",
+    tags: ["MarketableSecuritiesCurrent", "ShortTermInvestments", "AvailableForSaleSecuritiesDebtSecuritiesCurrent"],
+  },
+  debtCurrent: { label: "", tags: ["LongTermDebtCurrent", "DebtCurrent"] },
+  debtLong: { label: "", tags: ["LongTermDebtNoncurrent", "LongTermDebt"] },
+  equity: {
+    label: "",
+    tags: ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
+  },
+  assets: { label: "", tags: ["Assets"] },
+};
+
+export interface QuarterSeries {
+  name: string;
+  /** Quarter end dates, oldest first. */
+  ends: string[];
+  /** "Q3 FY2026" for each quarter. */
+  labels: string[];
+  series: Record<QuarterSeriesKey, (number | null)[]>;
+}
+
+/** The last `count` quarters of the numbers the CH charts draw, oldest first. */
+export function buildQuarterSeries(facts: SecCompanyFacts, count = 24): QuarterSeries | null {
+  const ends = quarterEnds(facts).slice(-count);
+  if (ends.length === 0) return null;
+  const years = yearEnds(facts);
+  const series = Object.fromEntries(
+    Object.entries(QUARTER_SPECS).map(([key, spec]) => [key, buildRow(facts, ends, spec, "quarterly").values]),
+  ) as Record<QuarterSeriesKey, (number | null)[]>;
+
+  // Gross profit from revenue and cost when it isn't reported.
+  const cost = buildRow(facts, ends, INCOME[1], "quarterly").values;
+  series.grossProfit = series.grossProfit.map((g, i) =>
+    g === null && series.revenue[i] !== null && cost[i] !== null ? series.revenue[i]! - cost[i]! : g,
+  );
+
+  return { name: facts.entityName, ends, labels: ends.map((end) => quarterLabel(end, years)), series };
+}

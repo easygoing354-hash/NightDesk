@@ -9,6 +9,7 @@ const EXAMPLES = [
   ["ELF FA", "e.l.f. Beauty: financial statements"],
   ["CELH CN", "Celsius: latest news"],
   ["AMD EXP", "AMD's latest earnings, explained in scenes"],
+  ["AMD CH", "AMD: five years of quarterly charts"],
   ["CELH PROJ", "Celsius: your own five-year price projection"],
   ["W", "Your watchlist (TSLA W adds Tesla)"],
   ["BTC", "Bitcoin (ETH for Ethereum)"],

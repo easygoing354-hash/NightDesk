@@ -20,6 +20,9 @@
     (annual and quarterly), and the filings list for EXP deal notices.
   - Coinbase via `src/lib/coinbase.ts` (no key): BTC and ETH prices and candles.
   - Finnhub `/stock/earnings` gives EXP's analyst estimates.
+  - `CH` (`src/lib/charts.ts`, `/api/charts/[symbol]`): quarterly SEC series from
+    `buildQuarterSeries` in `financials.ts`, quarter-end prices from FMP via
+    `src/lib/price-history.ts` (one cached five-year download shared with GP).
   - `PROJ` (`src/lib/projection.ts`, `/api/proj/[symbol]`): last-12-months revenue and net
     income from SEC (`trailingTwelveMonths` in `financials.ts`), price, market cap, shares and
     logo from Finnhub. Projections save in the browser (`nightdesk.projections`).
