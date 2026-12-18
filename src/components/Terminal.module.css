@@ -10,7 +10,7 @@
   position: relative;
   overflow: hidden;
   display: grid;
-  grid-template-rows: auto auto auto auto 1fr auto;
+  grid-template-rows: auto auto auto auto auto 1fr auto;
   height: 100dvh;
   background:
     radial-gradient(ellipse 70% 45% at 20% 0%, rgba(180, 60, 200, 0.22), transparent 70%),
@@ -419,6 +419,103 @@
   justify-content: space-between;
   gap: 1rem;
   padding-right: 2.5rem;
+}
+
+/* ---- Earnings alerts for the holdings, under the command bar ---------- */
+
+.alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0 2.5rem;
+}
+
+.alerts:not(:empty) {
+  margin-bottom: 0.6rem;
+}
+
+.alert {
+  --tone: var(--neon);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  padding: 0.45rem 0.6rem 0.45rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  border-left: 3px solid var(--tone);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 14%, transparent), rgba(12, 8, 24, 0.85) 60%);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--tone) 22%, transparent);
+  font-size: 0.82rem;
+  animation: glowIn 0.5s ease-out;
+}
+
+.alertBeat {
+  --tone: var(--up);
+}
+
+.alertMiss {
+  --tone: var(--down);
+}
+
+.alertEven {
+  --tone: var(--gold-deep);
+}
+
+.alertUpcoming {
+  --tone: var(--neon);
+}
+
+.alertTag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--tone);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--tone) 70%, transparent);
+}
+
+.alertText {
+  flex: 1 1 18rem;
+  color: var(--text);
+}
+
+.alertOpen,
+.alertClose {
+  font: inherit;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text);
+}
+
+.alertOpen {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  border: 1px solid color-mix(in srgb, var(--tone) 60%, transparent);
+}
+
+.alertOpen:hover,
+.alertOpen:focus-visible {
+  color: var(--bg);
+  background: var(--tone);
+}
+
+.alertClose {
+  padding: 0 0.35rem;
+  font-size: 1.1rem;
+  line-height: 1;
+  border: 0;
+  color: var(--dim);
+}
+
+.alertClose:hover,
+.alertClose:focus-visible {
+  color: var(--text);
+}
+
+@media (max-width: 900px) {
+  .alerts {
+    margin: 0 1rem;
+  }
 }
 
 .layoutPicker {
@@ -1729,7 +1826,8 @@
   .chart,
   .statGrid,
   .flashUp,
-  .flashDown {
+  .flashDown,
+  .alert {
     animation: none;
   }
 
