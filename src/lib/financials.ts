@@ -503,3 +503,40 @@ export function acquisitionsByYear(facts: SecCompanyFacts, count = 3): YearTotal
       };
     });
 }
+
+/** Revenue and net income over the last twelve months, for the projection's first year. */
+export interface TrailingTwelveMonths {
+  revenue: number | null;
+  netIncome: number | null;
+  /** The last quarter included, e.g. "Q3 FY2026"; or "FY2025" when only a full year was available. */
+  through: string;
+}
+
+/**
+ * The sum of the last four reported quarters. When those aren't all
+ * available, the latest full fiscal year is used instead.
+ */
+export function trailingTwelveMonths(facts: SecCompanyFacts): TrailingTwelveMonths | null {
+  const pick = (data: FinancialsData | null, label: string) =>
+    data?.sections[0].rows.find((r) => r.label === label)?.values ?? [];
+  const sum = (values: (number | null)[]) =>
+    values.length === 4 && values.every((v) => v !== null)
+      ? values.reduce((a, b) => a! + b!, 0)
+      : null;
+
+  const quarters = buildFinancials("", facts, "quarterly", 4);
+  if (quarters && quarters.years.length === 4) {
+    const revenue = sum(pick(quarters, "Revenue"));
+    const netIncome = sum(pick(quarters, "Net income"));
+    if (revenue !== null && netIncome !== null) {
+      return { revenue, netIncome, through: quarters.years[3].label };
+    }
+  }
+
+  const year = buildFinancials("", facts, "annual", 1);
+  if (!year) return null;
+  const revenue = pick(year, "Revenue")[0] ?? null;
+  const netIncome = pick(year, "Net income")[0] ?? null;
+  if (revenue === null && netIncome === null) return null;
+  return { revenue, netIncome, through: year.years[0].label };
+}

@@ -18,6 +18,7 @@ import { GpScreen } from "./GpScreen";
 import { MktScreen } from "./MktScreen";
 import { ExpScreen } from "./ExpScreen";
 import { PortScreen } from "./PortScreen";
+import { ProjScreen } from "./ProjScreen";
 import { HelpScreen, HomeScreen } from "./Screens";
 import styles from "./Terminal.module.css";
 import { TickerTape } from "./TickerTape";
@@ -299,6 +300,7 @@ function PanelScreen({ view, onOpen }: { view: PanelView; onOpen: (command: stri
       {view.fn === "FA" && view.ticker && <FaScreen ticker={view.ticker} />}
       {view.fn === "CN" && view.ticker && <CnScreen ticker={view.ticker} />}
       {view.fn === "EXP" && view.ticker && <ExpScreen ticker={view.ticker} />}
+      {view.fn === "PROJ" && view.ticker && <ProjScreen ticker={view.ticker} onOpen={onOpen} />}
       {view.fn === "W" && <WatchlistScreen onOpen={onOpen} />}
       {view.fn === "PORT" && <PortScreen onOpen={onOpen} />}
       {view.fn === "MKT" && <MktScreen onOpen={onOpen} />}

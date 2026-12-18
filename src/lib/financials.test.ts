@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { acquisitionsByYear, buildFinancials, type SecCompanyFacts, type SecFact } from "./financials";
+import {
+  acquisitionsByYear,
+  buildFinancials,
+  trailingTwelveMonths,
+  type SecCompanyFacts,
+  type SecFact,
+} from "./financials";
 
 const year = (y: number, val: number, extra: Partial<SecFact> = {}): SecFact => ({
   start: `${y - 1}-10-01`,
@@ -208,5 +214,56 @@ describe("acquisitions by year", () => {
       { label: "FY2024", value: 1900, partial: false },
       { label: "FY2025 so far", value: 129, partial: true },
     ]);
+  });
+});
+
+describe("trailingTwelveMonths", () => {
+  const quarter = (start: string, end: string, val: number, form = "10-Q"): SecFact => ({
+    start,
+    end,
+    val,
+    form,
+    filed: end.replace(/-(\d\d)$/, "-28"),
+  });
+
+  it("adds up the last four quarters, working out Q4 from the full year", () => {
+    const q: SecCompanyFacts = {
+      cik: 1,
+      entityName: "Quarterly Co",
+      facts: {
+        "us-gaap": {
+          Revenues: {
+            units: {
+              USD: [
+                quarter("2025-01-01", "2025-03-31", 10),
+                quarter("2025-04-01", "2025-06-30", 11),
+                quarter("2025-07-01", "2025-09-30", 12),
+                quarter("2025-01-01", "2025-09-30", 33),
+                quarter("2025-01-01", "2025-12-31", 46, "10-K"),
+                quarter("2026-01-01", "2026-03-31", 14),
+              ],
+            },
+          },
+          NetIncomeLoss: {
+            units: {
+              USD: [
+                quarter("2025-01-01", "2025-03-31", 1),
+                quarter("2025-04-01", "2025-06-30", 2),
+                quarter("2025-07-01", "2025-09-30", 3),
+                quarter("2025-01-01", "2025-09-30", 6),
+                quarter("2025-01-01", "2025-12-31", 10, "10-K"),
+                quarter("2026-01-01", "2026-03-31", 5),
+              ],
+            },
+          },
+        },
+      },
+    };
+    // Q2 + Q3 + Q4 (46 − 33) + Q1 of the next year.
+    expect(trailingTwelveMonths(q)).toEqual({ revenue: 11 + 12 + 13 + 14, netIncome: 2 + 3 + 4 + 5, through: "Q1 FY2026" });
+  });
+
+  it("falls back to the latest full year", () => {
+    expect(trailingTwelveMonths(facts)).toEqual({ revenue: 150, netIncome: 16, through: "FY2024" });
   });
 });
