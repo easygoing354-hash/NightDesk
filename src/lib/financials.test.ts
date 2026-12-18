@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   acquisitionsByYear,
   buildFinancials,
+  buildStatements,
   trailingTwelveMonths,
   type SecCompanyFacts,
   type SecFact,
@@ -265,5 +266,56 @@ describe("trailingTwelveMonths", () => {
 
   it("falls back to the latest full year", () => {
     expect(trailingTwelveMonths(facts)).toEqual({ revenue: 150, netIncome: 16, through: "FY2024" });
+  });
+});
+
+describe("buildStatements", () => {
+  const bal = (val: number, y = 2024) => ({ end: `${y}-09-30`, val, form: "10-K", filed: `${y}-11-01` });
+  const withBalance: SecCompanyFacts = {
+    ...facts,
+    facts: {
+      "us-gaap": {
+        ...facts.facts["us-gaap"],
+        AssetsCurrent: { units: { USD: [bal(200)] } },
+        CashAndCashEquivalentsAtCarryingValue: { units: { USD: [bal(80)] } },
+        AccountsReceivableNetCurrent: { units: { USD: [bal(50)] } },
+        Goodwill: { units: { USD: [bal(100)] } },
+        LiabilitiesAndStockholdersEquity: { units: { USD: [bal(500)] } },
+        StockholdersEquity: { units: { USD: [bal(300)] } },
+        RetainedEarningsAccumulatedDeficit: { units: { USD: [bal(250)] } },
+      },
+    },
+  };
+  const data = buildStatements("TEST", withBalance)!;
+  const row = (key: string, label: string) =>
+    data.statements
+      .find((s) => s.key === key)!
+      .groups.flatMap((g) => g.rows)
+      .find((r) => r.label === label);
+
+  it("lays out the income statement with changes against the year before", () => {
+    expect(row("income", "Total revenue")!.values).toEqual([100, 120, 150]);
+    expect(row("income", "Total revenue")!.changes).toEqual([null, 20, 25]);
+    expect(row("income", "Gross profit")!.values).toEqual([40, 50, 60]);
+  });
+
+  it("works out the 'other' lines so the totals add up", () => {
+    expect(row("balance", "Oth. current assets")!.values).toEqual([null, null, 70]);
+    expect(row("balance", "Other assets")!.values).toEqual([null, null, 200]);
+    expect(row("balance", "Total liabilities")!.values).toEqual([null, null, 200]);
+    expect(row("balance", "Other equity")!.values).toEqual([null, null, 50]);
+  });
+
+  it("works out free cash flow and leaves out empty lines", () => {
+    expect(row("cash", "Free cash flow")!.values).toEqual([null, null, 22]);
+    expect(row("balance", "Inventory")).toBeUndefined();
+  });
+
+  it("names the groups like the statements do", () => {
+    expect(data.statements.find((s) => s.key === "balance")!.groups.map((g) => g.title)).toEqual([
+      "Assets",
+      "Liabilities/Equity",
+      "Other",
+    ]);
   });
 });

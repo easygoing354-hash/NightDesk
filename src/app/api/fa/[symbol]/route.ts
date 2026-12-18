@@ -1,14 +1,14 @@
-// GET /api/fa/AAPL → five years of financial statements from SEC filings.
+// GET /api/fa/AAPL → five years of income statement, balance sheet and cash flow from SEC filings.
 // GET /api/fa/AAPL?period=quarterly → the last eight quarters instead.
 
 import { isTicker } from "@/lib/commands";
 import { isCrypto } from "@/lib/crypto";
 import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
-import { buildFinancials, type FinancialsData, type Period } from "@/lib/financials";
+import { buildStatements, type Period, type StatementsData } from "@/lib/financials";
 import { cikFor, getCompanyFacts } from "@/lib/sec";
 
 // Annual reports change a few times a year at most, so keep answers for hours.
-const cache = new TimedCache<FinancialsData>(12 * 60 * 60 * 1000, 200);
+const cache = new TimedCache<StatementsData>(12 * 60 * 60 * 1000, 200);
 
 export async function GET(
   request: Request,
@@ -40,7 +40,7 @@ export async function GET(
         404,
       );
     }
-    const data = buildFinancials(symbol, await getCompanyFacts(cik), period);
+    const data = buildStatements(symbol, await getCompanyFacts(cik), period);
     if (!data) {
       throw new DataError(`${symbol} has no ${period} US financial statements at the SEC.`, 404);
     }

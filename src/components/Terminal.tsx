@@ -297,7 +297,7 @@ function PanelScreen({ view, onOpen }: { view: PanelView; onOpen: (command: stri
       {view.fn === "DES" && view.ticker && !isCrypto(view.ticker) && <DesScreen ticker={view.ticker} />}
       {view.fn === "DES" && view.ticker && isCrypto(view.ticker) && <CryptoScreen ticker={view.ticker} />}
       {view.fn === "GP" && view.ticker && <GpScreen ticker={view.ticker} />}
-      {view.fn === "FA" && view.ticker && <FaScreen ticker={view.ticker} />}
+      {view.fn === "FA" && view.ticker && <FaScreen ticker={view.ticker} onOpen={onOpen} />}
       {view.fn === "CN" && view.ticker && <CnScreen ticker={view.ticker} />}
       {view.fn === "EXP" && view.ticker && <ExpScreen ticker={view.ticker} />}
       {view.fn === "PROJ" && view.ticker && <ProjScreen ticker={view.ticker} onOpen={onOpen} />}
