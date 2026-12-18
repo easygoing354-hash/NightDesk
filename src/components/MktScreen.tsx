@@ -161,7 +161,7 @@ function MoversView({ onOpen }: { onOpen: Open }) {
       </div>
       <p className={styles.asOf}>
         {source === "market"
-          ? "All US-listed stocks over $1 · data: Financial Modeling Prep · updated every 15 minutes"
+          ? "All US-listed companies over $1 (funds and split glitches left out) · data: Financial Modeling Prep · updated every 15 minutes"
           : "Among the 33 biggest US companies (3 per sector) · data: Finnhub · updated every 5 minutes"}
       </p>
     </>

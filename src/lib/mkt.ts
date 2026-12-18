@@ -203,8 +203,14 @@ export interface FmpMover {
 const LISTED = new Set(["NASDAQ", "NYSE", "AMEX", "NYSEARCA", "NYSE ARCA", "NYSE AMERICAN"]);
 // Stocks under a dollar swing wildly and are rarely what you want to see.
 const MIN_PRICE = 1;
+// A jump this big is nearly always a share split the data hasn't caught up with.
+const MAX_MOVE = 300;
+// Funds aren't companies: ETFs, ETNs, mutual funds, leveraged "3X" products.
+const FUND_NAME = /\b(ETF|ETN|Fund|\d(\.\d)?X)\b/i;
+// Mutual fund tickers are five letters ending in X (e.g. MWEFX).
+const MUTUAL_FUND = /^[A-Z]{4}X$/;
 
-/** FMP's list → clean MarketQuotes: listed, at least $1, sorted by size of the move. */
+/** FMP's list → clean MarketQuotes: listed companies over $1, sorted by size of the move. */
 export function fromFmpMovers(items: FmpMover[], direction: "up" | "down", count = 10): MarketQuote[] {
   const rows = items
     .filter(
@@ -213,6 +219,9 @@ export function fromFmpMovers(items: FmpMover[], direction: "up" | "down", count
         typeof i.price === "number" &&
         i.price >= MIN_PRICE &&
         typeof i.changesPercentage === "number" &&
+        Math.abs(i.changesPercentage) <= MAX_MOVE &&
+        !MUTUAL_FUND.test(i.symbol) &&
+        !FUND_NAME.test(i.name ?? "") &&
         (!i.exchange || LISTED.has(i.exchange.toUpperCase())),
     )
     .map((i) => ({
