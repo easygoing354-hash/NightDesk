@@ -11,11 +11,12 @@
   handlers and read keys from environment variables.
 - Data (all server only):
   - Finnhub via `src/lib/finnhub.ts` (key in `FINNHUB_API_KEY`): quotes, profile, news, search.
-  - FMP via `src/lib/fmp.ts` (key in `FMP_API_KEY`, 250 calls/day): GP daily history. The
-    free plan refuses some stocks (402: ORCL, ELF, CELH); `price-history.ts` then uses
-    Twelve Data daily bars instead.
-  - Twelve Data via `src/lib/twelvedata.ts` (key in `TWELVEDATA_API_KEY`, 800 calls/day):
-    GP 1D five-minute prices (FMP's free plan has no intraday data).
+  - Twelve Data via `src/lib/twelvedata.ts` (key in `TWELVEDATA_API_KEY`, 800 calls/day,
+    8/minute): GP 1D/1W five-minute prices, and the five-year daily prices for GP and CH
+    (`src/lib/price-history.ts`, kept six hours with `unstable_cache`).
+  - FMP via `src/lib/fmp.ts` (key in `FMP_API_KEY`, 250 calls/day): only a backup for daily
+    prices when Twelve Data fails (its free plan refuses many stocks: 402 for ORCL, ELF, CELH),
+    and MKT movers.
   - `MKT` (`src/lib/mkt.ts`, `mkt-server.ts`): Finnhub quotes for index/sector ETFs and
     big names; movers from FMP `/biggest-gainers` and `/biggest-losers`, else from big names.
   - SEC EDGAR via `src/lib/sec.ts` (no key; optional `SEC_USER_AGENT`): FA statements
@@ -23,7 +24,7 @@
   - Coinbase via `src/lib/coinbase.ts` (no key): BTC and ETH prices and candles.
   - Finnhub `/stock/earnings` gives EXP's analyst estimates.
   - `CH` (`src/lib/charts.ts`, `/api/charts/[symbol]`): quarterly SEC series from
-    `buildQuarterSeries` in `financials.ts`, quarter-end prices from FMP via
+    `buildQuarterSeries` in `financials.ts`, quarter-end prices via
     `src/lib/price-history.ts` (one cached five-year download shared with GP).
   - `DES` stock page (`src/lib/stock.ts`, `/api/stock/[symbol]` plus `/api/des` and `/api/gp`):
     EPS vs estimate from Alpha Vantage `EARNINGS` (`src/lib/alphavantage.ts`, key in
