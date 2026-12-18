@@ -13,6 +13,7 @@ import { Clock } from "./Clock";
 import { CnScreen } from "./CnScreen";
 import { CryptoScreen } from "./CryptoScreen";
 import { EarningsAlerts } from "./EarningsAlerts";
+import { LoadedTicker } from "./LoadedTicker";
 import { StockScreen } from "./StockScreen";
 import { FaScreen } from "./FaScreen";
 import { GpScreen } from "./GpScreen";
@@ -174,13 +175,7 @@ export function Terminal() {
         <div className={styles.brand}>NIGHTDESK</div>
         <div className={styles.loaded}>
           {view.ticker ? (
-            <>
-              <span className={styles.ticker}>
-                {view.ticker}
-                {isCrypto(view.ticker) ? "" : " US"}
-              </span>
-              <span className={styles.dim}>{isCrypto(view.ticker) ? " · CRYPTO" : " · EQUITY"}</span>
-            </>
+            <LoadedTicker ticker={view.ticker} />
           ) : (
             <span className={styles.dim}>NO SECURITY LOADED</span>
           )}
