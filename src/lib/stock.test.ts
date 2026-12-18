@@ -6,6 +6,7 @@ import {
   buildEpsResults,
   buildIncomeFlows,
   earlyIncomeFlow,
+  fiscalEpsLabels,
   nextQuarterLabel,
   pickInsiderTrades,
   shortMoney,
@@ -167,5 +168,42 @@ describe("a quarter announced but not filed yet", () => {
       { fiscalDateEnding: "2026-08-31", reportedDate: "None", reportedEPS: "6.13", estimatedEPS: "6.09" },
     ]);
     expect(history.map((r) => r.reported)).toEqual([undefined, "2026-12-09"]);
+  });
+});
+
+describe("fiscalEpsLabels", () => {
+  const eps: EpsResult[] = [
+    { period: "2026-05-31", label: "Q2 '26", actual: 1.7, estimate: 1.6 },
+    { period: "2026-08-31", label: "Q3 '26", actual: 1.5, estimate: 1.4 },
+    { period: "2026-11-30", label: "Q4 '26", actual: 1.9, estimate: 1.8 },
+    { period: "2027-02-28", label: "Q1 '27", actual: 2.0, estimate: 1.9 },
+  ];
+
+  it("uses the company's fiscal quarters, counting on past the filings", () => {
+    const out = fiscalEpsLabels(eps, ["2026-05-31", "2026-08-31"], ["Q4 FY2026", "Q1 FY2027"]);
+    expect(out.map((r) => r.label)).toEqual(["Q4 FY26", "Q1 FY27", "Q2 FY27", "Q3 FY27"]);
+  });
+
+  it("keeps quarters older than the filings as they were", () => {
+    const out = fiscalEpsLabels(eps, ["2026-08-31"], ["Q1 FY2027"]);
+    expect(out[0].label).toBe("Q2 '26");
+  });
+});
+
+describe("buildIncomeFlows without gross profit", () => {
+  it("draws revenue straight into costs and operating profit", () => {
+    const q = {
+      name: "Oracle",
+      ends: ["2026-08-31"],
+      labels: ["Q1 FY2027"],
+      series: { revenue: [15e9], grossProfit: [null], operatingIncome: [4.5e9], rnd: [2.6e9], tax: [0.5e9], netIncome: [3.4e9] },
+    } as unknown as QuarterSeries;
+    expect(buildIncomeFlows(q)[0]).toMatchObject({
+      grossProfit: null,
+      costOfRevenue: null,
+      rnd: 2.6e9,
+      otherOpex: 7.9e9,
+      interestAndOther: 0.6e9,
+    });
   });
 });
