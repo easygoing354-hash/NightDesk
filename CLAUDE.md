@@ -23,6 +23,9 @@
   - `CH` (`src/lib/charts.ts`, `/api/charts/[symbol]`): quarterly SEC series from
     `buildQuarterSeries` in `financials.ts`, quarter-end prices from FMP via
     `src/lib/price-history.ts` (one cached five-year download shared with GP).
+  - `DES` stock page (`src/lib/stock.ts`, `/api/stock/[symbol]` plus `/api/des` and `/api/gp`):
+    Finnhub `/stock/earnings` (EPS vs estimate) and `/stock/insider-transactions`, and the
+    income flow from the cached SEC quarters.
   - `COMP` (`src/lib/compare.ts`, `/api/compare?symbols=A,B,C`): measures from the same
     cached SEC quarters (`src/lib/quarter-cache.ts`, shared with CH) plus a Finnhub quote.
   - `PROJ` (`src/lib/projection.ts`, `/api/proj/[symbol]`): last-12-months revenue and net

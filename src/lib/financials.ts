@@ -850,6 +850,7 @@ export type QuarterSeriesKey =
   | "operatingCashFlow"
   | "capex"
   | "rnd"
+  | "tax"
   | "dividends"
   | "buybacks"
   | "shares"
@@ -877,6 +878,7 @@ const QUARTER_SPECS: Record<QuarterSeriesKey, RowSpec> = {
   // Money spent is kept positive here.
   capex: { label: "", tags: CASH_FLOW[1].tags },
   rnd: { label: "", tags: ["ResearchAndDevelopmentExpense"] },
+  tax: { label: "", tags: ["IncomeTaxExpenseBenefit"] },
   dividends: { label: "", tags: CASH_FLOW[5].tags },
   buybacks: { label: "", tags: CASH_FLOW[6].tags },
   shares: {

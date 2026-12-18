@@ -10,7 +10,7 @@ See [ROADMAP.md](ROADMAP.md) for what's built, what's next, and the session log.
 
 | Command | What it does | Data |
 |---|---|---|
-| `AAPL DES` | Company description with live price | Finnhub |
+| `AAPL DES` | Stock page: key stats, price chart (1D to 5Y), EPS results against estimates, income statement flow, insider buys and sells (`STOCK` works too) | Finnhub, SEC filings, FMP, Twelve Data |
 | `AAPL GP` | Price chart: 1D, 1M, 1Y, 5Y | FMP (1M–5Y) and Twelve Data (1D) |
 | `AAPL FA` | Income statement, balance sheet, cash flow, line by line with % change: five years or eight quarters | SEC EDGAR (free, no key) |
 | `AAPL EXP` | The latest quarterly report as an animated explainer: sales, where the money went, margins, beat or miss, cash, trend, acquisitions | SEC EDGAR and Finnhub |

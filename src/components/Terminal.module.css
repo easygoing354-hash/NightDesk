@@ -2785,3 +2785,256 @@
     gap: 0.5rem;
   }
 }
+
+/* ---- Stock page (DES) --------------------------------------------------- */
+
+.stockScreen {
+  max-width: 82rem;
+}
+
+.stockScreen .chartGrid {
+  margin-top: 1rem;
+}
+
+.stockTop {
+  display: grid;
+  grid-template-columns: minmax(15rem, 19rem) 1fr;
+  gap: 1rem;
+  margin-top: 1.2rem;
+}
+
+.stockEmpty {
+  margin: 0;
+  padding: 1.5rem 0.8rem;
+  font-size: 0.8rem;
+  color: var(--dim);
+}
+
+.stockStats dl {
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+}
+
+.stockStats dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.32rem 0;
+  border-bottom: 1px solid rgba(95, 230, 240, 0.1);
+  font-size: 0.74rem;
+}
+
+.stockStats dt {
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.stockStats dd {
+  margin: 0;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.stockAbout {
+  margin: 0;
+  padding: 0.5rem 0.7rem 0.7rem;
+  font-size: 0.72rem;
+  line-height: 1.6;
+  color: var(--dim);
+}
+
+.stockPrice {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stockPriceChange {
+  align-self: center;
+  padding: 0 0.8rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stockPriceBody {
+  flex: 1;
+  min-height: 18rem;
+}
+
+.stockChart {
+  position: relative;
+  height: 100%;
+  min-height: 18rem;
+}
+
+.stockRanges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.6rem;
+  border-top: 1px solid rgba(95, 230, 240, 0.2);
+}
+
+.stockRanges button {
+  min-width: 2.8rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid rgba(95, 230, 240, 0.25);
+  background: rgba(5, 7, 10, 0.9);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.stockRanges button:hover {
+  border-color: var(--neon);
+}
+
+.stockRanges button.stockRangeActive {
+  border-color: var(--gold);
+  background: rgba(243, 220, 166, 0.1);
+  color: var(--gold);
+  box-shadow: 0 0 10px rgba(243, 220, 166, 0.18);
+}
+
+.stockPlot {
+  position: relative;
+  width: 100%;
+}
+
+.stockPlot svg {
+  display: block;
+}
+
+.stockLegend {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0 0.7rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.stockLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.stockPager {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.5rem;
+}
+
+.stockPager button {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.stockPager button:disabled {
+  color: rgba(141, 154, 162, 0.35);
+  cursor: default;
+}
+
+.stockPager button.stockDot,
+.stockPager button.stockDotActive {
+  width: 0.45rem;
+  height: 0.45rem;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(141, 154, 162, 0.4);
+}
+
+.stockPager button.stockDotActive {
+  background: var(--gold);
+  box-shadow: 0 0 6px var(--gold);
+}
+
+.sankeyScroll {
+  overflow-x: auto;
+  padding: 0.5rem 0.5rem 0.3rem;
+}
+
+.sankey {
+  display: block;
+  width: 100%;
+  min-width: 540px;
+  height: auto;
+}
+
+.sankeyLabel {
+  fill: var(--text);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-family: var(--font-mono), monospace;
+}
+
+.sankeyValue {
+  fill: var(--dim);
+  text-transform: none;
+}
+
+.stockInsiders {
+  margin-top: 1rem;
+}
+
+.insiderTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.insiderTable th {
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid rgba(95, 230, 240, 0.25);
+  color: var(--gold);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-align: left;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+}
+
+.insiderTable td {
+  padding: 0.55rem 0.8rem;
+  border-bottom: 1px solid rgba(95, 230, 240, 0.08);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.insiderBuy,
+.insiderSell {
+  display: inline-block;
+  margin-right: 0.6rem;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+}
+
+.insiderBuy {
+  color: #20a95d;
+  background: rgba(32, 169, 93, 0.14);
+}
+
+.insiderSell {
+  color: #e8478f;
+  background: rgba(232, 71, 143, 0.14);
+}
+
+@media (max-width: 900px) {
+  .stockTop {
+    grid-template-columns: 1fr;
+  }
+}

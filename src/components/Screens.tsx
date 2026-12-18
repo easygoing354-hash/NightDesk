@@ -4,7 +4,7 @@ import styles from "./Terminal.module.css";
 const EXAMPLES = [
   ["MKT", "The market: indices, big ETFs, sectors, top movers"],
   ["PORT", "Your TFSA as a pie chart"],
-  ["AMD DES", "AMD: company description"],
+  ["AMD DES", "AMD stock page: chart, stats, EPS, income flow"],
   ["ORCL GP", "Oracle: price chart"],
   ["ELF FA", "e.l.f. Beauty: financial statements"],
   ["CELH CN", "Celsius: latest news"],

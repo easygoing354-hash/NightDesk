@@ -49,6 +49,10 @@ export interface FinnhubMetrics {
     beta?: number;
     dividendYieldIndicatedAnnual?: number;
     "10DayAverageTradingVolume"?: number; // in millions of shares
+    epsTTM?: number;
+    epsExclExtraItemsTTM?: number;
+    dividendPerShareAnnual?: number;
+    payoutRatioTTM?: number;
   };
 }
 
@@ -133,4 +137,23 @@ export function getMarketNews(category: string) {
 /** Earnings per share, reported vs analysts' average estimate, for recent quarters. */
 export function getEarningsSurprises(symbol: string) {
   return call<EarningsSurprise[]>("/stock/earnings", { symbol });
+}
+
+/** One insider trade from /stock/insider-transactions (Form 4 filings). */
+export interface FinnhubInsiderTrade {
+  name: string;
+  /** Shares held after the trade. */
+  share?: number;
+  /** Shares bought (+) or sold (−). */
+  change: number;
+  filingDate?: string;
+  transactionDate: string;
+  /** SEC code: P = open-market buy, S = open-market sale, others are awards, gifts, ... */
+  transactionCode: string;
+  transactionPrice?: number;
+}
+
+/** Insider trades filed since a date (YYYY-MM-DD). */
+export function getInsiderTransactions(symbol: string, from: string) {
+  return call<{ data?: FinnhubInsiderTrade[] }>("/stock/insider-transactions", { symbol, from });
 }

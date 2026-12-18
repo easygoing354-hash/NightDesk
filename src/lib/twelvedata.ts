@@ -35,7 +35,7 @@ export interface IntradayBar {
   volume: number;
 }
 
-/** About the last three trading days of five-minute bars, newest first. */
+/** About the last five trading days of five-minute bars, newest first. */
 export async function getIntradayBars(symbol: string): Promise<IntradayBar[]> {
   const key = process.env.TWELVEDATA_API_KEY;
   if (!key) {
@@ -45,7 +45,7 @@ export async function getIntradayBars(symbol: string): Promise<IntradayBar[]> {
     );
   }
 
-  const params = new URLSearchParams({ symbol, interval: "5min", outputsize: "240" });
+  const params = new URLSearchParams({ symbol, interval: "5min", outputsize: "400" });
   let res: Response;
   try {
     res = await fetch(`${BASE_URL}/time_series?${params}`, {

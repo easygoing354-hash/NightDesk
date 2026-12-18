@@ -17,7 +17,7 @@ const H = 270;
 const PAD = { left: 58, right: 10, top: 12, bottom: 44 };
 
 /** Round axis steps: 1, 2, 2.5 or 5 times a power of ten. */
-function niceStep(range: number, ticks: number): number {
+export function niceStep(range: number, ticks: number): number {
   const raw = range / ticks;
   const power = 10 ** Math.floor(Math.log10(raw));
   const unit = raw / power;
