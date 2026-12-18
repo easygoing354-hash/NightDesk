@@ -38,6 +38,10 @@
   - `PROJ` (`src/lib/projection.ts`, `/api/proj/[symbol]`): last-12-months revenue and net
     income from SEC (`trailingTwelveMonths` in `financials.ts`), price, market cap, shares and
     logo from Finnhub. Projections save in the browser (`nightdesk.projections`).
+  - Earnings alerts (`src/lib/alerts.ts`, `/api/alerts`, `EarningsAlerts.tsx` under the command
+    bar): Finnhub `/calendar/earnings` for the PORTFOLIO tickers; reports in the next 14 days
+    or results from the last 3. Closed alerts are remembered in the browser
+    (`nightdesk.alertsClosed`).
   - `PORTFOLIO` (server only) holds the TFSA as `SYMBOL:shares:cost,...`. Show
     percentages only, never dollar amounts or share counts.
   - `FINNHUB_BASE_URL`, `FMP_BASE_URL`, `TWELVEDATA_BASE_URL`, `SEC_BASE_URL`, `COINBASE_BASE_URL`, `ALPHAVANTAGE_BASE_URL` can point at a stand-in server

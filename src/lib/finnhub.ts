@@ -157,3 +157,23 @@ export interface FinnhubInsiderTrade {
 export function getInsiderTransactions(symbol: string, from: string) {
   return call<{ data?: FinnhubInsiderTrade[] }>("/stock/insider-transactions", { symbol, from });
 }
+
+/** One row of /calendar/earnings: a company's earnings day, with results once out. */
+export interface FinnhubEarningsDay {
+  symbol: string;
+  /** "YYYY-MM-DD". */
+  date: string;
+  /** "bmo" before the open, "amc" after the close, "dmh" during the day, or "". */
+  hour?: string;
+  quarter?: number;
+  year?: number;
+  epsActual?: number | null;
+  epsEstimate?: number | null;
+  revenueActual?: number | null;
+  revenueEstimate?: number | null;
+}
+
+/** A stock's earnings days between two dates (YYYY-MM-DD). */
+export function getEarningsCalendar(symbol: string, from: string, to: string) {
+  return call<{ earningsCalendar?: FinnhubEarningsDay[] }>("/calendar/earnings", { symbol, from, to });
+}

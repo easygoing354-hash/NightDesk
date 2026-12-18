@@ -12,6 +12,7 @@ import type { Suggestion } from "@/lib/search";
 import { Clock } from "./Clock";
 import { CnScreen } from "./CnScreen";
 import { CryptoScreen } from "./CryptoScreen";
+import { EarningsAlerts } from "./EarningsAlerts";
 import { StockScreen } from "./StockScreen";
 import { FaScreen } from "./FaScreen";
 import { GpScreen } from "./GpScreen";
@@ -256,6 +257,8 @@ export function Terminal() {
           ))}
         </div>
       </div>
+
+      <EarningsAlerts onOpen={run} />
 
       <main className={`${styles.panel} ${multi ? styles.panelMulti : ""}`}>
         {multi ? (
