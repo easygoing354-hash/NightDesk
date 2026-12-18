@@ -20,6 +20,9 @@
     (annual and quarterly), and the filings list for EXP deal notices.
   - Coinbase via `src/lib/coinbase.ts` (no key): BTC and ETH prices and candles.
   - Finnhub `/stock/earnings` gives EXP's analyst estimates.
+  - `PROJ` (`src/lib/projection.ts`, `/api/proj/[symbol]`): last-12-months revenue and net
+    income from SEC (`trailingTwelveMonths` in `financials.ts`), price, market cap, shares and
+    logo from Finnhub. Projections save in the browser (`nightdesk.projections`).
   - `PORTFOLIO` (server only) holds the TFSA as `SYMBOL:shares:cost,...`. Show
     percentages only, never dollar amounts or share counts.
   - `FINNHUB_BASE_URL`, `FMP_BASE_URL`, `TWELVEDATA_BASE_URL`, `SEC_BASE_URL`, `COINBASE_BASE_URL` can point at a stand-in server

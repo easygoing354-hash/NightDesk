@@ -27,6 +27,8 @@ Built in ~30-minute sessions. Each session ends with something working.
   - [x] `PORT`: the TFSA as a pie chart; defaults tuned to AMD, ORCL, ELF, CELH.
   - [x] Animations: ticker tape, price flashes, smooth screen changes, stronger aura.
   - [x] `EXP`: animated explainer of the latest earnings report, with acquisitions.
+  - [x] `PROJ`: five-year share price projection (one case). First year is the last 12
+        months from SEC filings; you enter growth and P/E for later years. Saves per browser.
 
 ## Design
 
@@ -79,3 +81,4 @@ a faint blue-green beam. Fonts: Michroma (titles) and IBM Plex Mono (text).
 | 2026-12-17 | Twelve Data key live: all four GP ranges show real prices. Checked AAPL, NVDA, TSLA. |
 | 2026-12-17 | Phase 6 done: Bitcoin/Ethereum lookups, `PORT` pie of the TFSA (from Questrade), ticker tape and other animations, quarterly `FA`, `EQS` screener, several panels, and `EXP` animated earnings explainers. Screener and EXP tested against stand-in servers; the live site turned out to be behind a Vercel login, so they're not yet checked live. |
 | 2026-12-18 | `EQS` screener failed live (not in FMP's free plan). Replaced by `MKT`: indices and big ETFs (S&P 500, Nasdaq, Dow, Russell 2000, Canada, bonds, gold…), the 11 sectors with their biggest companies, and today's biggest gainers and losers (FMP's free plan does include these; funds and split glitches filtered out). Checked live. |
+| 2026-12-18 | Started the 1000xStocks-style rebuild with `PROJ`, the projection tool: revenue and net income for the last 12 months (SEC), today's price, market cap and share count (Finnhub); you type growth and P/E per year and it works out EPS, low/high share prices and yearly returns. Load / Save keeps projections in the browser. No price chart, as asked. |

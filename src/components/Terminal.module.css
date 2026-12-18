@@ -1591,3 +1591,443 @@
     overflow-x: auto;
   }
 }
+
+/* ---------- PROJ: projection ---------- */
+
+.projScreen {
+  max-width: 72rem;
+  --neon: #5fe6f0;
+  --neon-pink: #ff4fa3;
+  --amber: #ffb347;
+}
+
+.projHeader {
+  margin-bottom: 1.4rem;
+}
+
+.projTop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem 1.6rem;
+}
+
+.projTicker {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 2.6rem;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+  text-shadow: 0 0 18px rgba(243, 220, 166, 0.45);
+}
+
+.projSearch {
+  display: flex;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.projSearch input {
+  width: 10rem;
+  padding: 0.45rem 0.7rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  outline: none;
+}
+
+.projSearch button {
+  padding: 0 0.75rem;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  cursor: pointer;
+}
+
+.projSearch:focus-within {
+  border-color: var(--neon);
+  box-shadow: 0 0 12px rgba(95, 230, 240, 0.25);
+}
+
+.projPrice {
+  margin-left: auto;
+  font-family: var(--font-display), sans-serif;
+  font-size: 2.2rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  text-shadow: 0 0 14px rgba(201, 211, 216, 0.35);
+}
+
+.projLogo {
+  width: 3.2rem;
+  height: 3.2rem;
+  object-fit: contain;
+  border-radius: 0.5rem;
+  background: #fff;
+  padding: 0.25rem;
+  box-shadow: 0 0 16px rgba(95, 230, 240, 0.3);
+}
+
+.projStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 2.2rem;
+  margin-top: 1rem;
+  padding: 0.7rem 1rem;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+
+.projStats b {
+  margin-left: 0.3rem;
+  font-weight: 400;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.projPanel {
+  position: relative;
+  padding: 1.2rem 1.4rem 1rem;
+  border: 1px solid rgba(95, 230, 240, 0.45);
+  background:
+    linear-gradient(180deg, rgba(95, 230, 240, 0.05), transparent 30%),
+    linear-gradient(0deg, rgba(255, 79, 163, 0.05), transparent 30%),
+    rgba(5, 7, 10, 0.85);
+  box-shadow:
+    0 0 24px rgba(95, 230, 240, 0.15),
+    inset 0 0 40px rgba(255, 79, 163, 0.05);
+}
+
+.projPanel::before {
+  content: "";
+  position: absolute;
+  inset: -1px auto auto -1px;
+  width: 4rem;
+  height: 2px;
+  background: var(--neon-pink);
+  box-shadow: 0 0 10px var(--neon-pink);
+}
+
+.projPanelTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.1rem;
+}
+
+.projTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--neon);
+  color: var(--neon);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-shadow: 0 0 8px rgba(95, 230, 240, 0.6);
+}
+
+.projDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--neon);
+  box-shadow: 0 0 8px var(--neon);
+}
+
+.projSaveWrap {
+  position: relative;
+}
+
+.projSave {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.projSave:hover,
+.projSave:focus-visible {
+  border-color: var(--gold-deep);
+  box-shadow: 0 0 12px rgba(243, 220, 166, 0.2);
+}
+
+.projSaveIcon {
+  font-size: 0.9rem;
+}
+
+.projUnsaved {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--neon-pink);
+  box-shadow: 0 0 6px var(--neon-pink);
+}
+
+.projMenu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 5;
+  width: 16rem;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  background: rgba(6, 7, 9, 0.97);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  font-size: 0.8rem;
+}
+
+.projMenu p {
+  margin: 0.3rem 0.2rem;
+}
+
+.projMenuMain,
+.projMenuItem {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  text-align: left;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.projMenuMain {
+  border-color: var(--gold-deep);
+}
+
+.projMenuItem {
+  margin-top: 0.4rem;
+  color: var(--dim);
+}
+
+.projMenuMain:hover,
+.projMenuItem:hover {
+  background: rgba(243, 220, 166, 0.07);
+}
+
+.projMenuTitle {
+  margin: 0.8rem 0.2rem 0.3rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.projMenuRow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.2rem;
+}
+
+.projMenuRow > :nth-child(2) {
+  margin-left: auto;
+}
+
+.projMenuDelete {
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.projMenuDelete:hover {
+  color: var(--down);
+}
+
+.projScroll {
+  overflow-x: auto;
+}
+
+.projGrid {
+  display: grid;
+  grid-template-columns: 11.5rem 1fr;
+  gap: 0.35rem 0.8rem;
+  min-width: 46rem;
+}
+
+.projCells {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
+}
+
+.projGap {
+  margin-top: 0.8rem;
+}
+
+.projLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.45rem 0.7rem;
+  background: #e6edf0;
+  color: #07090b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 10px rgba(230, 237, 240, 0.15);
+}
+
+.projYear,
+.projOut,
+.projGold,
+.projEntry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.1rem;
+  padding: 0.3rem 0.4rem;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.projYear {
+  color: var(--neon);
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 8px rgba(95, 230, 240, 0.6);
+}
+
+.projOut {
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+}
+
+.projGold {
+  border: 1px solid rgba(255, 179, 71, 0.55);
+  background: rgba(255, 179, 71, 0.12);
+  color: var(--amber);
+  font-weight: 600;
+  text-shadow: 0 0 8px rgba(255, 179, 71, 0.5);
+  box-shadow: 0 0 12px rgba(255, 179, 71, 0.12);
+}
+
+.projEntry {
+  position: relative;
+  padding: 0;
+  border: 1px dashed rgba(95, 230, 240, 0.45);
+  background: rgba(95, 230, 240, 0.03);
+}
+
+.projEntry:focus-within {
+  border-style: solid;
+  border-color: var(--neon);
+  box-shadow: 0 0 10px rgba(95, 230, 240, 0.3);
+}
+
+.projEntry input {
+  width: 100%;
+  height: 100%;
+  min-height: 2.1rem;
+  padding: 0.3rem 0.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--neon);
+  font: inherit;
+  text-align: center;
+  outline: none;
+}
+
+.projEntry input::placeholder {
+  color: rgba(95, 230, 240, 0.45);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+
+.projSuffix {
+  position: absolute;
+  right: 0.55rem;
+  color: rgba(95, 230, 240, 0.7);
+  pointer-events: none;
+}
+
+.projHelpWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.projHelp {
+  width: 1.05rem;
+  height: 1.05rem;
+  padding: 0;
+  border: 1px solid #07090b;
+  border-radius: 50%;
+  background: transparent;
+  color: #07090b;
+  font: inherit;
+  font-size: 0.65rem;
+  line-height: 1;
+  cursor: help;
+}
+
+.projTip {
+  position: absolute;
+  left: 1.6rem;
+  top: 50%;
+  z-index: 4;
+  width: 17rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--neon);
+  background: rgba(4, 6, 8, 0.97);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.5;
+  white-space: normal;
+  box-shadow: 0 0 16px rgba(95, 230, 240, 0.25);
+  transform: translateY(-50%);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.projHelpWrap:hover .projTip,
+.projTipOpen {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (max-width: 720px) {
+  .projTicker {
+    font-size: 2rem;
+  }
+
+  .projPrice {
+    font-size: 1.7rem;
+  }
+
+  .projPanel {
+    padding: 1rem 0.8rem;
+  }
+
+  .projGrid {
+    grid-template-columns: 9.5rem 1fr;
+    min-width: 50rem;
+  }
+}
