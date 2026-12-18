@@ -56,6 +56,9 @@ export interface FinnhubMetrics {
   };
 }
 
+// How long to wait before asking again after "too many requests"; FINNHUB_RETRY_MS is for tests.
+const RETRY_MS = Number(process.env.FINNHUB_RETRY_MS ?? 1500);
+
 async function call<T>(path: string, params: Record<string, string>): Promise<T> {
   const key = process.env.FINNHUB_API_KEY;
   if (!key) {
@@ -66,15 +69,23 @@ async function call<T>(path: string, params: Record<string, string>): Promise<T>
   }
 
   const url = `${BASE_URL}${path}?${new URLSearchParams(params)}`;
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      headers: { "X-Finnhub-Token": key },
-      cache: "no-store",
-      signal: AbortSignal.timeout(8000),
-    });
-  } catch {
-    throw new DataError("Could not reach the data provider. Try again.", 502);
+  const get = async () => {
+    try {
+      return await fetch(url, {
+        headers: { "X-Finnhub-Token": key },
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      });
+    } catch {
+      throw new DataError("Could not reach the data provider. Try again.", 502);
+    }
+  };
+
+  let res = await get();
+  // The free plan allows 60 calls a minute: after a burst, wait a moment and ask once more.
+  if (res.status === 429) {
+    await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+    res = await get();
   }
 
   if (res.status === 401 || res.status === 403) {
