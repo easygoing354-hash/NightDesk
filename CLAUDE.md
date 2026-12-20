@@ -53,6 +53,10 @@
     for local testing.
 - Computer only (a Chromebook, about 1366 px wide): no phone or narrow-screen layouts.
   Text: base font 17px, nothing under 0.8rem, SVG chart labels at least 12px.
+- `EXP` is the Earnings Presentation (`src/components/ExpScreen.tsx`): a slideshow of the
+  scenes from `/api/exp/[symbol]` (`src/lib/explainer.ts`), drawn by `ExpScenes.tsx`. No
+  autoplay; it fills its panel with no scrolling (graphs shrink to fit). ← → turn slides
+  only when the command bar (`data-command-bar`) is empty and only in the active panel.
 - Removed functions: `GP` (price chart is on DES; `PriceChart` lives in
   `src/components/PriceChart.tsx`) and `HELP` (the home screen lists commands).
 - Before finishing: `npm test`, `npm run lint`, `npm run build`.

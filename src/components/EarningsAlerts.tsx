@@ -74,7 +74,7 @@ export function EarningsAlerts({ onOpen }: { onOpen: (command: string) => void }
               onClick={() => onOpen(a.kind === "upcoming" ? `${a.symbol} EXP` : `${a.symbol} DES`)}
               title={
                 a.kind === "upcoming"
-                  ? "The explainer of the last quarter's results"
+                  ? "The earnings presentation of the last quarter's results"
                   : "The stock page: EPS against estimate and the newest income statement"
               }
             >

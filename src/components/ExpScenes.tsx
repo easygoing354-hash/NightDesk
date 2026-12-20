@@ -1,6 +1,6 @@
 "use client";
 
-// The drawings for each EXP scene. Every scene is an SVG picture whose bars
+// The drawings for each EXP slide. Every scene is an SVG picture whose bars
 // rise, drop or grow in turn, with the numbers written on the picture itself.
 
 import { useEffect, useRef, type CSSProperties } from "react";
@@ -333,7 +333,7 @@ function Deals({ scene }: { scene: Extract<Scene, { kind: "deals" }> }) {
   const left = (W - slot * years.length) / 2;
   const width = slot * 0.55;
   return (
-    <div>
+    <div className={styles.expDealsScene}>
       <svg viewBox={`0 0 ${W} 250`} role="img" aria-label={scene.caption}>
         <text x={30} y={30} className={styles.expLabel}>
           Cash paid for other companies, each fiscal year
