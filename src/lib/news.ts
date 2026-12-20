@@ -102,7 +102,7 @@ export function freeSource(source: string | undefined, url: string): { label: st
  * Edit freely.
  */
 export const EVERYDAY_NAMES = new Set([
-  "apple", "amazon", "target", "block", "visa", "oracle", "celsius", "elf", "e.l.f.",
+  "apple", "amazon", "target", "block", "visa", "celsius", "elf", "e.l.f.",
   "shell", "gap", "match", "snap", "unity", "carnival", "progressive", "meta", "coherent",
   "general", "chewy", "zoom", "dollar", "ross", "best", "southern", "dominion", "edison",
 ]);

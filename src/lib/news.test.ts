@@ -107,13 +107,13 @@ describe("CN: only free articles about the company", () => {
   });
 
   it("needs the ticker or full name for everyday-word names", () => {
-    const orcl = companyNames("ORCL", "Oracle Corp");
-    expect(orcl.short).toBe("");
-    const about = (headline: string) => isAboutCompany({ id: 1, datetime: 0, headline, url: "x" }, orcl);
-    expect(about("Oracle shares rise")).toBe(false);
-    expect(about("Oracle Corp. shares rise")).toBe(true);
-    expect(about("Oracle (ORCL) shares rise")).toBe(true);
-    expect(about("Is ORCL a buy?")).toBe(true);
+    const celh = companyNames("CELH", "Celsius Holdings Inc");
+    expect(celh.short).toBe("");
+    const about = (headline: string) => isAboutCompany({ id: 1, datetime: 0, headline, url: "x" }, celh);
+    expect(about("Celsius shares rise")).toBe(false);
+    expect(about("Celsius Holdings shares rise")).toBe(true);
+    expect(about("Celsius (CELH) shares rise")).toBe(true);
+    expect(about("Is CELH a buy?")).toBe(true);
 
     const elf = companyNames("ELF", "e.l.f. Beauty Inc");
     expect(isAboutCompany({ id: 1, datetime: 0, headline: "e.l.f. Beauty raises outlook", url: "x" }, elf)).toBe(true);
@@ -125,7 +125,14 @@ describe("CN: only free articles about the company", () => {
     const celh = companyNames("CELH", "Celsius Holdings, Inc.");
     expect(celh.short).toBe("");
     expect(celh.full).toContain("Celsius Holdings");
-    expect(companyNames("ORCL", "Oracle Corporation").full).toEqual(["Oracle Corporation"]);
+  });
+
+  it("lets 'Oracle' alone count for Oracle", () => {
+    const orcl = companyNames("ORCL", "Oracle Corporation");
+    expect(orcl.short).toBe("Oracle");
+    const about = (headline: string) => isAboutCompany({ id: 1, datetime: 0, headline, url: "x" }, orcl);
+    expect(about("Oracle's Stock Collapsed in 2026. Is It a Buy for 2027?")).toBe(true);
+    expect(about("Stocks to watch: Oracle, Nike and FedEx")).toBe(false);
   });
 
   it("matches tickers as whole words only", () => {
