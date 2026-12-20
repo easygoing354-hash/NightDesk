@@ -12,9 +12,9 @@ describe("parseCommand", () => {
   });
 
   it("accepts FUNCTION TICKER too", () => {
-    expect(parseCommand("GP msft", null)).toEqual({
+    expect(parseCommand("FA msft", null)).toEqual({
       kind: "function",
-      fn: "GP",
+      fn: "FA",
       ticker: "MSFT",
       typedTicker: true,
     });
@@ -39,17 +39,16 @@ describe("parseCommand", () => {
   });
 
   it("asks for a ticker when a stock function has none", () => {
-    expect(parseCommand("GP", null)).toMatchObject({ kind: "error" });
+    expect(parseCommand("FA", null)).toMatchObject({ kind: "error" });
   });
 
   it("opens functions that need no ticker", () => {
-    expect(parseCommand("help", null)).toEqual({
+    expect(parseCommand("mkt", null)).toEqual({
       kind: "function",
-      fn: "HELP",
+      fn: "MKT",
       ticker: null,
       typedTicker: false,
     });
-    expect(parseCommand("?", "AAPL")).toMatchObject({ fn: "HELP" });
     expect(parseCommand("w", null)).toMatchObject({ fn: "W" });
   });
 
@@ -66,6 +65,20 @@ describe("parseCommand", () => {
     expect(parseCommand("home", "AAPL")).toEqual({ kind: "home" });
   });
 
+  it("says GP was removed and points to DES", () => {
+    for (const text of ["aapl gp", "gp aapl"]) {
+      const command = parseCommand(text, null);
+      expect(command).toMatchObject({ kind: "error" });
+      expect(command.kind === "error" && command.message).toContain("AAPL DES");
+    }
+    expect(parseCommand("gp", "MSFT")).toMatchObject({ kind: "error" });
+  });
+
+  it("gives an example, not HELP, for an unknown function", () => {
+    const command = parseCommand("AAPL XYZ", null);
+    expect(command.kind === "error" && command.message).toBe("Unknown function: XYZ, e.g. AAPL DES");
+  });
+
   it("rejects unknown functions and junk", () => {
     expect(parseCommand("AAPL XYZ", null)).toMatchObject({ kind: "error" });
     expect(parseCommand("", null)).toMatchObject({ kind: "error" });
@@ -75,7 +88,7 @@ describe("parseCommand", () => {
 
   describe("a ticker typed alone", () => {
     it("keeps the stock screen you are on", () => {
-      for (const fn of ["DES", "FA", "CH", "CN", "EXP", "PROJ", "GP"] as const) {
+      for (const fn of ["DES", "FA", "CH", "CN", "EXP", "PROJ"] as const) {
         expect(parseCommand("msft", "AAPL", fn)).toEqual({
           kind: "function",
           fn,
@@ -86,7 +99,7 @@ describe("parseCommand", () => {
     });
 
     it("opens DES from screens without a ticker", () => {
-      for (const fn of [null, "W", "PORT", "MKT", "COMP", "HELP"] as const) {
+      for (const fn of [null, "W", "PORT", "MKT", "COMP"] as const) {
         expect(parseCommand("msft", "AAPL", fn)).toMatchObject({ fn: "DES", ticker: "MSFT" });
       }
     });

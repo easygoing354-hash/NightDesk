@@ -74,7 +74,6 @@ export function CompareScreen({ ticker }: { ticker: string | null }) {
                 placeholder="TICKER"
                 aria-label={`Stock ${slot + 1}`}
                 spellCheck={false}
-                autoCapitalize="characters"
               />
               <small>{column(slot)?.error ?? column(slot)?.name ?? " "}</small>
             </label>

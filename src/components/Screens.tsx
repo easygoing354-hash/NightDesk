@@ -1,11 +1,9 @@
-import { FUNCTIONS } from "@/lib/commands";
 import styles from "./Terminal.module.css";
 
 const EXAMPLES = [
   ["MKT", "The market: indices, big ETFs, sectors, top movers"],
   ["PORT", "Your TFSA as a pie chart"],
   ["AMD DES", "AMD stock page: chart, stats, EPS, income flow"],
-  ["ORCL GP", "Oracle: price chart"],
   ["ELF FA", "e.l.f. Beauty: financial statements"],
   ["CELH CN", "Celsius: latest news"],
   ["AMD EXP", "AMD's latest earnings, explained in scenes"],
@@ -15,7 +13,6 @@ const EXAMPLES = [
   ["W", "Your watchlist (TSLA W adds Tesla)"],
   ["BTC", "Bitcoin (ETH for Ethereum)"],
   ["FA", "A function alone uses the current ticker"],
-  ["HELP", "Every command"],
 ];
 
 export function HomeScreen({ onOpen }: { onOpen: (command: string) => void }) {
@@ -62,43 +59,6 @@ export function HomeScreen({ onOpen }: { onOpen: (command: string) => void }) {
           <tr>
             <td className={styles.accent}>Any key</td>
             <td>Jumps to the command bar</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-export function HelpScreen() {
-  const functions = Object.values(FUNCTIONS);
-  return (
-    <div className={styles.screen}>
-      <h2 className={styles.sectionTitle}>Functions</h2>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th>Code</th>
-            <th>Name</th>
-            <th>What it shows</th>
-            <th>Example</th>
-          </tr>
-        </thead>
-        <tbody>
-          {functions.map((f) => (
-            <tr key={f.code}>
-              <td className={styles.accent}>{f.code}</td>
-              <td>{f.name}</td>
-              <td>{f.description}</td>
-              <td className={styles.dim}>
-                {f.needsTicker ? `AAPL ${f.code}` : f.code}
-              </td>
-            </tr>
-          ))}
-          <tr>
-            <td className={styles.accent}>HOME</td>
-            <td>Home</td>
-            <td>Back to the start screen</td>
-            <td className={styles.dim}>HOME</td>
           </tr>
         </tbody>
       </table>

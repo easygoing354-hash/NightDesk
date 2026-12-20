@@ -5,7 +5,7 @@ import { STOCK_RANGES, type ChartData, type ChartRange } from "@/lib/chart";
 import { formatBig, formatNumber, formatPrice, formatSigned, shortExchange, type DesData } from "@/lib/des";
 import { shortMoney, type EpsResult, type IncomeFlow, type InsiderTrade, type StockPageData } from "@/lib/stock";
 import { ChartCard, niceStep } from "./FundChart";
-import { PriceChart, RANGE_LABEL } from "./GpScreen";
+import { PriceChart, RANGE_LABEL } from "./PriceChart";
 import { directionClass } from "./ScreenParts";
 import { StockHeader } from "./StockHeader";
 import styles from "./Terminal.module.css";
@@ -296,9 +296,10 @@ function EpsChart({ results }: { results: EpsResult[] }) {
 
   const plotW = W - EPS_PAD.left - EPS_PAD.right;
   const slot = plotW / n;
-  // With many quarters the names turn sideways so they don't run together.
-  const tilt = slot < 46;
-  const plotH = EPS_H - EPS_PAD.top - (tilt ? 52 : EPS_PAD.bottom);
+  // With many quarters only every other (or every fourth) name is written, newest
+  // always, so the names never run together. A name needs about 58 pixels.
+  const every = slot >= 58 ? 1 : slot >= 29 ? 2 : 4;
+  const plotH = EPS_H - EPS_PAD.top - EPS_PAD.bottom;
   const outer = Math.min(10, slot * 0.32);
   const inner = Math.min(6.5, slot * 0.21);
   const x = (i: number) => EPS_PAD.left + (i + 0.5) * slot;
@@ -341,17 +342,7 @@ function EpsChart({ results }: { results: EpsResult[] }) {
                   strokeWidth="2"
                 />
               )}
-              {tilt ? (
-                <text
-                  x={x(i) + 3}
-                  y={EPS_PAD.top + plotH + 12}
-                  textAnchor="end"
-                  transform={`rotate(-55 ${x(i) + 3} ${EPS_PAD.top + plotH + 12})`}
-                  className={styles.fundAxis}
-                >
-                  {r.label}
-                </text>
-              ) : (
+              {(n - 1 - i) % every === 0 && (
                 <text x={x(i)} y={EPS_H - 12} textAnchor="middle" className={styles.fundAxis}>
                   {r.label}
                 </text>
@@ -482,7 +473,7 @@ interface SkNode {
 /** Revenue flowing into costs and profits, for one quarter. */
 function IncomeSankey({ flow }: { flow: IncomeFlow }) {
   const k = 200 / flow.revenue;
-  const cols = [60, 245, 430, 610];
+  const cols = [56, 225, 395, 565];
   const nodes: SkNode[] = [];
   const links: { from: SkNode; to: SkNode; value: number; color: string }[] = [];
   const notes: { text: string; x: number; y: number; color: string }[] = [];
@@ -604,16 +595,16 @@ function IncomeSankey({ flow }: { flow: IncomeFlow }) {
           <g key={node.key}>
             <rect x={node.x} y={node.y} width={NODE_W} height={node.h} fill={node.color} />
             {node.side === "top" ? (
-              <text x={node.x + NODE_W / 2} y={node.y - 22} textAnchor="middle" className={styles.sankeyLabel}>
+              <text x={node.x + NODE_W / 2} y={node.y - 26} textAnchor="middle" className={styles.sankeyLabel}>
                 {node.label}
-                <tspan x={node.x + NODE_W / 2} dy="14" className={styles.sankeyValue}>
+                <tspan x={node.x + NODE_W / 2} dy="16" className={styles.sankeyValue}>
                   {shortMoney(node.value)}
                 </tspan>
               </text>
             ) : (
-              <text x={node.x + NODE_W + 8} y={node.y + node.h / 2 - 3} className={styles.sankeyLabel}>
+              <text x={node.x + NODE_W + 8} y={node.y + node.h / 2 - 4} className={styles.sankeyLabel}>
                 {node.label}
-                <tspan x={node.x + NODE_W + 8} dy="14" className={styles.sankeyValue}>
+                <tspan x={node.x + NODE_W + 8} dy="16" className={styles.sankeyValue}>
                   {shortMoney(node.value)}
                 </tspan>
               </text>

@@ -4,7 +4,7 @@
 //
 // This file only runs on the server. The API key is read from the
 // TWELVEDATA_API_KEY environment variable and is never sent to the browser.
-// Free plan: 800 calls a day, 8 a minute, so the GP route caches answers.
+// Free plan: 800 calls a day, 8 a minute, so the price-chart route caches answers.
 
 import "server-only";
 import { DataError } from "./data-error";

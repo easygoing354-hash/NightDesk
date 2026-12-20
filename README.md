@@ -11,7 +11,6 @@ See [ROADMAP.md](ROADMAP.md) for what's built, what's next, and the session log.
 | Command | What it does | Data |
 |---|---|---|
 | `AAPL DES` | Stock page: key stats, price chart (1D to 5Y), EPS results against estimates, income statement flow, insider buys and sells (`STOCK` works too) | Finnhub, Alpha Vantage, SEC filings, FMP, Twelve Data |
-| `AAPL GP` | Price chart: 1D, 1M, 1Y, 5Y | FMP (1M–5Y) and Twelve Data (1D) |
 | `AAPL FA` | Income statement, balance sheet, cash flow, line by line with % change: five years or eight quarters | SEC EDGAR (free, no key) |
 | `AAPL EXP` | The latest quarterly report as an animated explainer: sales, where the money went, margins, beat or miss, cash, trend, acquisitions | SEC EDGAR and Finnhub |
 | `AAPL CN` | Company news, last 30 days | Finnhub |
@@ -21,9 +20,8 @@ See [ROADMAP.md](ROADMAP.md) for what's built, what's next, and the session log.
 | `AMD COMP` | Compare up to three stocks: P/E, EPS and revenue growth, margins, P/S, PEG, ROE, P/B, P/FCF, yields, with what's typical (`COMPARE` works too) | SEC filings, Finnhub price |
 | `PROJ` | Your own five-year share price projection: last 12 months' revenue and net income filled in, you enter growth and P/E | SEC filings, Finnhub |
 | `MKT` | The market: indices and big ETFs, the 11 sectors with their biggest companies, today's biggest gainers and losers | Finnhub (movers from FMP when its free plan allows) |
-| `BTC` / `ETH` | Bitcoin or Ethereum: price, chart (`BTC GP`) and news (`BTC CN`) | Coinbase (free, no key) |
-| `HELP` | List of commands | – |
-| `HOME` | Start screen | – |
+| `BTC` / `ETH` | Bitcoin or Ethereum: price, 24-hour chart and news (`BTC CN`) | Coinbase (free, no key) |
+| `HOME` | Start screen, with example commands | – |
 
 Typing a ticker shows suggestions under the command bar; <kbd>Tab</kbd> picks the first.
 The clock knows NYSE holidays and 1 pm early closes. A ticker tape scrolls across the

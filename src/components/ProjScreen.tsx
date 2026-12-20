@@ -81,7 +81,6 @@ function ProjHeader({ ticker, base, onOpen }: { ticker: string; base?: Projectio
             placeholder="SEARCH STOCK"
             aria-label="Search stock"
             spellCheck={false}
-            autoCapitalize="characters"
           />
           <button type="submit" aria-label="Open projection">
             ⌕

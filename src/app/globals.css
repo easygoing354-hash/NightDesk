@@ -4,7 +4,7 @@
   --line: rgba(255, 79, 163, 0.22);
   --line-soft: rgba(255, 79, 163, 0.1);
   --text: #e2daf3;
-  --dim: #a197c2;
+  --dim: #bdb4dc;
   --gold: #ff8ad8;
   --gold-deep: #b45cff;
   --beam: rgba(95, 230, 240, 0.12);
@@ -29,7 +29,7 @@ body {
   color: var(--text);
   font-family: var(--font-mono), ui-monospace, "SFMono-Regular", Menlo,
     Consolas, monospace;
-  font-size: 15px;
+  font-size: 17px;
   -webkit-font-smoothing: antialiased;
 }
 

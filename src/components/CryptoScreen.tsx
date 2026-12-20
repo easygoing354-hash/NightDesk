@@ -4,7 +4,7 @@ import type { ChartData } from "@/lib/chart";
 import type { CryptoData } from "@/lib/crypto";
 import { formatBig, formatPrice, formatSigned } from "@/lib/des";
 import { formatNewYorkTime } from "@/lib/market";
-import { PriceChart } from "./GpScreen";
+import { PriceChart } from "./PriceChart";
 import { ErrorPanel, LoadingPanel, ScreenTags, directionClass } from "./ScreenParts";
 import { Flash } from "./Flash";
 import styles from "./Terminal.module.css";
@@ -54,7 +54,7 @@ export function CryptoScreen({ ticker }: { ticker: string }) {
         ))}
       </div>
       {chart.status === "ready" && <PriceChart data={chart.data} />}
-      <p className={styles.asOf}>Data: Coinbase · type {d.symbol} GP for 1M, 1Y and 5Y charts</p>
+      <p className={styles.asOf}>Data: Coinbase</p>
     </div>
   );
 }

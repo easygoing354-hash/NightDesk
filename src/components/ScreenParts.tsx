@@ -1,6 +1,6 @@
 import styles from "./Terminal.module.css";
 
-/** Title line for a screen: "AAPL US · GP · GRAPH PRICE". */
+/** Title line for a screen: "AAPL US · FA · FINANCIAL ANALYSIS". */
 export function ScreenTags({ parts }: { parts: (string | null | undefined)[] }) {
   return <div className={styles.desTags}>{parts.filter(Boolean).join(" · ")}</div>;
 }

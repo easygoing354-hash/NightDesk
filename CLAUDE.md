@@ -12,7 +12,8 @@
 - Data (all server only):
   - Finnhub via `src/lib/finnhub.ts` (key in `FINNHUB_API_KEY`): quotes, profile, news, search.
   - Twelve Data via `src/lib/twelvedata.ts` (key in `TWELVEDATA_API_KEY`, 800 calls/day,
-    8/minute): GP 1D/1W five-minute prices, and the five-year daily prices for GP and CH
+    8/minute): 1D/1W five-minute prices for the price chart (`/api/gp`, used by the stock
+    page and the crypto card), and the five-year daily prices for that chart and CH
     (`src/lib/price-history.ts`, kept six hours with `unstable_cache`).
   - FMP via `src/lib/fmp.ts` (key in `FMP_API_KEY`, 250 calls/day): only a backup for daily
     prices when Twelve Data fails (its free plan refuses many stocks: 402 for ORCL, ELF, CELH),
@@ -28,7 +29,7 @@
     `scripts/update-sec-tickers.mjs`); Finnhub `/search` only when that finds nothing.
   - `CH` (`src/lib/charts.ts`, `/api/charts/[symbol]`): quarterly SEC series from
     `buildQuarterSeries` in `financials.ts`, quarter-end prices via
-    `src/lib/price-history.ts` (one cached five-year download shared with GP).
+    `src/lib/price-history.ts` (one cached five-year download shared with the price chart).
   - `DES` stock page (`src/lib/stock.ts`, `/api/stock/[symbol]` plus `/api/des` and `/api/gp`):
     EPS vs estimate from Alpha Vantage `EARNINGS` (`src/lib/alphavantage.ts`, key in
     `ALPHAVANTAGE_API_KEY`, 25 calls/day, kept a day with `unstable_cache` so all server
@@ -50,4 +51,8 @@
     percentages only, never dollar amounts or share counts.
   - `FINNHUB_BASE_URL`, `FMP_BASE_URL`, `TWELVEDATA_BASE_URL`, `SEC_BASE_URL`, `COINBASE_BASE_URL`, `ALPHAVANTAGE_BASE_URL` can point at a stand-in server
     for local testing.
+- Computer only (a Chromebook, about 1366 px wide): no phone or narrow-screen layouts.
+  Text: base font 17px, nothing under 0.8rem, SVG chart labels at least 12px.
+- Removed functions: `GP` (price chart is on DES; `PriceChart` lives in
+  `src/components/PriceChart.tsx`) and `HELP` (the home screen lists commands).
 - Before finishing: `npm test`, `npm run lint`, `npm run build`.
