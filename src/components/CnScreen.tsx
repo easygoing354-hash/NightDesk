@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isCrypto } from "@/lib/crypto";
 import { timeAgo, type NewsData } from "@/lib/news";
 import { ErrorPanel, LoadingPanel, ScreenTags } from "./ScreenParts";
 import styles from "./Terminal.module.css";
@@ -24,13 +25,19 @@ export function CnScreen({ ticker }: { ticker: string }) {
   }
 
   const { items } = state.data;
+  const crypto = isCrypto(ticker);
   return (
     <div className={styles.screen}>
       <ScreenTags parts={[`${ticker} US`, "CN", "Company news"]} />
-      <p className={styles.asOf}>Last 30 days · newest first · refreshes every 5 minutes</p>
+      <p className={styles.asOf}>
+        {crypto ? "Latest" : `Last 30 days · only free-to-read articles about ${ticker}`} · newest first · refreshes
+        every 5 minutes
+      </p>
       {items.length === 0 ? (
         <div className={styles.comingSoon}>
-          <p className={styles.dim}>No news for {ticker} in the last 30 days.</p>
+          <p className={styles.dim}>
+            {crypto ? `No news for ${ticker} right now.` : `No matching free articles for ${ticker} in the last 30 days.`}
+          </p>
         </div>
       ) : (
         <ol className={styles.newsList}>
@@ -38,6 +45,7 @@ export function CnScreen({ ticker }: { ticker: string }) {
             <li key={n.id} className={styles.newsItem}>
               <div className={styles.newsMeta}>
                 <span className={styles.accent}>{n.source}</span>
+                {n.pressRelease && <span className={styles.newsPress}>PRESS RELEASE</span>}
                 <span>{now ? timeAgo(n.time, now) : n.time.slice(0, 10)}</span>
               </div>
               <a className={styles.newsHeadline} href={n.url} target="_blank" rel="noreferrer">
@@ -48,7 +56,7 @@ export function CnScreen({ ticker }: { ticker: string }) {
           ))}
         </ol>
       )}
-      <p className={styles.asOf}>Data: Finnhub</p>
+      <p className={styles.asOf}>Data: Finnhub{crypto ? "" : " and Yahoo Finance headlines"}</p>
     </div>
   );
 }

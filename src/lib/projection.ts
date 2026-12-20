@@ -215,3 +215,14 @@ export function shiftToYear(saved: SavedProjection, firstYear: number): Projecti
     peHigh: [peHigh[0] || DEFAULT_PE_HIGH, ...peHigh.slice(1)],
   };
 }
+
+/**
+ * Which "ENTER VALUES" box Enter moves to. Boxes are counted row by row, left
+ * to right, so the next one is to the right, or the next row's first box.
+ * Shift+Enter (back) goes one the other way. Stays put at either end.
+ */
+export function nextEntryIndex(current: number, count: number, back: boolean): number {
+  if (count <= 0 || current < 0) return -1;
+  const next = current + (back ? -1 : 1);
+  return Math.min(Math.max(next, 0), count - 1);
+}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { formatPrice, formatSigned } from "@/lib/des";
-import { byChange, type MarketQuote, type Movers } from "@/lib/mkt";
+import { byChange, vixColourValue, type MarketQuote, type Movers, type VixQuote } from "@/lib/mkt";
 import { Flash } from "./Flash";
 import { ErrorPanel, LoadingPanel, ScreenTags, directionClass } from "./ScreenParts";
 import styles from "./Terminal.module.css";
@@ -14,7 +14,10 @@ const pct = (v: number | null) => formatSigned(v, "%");
 
 /** MKT: indices and big ETFs, the 11 sectors, and today's biggest movers. */
 export function MktScreen({ onOpen }: { onOpen: Open }) {
-  const state = useApi<{ indices: MarketQuote[]; sectors: MarketQuote[] }>("/api/mkt", 60_000);
+  const state = useApi<{ indices: MarketQuote[]; sectors: MarketQuote[]; vix: VixQuote | null }>(
+    "/api/mkt",
+    60_000,
+  );
   const [tab, setTab] = useState<"sectors" | "movers">("sectors");
 
   if (state.status === "loading") return <LoadingPanel what="the market" />;
@@ -26,7 +29,9 @@ export function MktScreen({ onOpen }: { onOpen: Open }) {
 
       <h2 className={styles.sectionTitle}>Indices &amp; big ETFs</h2>
       <div className={styles.mktTiles}>
-        {state.data.indices.map((q) => (
+        {state.data.indices.map((q, i) => [
+          // The VIX sits right after the four big US indices.
+          i === 4 && state.data.vix && <VixTile key="vix" vix={state.data.vix} />,
           <button key={q.symbol} className={styles.mktTile} onClick={() => onOpen(`${q.symbol} GP`)}>
             <span className={styles.mktTileName}>{q.name}</span>
             <span className={styles.mktTileRow}>
@@ -38,12 +43,13 @@ export function MktScreen({ onOpen }: { onOpen: Open }) {
             <span className={directionClass(q.changePercent)}>
               {pct(q.changePercent)} <span className={styles.mktTileChange}>{formatSigned(q.change)}</span>
             </span>
-          </button>
-        ))}
+          </button>,
+        ])}
       </div>
       <p className={styles.asOf}>
         Each index is followed through the ETF that tracks it (SPY moves with the S&amp;P 500) ·
         click one for its chart · refreshes every minute
+        {state.data.vix && <> · {VIX_SOURCE[state.data.vix.source]}</>}
       </p>
 
       <div className={styles.tabs} role="tablist" aria-label="Sectors or movers">
@@ -70,6 +76,40 @@ export function MktScreen({ onOpen }: { onOpen: Open }) {
       ) : (
         <MoversView onOpen={onOpen} />
       )}
+    </div>
+  );
+}
+
+const VIX_SOURCE: Record<VixQuote["source"], string> = {
+  fmp: "VIX: Financial Modeling Prep, kept 15 minutes",
+  cboe: "VIX: Cboe, delayed quote, kept 15 minutes",
+  vixy: "VIX: not available free, so VIXY (an ETF that follows VIX futures) is shown instead",
+};
+
+/**
+ * The VIX, the market's "fear gauge". Its colours are flipped: a rising VIX
+ * means a worried market (red), a falling one a calmer market (green).
+ */
+function VixTile({ vix }: { vix: VixQuote }) {
+  const colour = directionClass(vixColourValue(vix.changePercent));
+  const futures = vix.source === "vixy";
+  return (
+    <div
+      className={styles.mktTile}
+      title="The VIX is the market's fear gauge: how big a move traders expect in the S&P 500 over the next month. Up = more worried (red); down = calmer (green)."
+    >
+      <span className={styles.mktTileName}>
+        {futures ? "VIX futures ETF (VIXY), not the VIX itself" : "Fear gauge"}
+      </span>
+      <span className={styles.mktTileRow}>
+        <span className={styles.accent}>{futures ? "VIXY" : "VIX"}</span>
+        <Flash value={vix.level} className={styles.mktTilePrice}>
+          {formatPrice(vix.level)}
+        </Flash>
+      </span>
+      <span className={colour}>
+        {pct(vix.changePercent)} <span className={styles.mktTileChange}>{formatSigned(vix.change)}</span>
+      </span>
     </div>
   );
 }
@@ -134,10 +174,10 @@ function SectorNames({ etf, onOpen }: { etf: string; onOpen: Open }) {
 }
 
 function MoversView({ onOpen }: { onOpen: Open }) {
-  const state = useApi<Movers>("/api/mkt/movers", 5 * 60_000);
+  const state = useApi<Movers>("/api/mkt/movers", 60_000);
   if (state.status === "loading") return <LoadingPanel what="today's movers" />;
   if (state.status === "error") return <ErrorPanel title="Movers" message={state.message} />;
-  const { gainers, losers, source } = state.data;
+  const { gainers, losers, companies, loading } = state.data;
 
   return (
     <>
@@ -160,9 +200,9 @@ function MoversView({ onOpen }: { onOpen: Open }) {
         </div>
       </div>
       <p className={styles.asOf}>
-        {source === "market"
-          ? "All US-listed companies over $1 (funds and split glitches left out) · data: Financial Modeling Prep · updated every 15 minutes"
-          : "Among the 33 biggest US companies (3 per sector) · data: Finnhub · updated every 5 minutes"}
+        Among {companies} well-known US companies worth about $10 billion or more (each sector&apos;s
+        biggest names plus popular large names) · data: Finnhub · updated every 5 minutes
+        {loading > 0 && <> · {loading} more still loading, ready within a few minutes</>}
       </p>
     </>
   );

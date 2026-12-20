@@ -72,4 +72,32 @@ describe("parseCommand", () => {
     expect(parseCommand("a b c", null)).toMatchObject({ kind: "error" });
     expect(parseCommand("$$$", null)).toMatchObject({ kind: "error" });
   });
+
+  describe("a ticker typed alone", () => {
+    it("keeps the stock screen you are on", () => {
+      for (const fn of ["DES", "FA", "CH", "CN", "EXP", "PROJ", "GP"] as const) {
+        expect(parseCommand("msft", "AAPL", fn)).toEqual({
+          kind: "function",
+          fn,
+          ticker: "MSFT",
+          typedTicker: true,
+        });
+      }
+    });
+
+    it("opens DES from screens without a ticker", () => {
+      for (const fn of [null, "W", "PORT", "MKT", "COMP", "HELP"] as const) {
+        expect(parseCommand("msft", "AAPL", fn)).toMatchObject({ fn: "DES", ticker: "MSFT" });
+      }
+    });
+
+    it("opens the crypto card for BTC and ETH even on a stock screen", () => {
+      expect(parseCommand("btc", "AAPL", "PROJ")).toMatchObject({ fn: "DES", ticker: "BTC" });
+    });
+
+    it("still follows TICKER FUNCTION when both are typed", () => {
+      expect(parseCommand("msft des", "AAPL", "PROJ")).toMatchObject({ fn: "DES", ticker: "MSFT" });
+      expect(parseCommand("msft fa", "AAPL", "CH")).toMatchObject({ fn: "FA", ticker: "MSFT" });
+    });
+  });
 });

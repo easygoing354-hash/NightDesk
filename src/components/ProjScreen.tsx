@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { isTicker } from "@/lib/commands";
 import { formatBig, formatPrice } from "@/lib/des";
 import {
@@ -8,6 +8,7 @@ import {
   YEARS,
   dollarsAndCents,
   emptyInputs,
+  nextEntryIndex,
   parseSaved,
   project,
   shiftToYear,
@@ -192,7 +193,7 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
       </div>
 
       <div className={styles.projScroll}>
-        <div className={styles.projGrid}>
+        <div className={styles.projGrid} data-proj-grid>
           <Row label="YEAR">
             {years.map((y) => (
               <span key={y.year} className={styles.projYear}>
@@ -282,6 +283,25 @@ function Help({ text }: { text: string }) {
   );
 }
 
+/**
+ * Enter jumps to the next box (to the right, then the next row's first box);
+ * Shift+Enter goes back one. The new box scrolls into view with its text
+ * selected, so you can type straight over it.
+ */
+function moveOnEnter(e: KeyboardEvent<HTMLInputElement>) {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  const grid = e.currentTarget.closest("[data-proj-grid]");
+  if (!grid) return;
+  // Boxes in page order: row by row, left to right.
+  const boxes = Array.from(grid.querySelectorAll<HTMLInputElement>("input[data-proj-entry]"));
+  const next = boxes[nextEntryIndex(boxes.indexOf(e.currentTarget), boxes.length, e.shiftKey)];
+  if (!next || next === e.currentTarget) return;
+  next.focus({ preventScroll: true });
+  next.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  next.select();
+}
+
 /** A box you type in. Empty shows "ENTER VALUES", like the original. */
 function Entry({
   value,
@@ -299,8 +319,12 @@ function Entry({
       <input
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/[^0-9.\-]/g, ""))}
+        onKeyDown={moveOnEnter}
+        onFocus={(e) => e.currentTarget.select()}
         placeholder="ENTER VALUES"
         inputMode="decimal"
+        enterKeyHint="next"
+        data-proj-entry
         aria-label={label}
         spellCheck={false}
       />

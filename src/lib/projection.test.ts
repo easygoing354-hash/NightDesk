@@ -3,6 +3,7 @@ import {
   cagr,
   dollarsAndCents,
   emptyInputs,
+  nextEntryIndex,
   parseNumber,
   parseSaved,
   project,
@@ -80,5 +81,24 @@ describe("projection", () => {
     expect(nextYear.revGrowth).toEqual(["25", "20", "15", ""]);
     expect(nextYear.peLow).toEqual(["21", "22", "23", "24", ""]);
     expect(shiftToYear(saved.CELH, 2026)).toEqual(saved.CELH.inputs);
+  });
+});
+
+describe("nextEntryIndex (Enter in the PROJ boxes)", () => {
+  it("moves right, and from the end of a row to the next row's first box", () => {
+    // Two rows of five boxes: 0–4, then 5–9.
+    expect(nextEntryIndex(0, 10, false)).toBe(1);
+    expect(nextEntryIndex(4, 10, false)).toBe(5);
+  });
+
+  it("goes back one with Shift+Enter, across rows too", () => {
+    expect(nextEntryIndex(5, 10, true)).toBe(4);
+    expect(nextEntryIndex(3, 10, true)).toBe(2);
+  });
+
+  it("stays put at the first and last box", () => {
+    expect(nextEntryIndex(0, 10, true)).toBe(0);
+    expect(nextEntryIndex(9, 10, false)).toBe(9);
+    expect(nextEntryIndex(-1, 10, false)).toBe(-1);
   });
 });
