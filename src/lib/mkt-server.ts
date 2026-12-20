@@ -156,8 +156,10 @@ export async function getVix(now = Date.now()): Promise<VixQuote> {
         vixCache = { at: now, value };
         return value;
       }
+      console.warn(`VIX from ${name}: no usable quote`);
       skipUntil[name] = now + SKIP_MS;
     } catch (err) {
+      console.warn(`VIX from ${name} failed:`, err instanceof Error ? err.message : err);
       // A daily-limit or network hiccup is retried sooner than a refusal.
       const status = err instanceof DataError ? err.status : 0;
       skipUntil[name] = now + (status === 429 || status === 502 ? VIX_MS : SKIP_MS);
