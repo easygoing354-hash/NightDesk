@@ -23,6 +23,9 @@
     (annual and quarterly), and the filings list for EXP deal notices.
   - Coinbase via `src/lib/coinbase.ts` (no key): BTC and ETH prices and candles.
   - Finnhub `/stock/earnings` gives EXP's analyst estimates.
+  - Command-bar search (`/api/search`, `searchIndex` in `src/lib/search.ts`): tickers and
+    company names from `src/data/search-index.json` (made with `sec-tickers.json` by
+    `scripts/update-sec-tickers.mjs`); Finnhub `/search` only when that finds nothing.
   - `CH` (`src/lib/charts.ts`, `/api/charts/[symbol]`): quarterly SEC series from
     `buildQuarterSeries` in `financials.ts`, quarter-end prices via
     `src/lib/price-history.ts` (one cached five-year download shared with GP).

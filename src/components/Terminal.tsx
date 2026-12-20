@@ -32,6 +32,9 @@ import { addToWatchlist } from "./watchlistStore";
 
 const MAX_HISTORY = 50;
 
+// Search answers already fetched on this visit, so backspacing or retyping is instant.
+const searchCache = new Map<string, Suggestion[]>();
+
 export function Terminal() {
   const panels = usePanels();
   const view = panels.views[panels.active];
@@ -52,10 +55,14 @@ export function Terminal() {
     list: [],
   });
   const query = /^[A-Z][A-Z0-9.-]{0,9}$/.test(input) && !(input in FUNCTIONS) ? input : "";
-  const shownSuggestions = query && suggestions.query === query ? suggestions.list : [];
+  // While the answer for new text loads, the last list stays up instead of blinking off.
+  const shownSuggestions = query ? (searchCache.get(query) ?? suggestions.list) : [];
+  // The suggestion picked with ↑/↓ or the mouse; none until one is picked.
+  const [picked, setPicked] = useState<string | null>(null);
+  const pickedIndex = shownSuggestions.findIndex((s) => s.symbol === picked);
 
   useEffect(() => {
-    if (!query) return;
+    if (!query || searchCache.has(query)) return;
     const controller = new AbortController();
     const id = setTimeout(async () => {
       try {
@@ -64,12 +71,13 @@ export function Terminal() {
         });
         const body = await res.json();
         if (Array.isArray(body?.suggestions)) {
+          searchCache.set(query, body.suggestions);
           setSuggestions({ query, list: body.suggestions });
         }
       } catch {
         // Suggestions are a nice extra: ignore failures.
       }
-    }, 250);
+    }, 120);
     return () => {
       clearTimeout(id);
       controller.abort();
@@ -100,6 +108,8 @@ export function Terminal() {
     setHistory((h) => [trimmed, ...h.filter((x) => x !== trimmed)].slice(0, MAX_HISTORY));
     setHistoryIndex(-1);
     setInput("");
+    setSuggestions({ query: "", list: [] });
+    setPicked(null);
 
     const command = parseCommand(trimmed, view.ticker);
     switch (command.kind) {
@@ -130,15 +140,27 @@ export function Terminal() {
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    const listOpen = shownSuggestions.length > 0;
     if (e.key === "Enter") {
-      run(input);
-    } else if (e.key === "Tab" && shownSuggestions.length > 0) {
-      // Tab completes the first suggestion.
+      // Enter opens the picked suggestion, else runs what was typed.
+      run(pickedIndex >= 0 ? shownSuggestions[pickedIndex].symbol : input);
+    } else if (e.key === "Tab" && listOpen) {
+      // Tab completes the picked suggestion, or the first one.
       e.preventDefault();
-      setInput(`${shownSuggestions[0].symbol} `);
+      setInput(`${shownSuggestions[Math.max(pickedIndex, 0)].symbol} `);
+      setPicked(null);
+    } else if (e.key === "ArrowDown" && listOpen) {
+      // With the list open, ↑/↓ move through it; ↑ from the top goes back to the text.
+      e.preventDefault();
+      setPicked(shownSuggestions[Math.min(pickedIndex + 1, shownSuggestions.length - 1)].symbol);
+    } else if (e.key === "ArrowUp" && listOpen) {
+      e.preventDefault();
+      setPicked(pickedIndex > 0 ? shownSuggestions[pickedIndex - 1].symbol : null);
     } else if (e.key === "Escape") {
       setInput("");
       setHistoryIndex(-1);
+      setSuggestions({ query: "", list: [] });
+      setPicked(null);
     } else if (e.key === "ArrowUp" && history.length > 0) {
       e.preventDefault();
       const next = Math.min(historyIndex + 1, history.length - 1);
@@ -192,8 +214,11 @@ export function Terminal() {
           className={styles.commandInput}
           value={input}
           onChange={(e) => {
-            setInput(e.target.value.toUpperCase());
+            const text = e.target.value.toUpperCase();
+            setInput(text);
             setHistoryIndex(-1);
+            setPicked(null);
+            if (!text) setSuggestions({ query: "", list: [] });
           }}
           onKeyDown={onKeyDown}
           placeholder="e.g. AAPL DES"
@@ -211,8 +236,11 @@ export function Terminal() {
             {shownSuggestions.map((sug, i) => (
               <li key={sug.symbol}>
                 <button
-                  className={styles.suggestion}
+                  className={`${styles.suggestion} ${i === pickedIndex ? styles.suggestionActive : ""}`}
+                  aria-current={i === pickedIndex || undefined}
                   onMouseDown={(e) => e.preventDefault()}
+                  // Moving the mouse over a row picks it, like ↑/↓.
+                  onMouseMove={() => sug.symbol !== picked && setPicked(sug.symbol)}
                   onClick={() => {
                     run(sug.symbol);
                     inputRef.current?.focus();
@@ -220,7 +248,7 @@ export function Terminal() {
                 >
                   <span className={styles.accent}>{sug.symbol}</span>
                   <span className={styles.dim}>{sug.name}</span>
-                  {i === 0 && <span className={styles.suggestionKey}>TAB</span>}
+                  {i === Math.max(pickedIndex, 0) && <span className={styles.suggestionKey}>TAB</span>}
                 </button>
               </li>
             ))}
