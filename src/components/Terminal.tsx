@@ -111,7 +111,7 @@ export function Terminal() {
     setSuggestions({ query: "", list: [] });
     setPicked(null);
 
-    const command = parseCommand(trimmed, view.ticker);
+    const command = parseCommand(trimmed, view.ticker, view.fn);
     switch (command.kind) {
       case "home":
         setView({ fn: null, ticker: view.ticker });

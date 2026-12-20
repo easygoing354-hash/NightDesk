@@ -1,6 +1,6 @@
 // Talks to Financial Modeling Prep (https://financialmodelingprep.com),
-// NightDesk's source of daily price history for the 1M, 1Y and 5Y charts,
-// and of MKT's biggest gainers and losers.
+// NightDesk's backup for daily prices (when Twelve Data fails) and the first
+// source tried for MKT's VIX quote.
 //
 // This file only runs on the server. The API key is read from the
 // FMP_API_KEY environment variable and is never sent to the browser.
@@ -8,7 +8,6 @@
 
 import "server-only";
 import { DataError } from "./data-error";
-import type { FmpMover } from "./mkt";
 
 // FMP_BASE_URL is only for testing against a stand-in server.
 const BASE_URL = process.env.FMP_BASE_URL ?? "https://financialmodelingprep.com/stable";
@@ -64,7 +63,7 @@ export function getDailyHistory(symbol: string, from: string, to: string) {
   return call<FmpDailyBar[]>("/historical-price-eod/full", { symbol, from, to });
 }
 
-/** Today's biggest gainers ("up") or losers ("down") across US stocks. */
-export function getBiggestMovers(direction: "up" | "down") {
-  return call<FmpMover[]>(direction === "up" ? "/biggest-gainers" : "/biggest-losers", {});
+/** FMP's quote for one symbol, e.g. ^VIX (raw answer: a list with one row). */
+export function getFmpQuote(symbol: string) {
+  return call<unknown>("/quote", { symbol });
 }

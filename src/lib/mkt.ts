@@ -158,10 +158,63 @@ export function findSector(etf: string) {
 }
 
 /**
- * When the whole-market list of movers isn't available, movers are picked
- * from these: the three biggest companies of every sector (33 in all).
+ * Gainers and losers are picked from these: about 80 well-known US companies
+ * worth roughly $10 billion or more. Every sector's biggest names (above),
+ * plus popular mid-to-large names. Edit this list to change who can appear.
  */
-export const BIG_NAMES = SECTORS.flatMap((s) => s.names.slice(0, 3));
+export const EXTRA_MOVER_NAMES: { symbol: string; name: string }[] = [
+  { symbol: "PLTR", name: "Palantir" },
+  { symbol: "CRM", name: "Salesforce" },
+  { symbol: "ADBE", name: "Adobe" },
+  { symbol: "INTC", name: "Intel" },
+  { symbol: "QCOM", name: "Qualcomm" },
+  { symbol: "MU", name: "Micron" },
+  { symbol: "CSCO", name: "Cisco" },
+  { symbol: "IBM", name: "IBM" },
+  { symbol: "NOW", name: "ServiceNow" },
+  { symbol: "PANW", name: "Palo Alto Networks" },
+  { symbol: "CRWD", name: "CrowdStrike" },
+  { symbol: "PYPL", name: "PayPal" },
+  { symbol: "COIN", name: "Coinbase" },
+  { symbol: "HOOD", name: "Robinhood" },
+  { symbol: "GS", name: "Goldman Sachs" },
+  { symbol: "WFC", name: "Wells Fargo" },
+  { symbol: "PFE", name: "Pfizer" },
+  { symbol: "NKE", name: "Nike" },
+  { symbol: "SBUX", name: "Starbucks" },
+  { symbol: "LOW", name: "Lowe's" },
+  { symbol: "F", name: "Ford" },
+  { symbol: "GM", name: "General Motors" },
+  { symbol: "ABNB", name: "Airbnb" },
+  { symbol: "DAL", name: "Delta Air Lines" },
+];
+
+export const MOVER_NAMES: { symbol: string; name: string }[] = [
+  ...SECTORS.flatMap((s) => s.names),
+  ...EXTRA_MOVER_NAMES,
+];
+
+/** How many companies the movers are fetched in at a time (one Finnhub call each). */
+export const MOVER_GROUP_SIZE = 20;
+/** Each group is refreshed every 5 minutes, the groups 75 seconds apart. */
+export const MOVER_REFRESH_MS = 5 * 60_000;
+
+/** MOVER_NAMES in groups of MOVER_GROUP_SIZE. */
+export function moverGroups(list = MOVER_NAMES, size = MOVER_GROUP_SIZE) {
+  const groups: { symbol: string; name: string }[][] = [];
+  for (let i = 0; i < list.length; i += size) groups.push(list.slice(i, i + size));
+  return groups;
+}
+
+/**
+ * Which 5-minute slot a group is in. Group 1's slots start 75 seconds after
+ * group 0's, and so on, so the groups are never all refreshed at once: about
+ * 20 Finnhub calls every 75 seconds instead of 80 in one go.
+ */
+export function moverSlot(group: number, groupCount: number, now: number): number {
+  const offset = (group * MOVER_REFRESH_MS) / Math.max(groupCount, 1);
+  return Math.floor((now + offset) / MOVER_REFRESH_MS);
+}
 
 /** Highest percent change first; tickers with no change go last. */
 export function byChange(quotes: MarketQuote[]): MarketQuote[] {
@@ -171,14 +224,16 @@ export function byChange(quotes: MarketQuote[]): MarketQuote[] {
 }
 
 export interface Movers {
-  /** "market": all US stocks (FMP). "big-names": only BIG_NAMES (Finnhub). */
-  source: "market" | "big-names";
   gainers: MarketQuote[];
   losers: MarketQuote[];
+  /** How many companies the movers were picked from. */
+  companies: number;
+  /** Companies still loading (only right after a restart); the rest are shown. */
+  loading: number;
 }
 
 /** Gainers (up today, biggest first) and losers (down today, biggest drop first). */
-export function pickMovers(quotes: MarketQuote[], count = 10): Omit<Movers, "source"> {
+export function pickMovers(quotes: MarketQuote[], count = 10): Pick<Movers, "gainers" | "losers"> {
   const sorted = byChange(quotes.filter((q) => q.changePercent !== null && q.price !== null));
   return {
     gainers: sorted.filter((q) => q.changePercent! > 0).slice(0, count),
@@ -189,48 +244,55 @@ export function pickMovers(quotes: MarketQuote[], count = 10): Omit<Movers, "sou
   };
 }
 
-/** One stock from FMP's /biggest-gainers or /biggest-losers. */
-export interface FmpMover {
-  symbol?: string;
-  name?: string;
-  price?: number;
-  change?: number;
-  changesPercentage?: number;
-  exchange?: string;
+/**
+ * The VIX, the market's "fear gauge": how much movement traders expect in the
+ * S&P 500 over the next month. Rising VIX = worried market (bad for stocks).
+ */
+export interface VixQuote {
+  level: number;
+  change: number | null;
+  changePercent: number | null;
+  /** fmp: FMP's ^VIX quote. cboe: Cboe's free delayed quote. vixy: the VIXY ETF (Finnhub). */
+  source: "fmp" | "cboe" | "vixy";
 }
 
-// Big US exchanges only: skips OTC penny stocks that "gain 9,900%".
-const LISTED = new Set(["NASDAQ", "NYSE", "AMEX", "NYSEARCA", "NYSE ARCA", "NYSE AMERICAN"]);
-// Stocks under a dollar swing wildly and are rarely what you want to see.
-const MIN_PRICE = 1;
-// A jump this big is nearly always a share split the data hasn't caught up with.
-const MAX_MOVE = 300;
-// Funds aren't companies: ETFs, ETNs, mutual funds, leveraged "3X" products.
-const FUND_NAME = /\b(ETF|ETN|Fund|\d(\.\d)?X)\b/i;
-// Mutual fund tickers are five letters ending in X (e.g. MWEFX).
-const MUTUAL_FUND = /^[A-Z]{4}X$/;
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
-/** FMP's list → clean MarketQuotes: listed companies over $1, sorted by size of the move. */
-export function fromFmpMovers(items: FmpMover[], direction: "up" | "down", count = 10): MarketQuote[] {
-  const rows = items
-    .filter(
-      (i) =>
-        typeof i.symbol === "string" &&
-        typeof i.price === "number" &&
-        i.price >= MIN_PRICE &&
-        typeof i.changesPercentage === "number" &&
-        Math.abs(i.changesPercentage) <= MAX_MOVE &&
-        !MUTUAL_FUND.test(i.symbol) &&
-        !FUND_NAME.test(i.name ?? "") &&
-        (!i.exchange || LISTED.has(i.exchange.toUpperCase())),
-    )
-    .map((i) => ({
-      symbol: i.symbol!,
-      name: i.name ?? i.symbol!,
-      price: i.price!,
-      change: typeof i.change === "number" ? i.change : null,
-      changePercent: i.changesPercentage!,
-    }));
-  const sorted = byChange(rows);
-  return (direction === "up" ? sorted : sorted.reverse()).slice(0, count);
+/** FMP's /quote?symbol=^VIX answer → VixQuote, or null if it isn't one. */
+export function vixFromFmp(body: unknown): VixQuote | null {
+  const row = Array.isArray(body) ? body[0] : null;
+  if (!row || typeof row !== "object") return null;
+  const r = row as Record<string, unknown>;
+  const level = num(r.price);
+  if (!level) return null;
+  return {
+    level,
+    change: num(r.change),
+    // The newer FMP API says changePercentage, the older changesPercentage.
+    changePercent: num(r.changePercentage) ?? num(r.changesPercentage),
+    source: "fmp",
+  };
+}
+
+/** Cboe's delayed quote (…/delayed_quotes/quotes/_VIX.json) → VixQuote, or null. */
+export function vixFromCboe(body: unknown): VixQuote | null {
+  const data = body && typeof body === "object" ? (body as { data?: unknown }).data : null;
+  if (!data || typeof data !== "object") return null;
+  const d = data as Record<string, unknown>;
+  const level = num(d.current_price) ?? num(d.close);
+  if (!level) return null;
+  return {
+    level,
+    change: num(d.price_change),
+    changePercent: num(d.price_change_percent),
+    source: "cboe",
+  };
+}
+
+/**
+ * A VIX move counted the way a stock's is for its colour: flipped, because a
+ * rising VIX is bad news for stocks (red) and a falling one good news (green).
+ */
+export function vixColourValue(changePercent: number | null): number | null {
+  return changePercent === null ? null : -changePercent;
 }

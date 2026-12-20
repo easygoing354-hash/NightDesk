@@ -57,9 +57,14 @@ Fonts: Michroma (titles) and IBM Plex Mono (text). The earlier look, "Monolith +
   deal notices (8-K item 2.01) for `EXP`. Optional `SEC_USER_AGENT`
   (e.g. "NightDesk you@example.com"), as SEC asks.
 - **MKT** uses Finnhub quotes for the index ETFs, sector ETFs and their biggest companies
-  (kept a minute). Gainers and losers come from FMP's whole-market lists (free plan, kept
-  15 minutes), with funds, ETFs and split glitches left out; if FMP fails, they're picked
-  from the 33 biggest companies.
+  (kept a minute). Gainers and losers are the 10 biggest moves among about 80 well-known US
+  companies worth roughly $10 billion or more (`MOVER_NAMES` in `src/lib/mkt.ts`), from
+  Finnhub quotes fetched 20 at a time, each group kept 5 minutes in a shared cache and
+  refreshed in turn. The VIX tries FMP's ^VIX quote (kept 15 minutes), then Cboe's free
+  delayed quote, then the VIXY ETF from Finnhub (labelled as VIX futures, not the VIX).
+- **CN** shows only free-to-read articles about the company: Finnhub's company news plus
+  Yahoo Finance's per-ticker headline feed (no key), checked by headline, with roundups
+  and paywalled sources left out. The free-source list is `FREE_SOURCES` in `src/lib/news.ts`.
 - **Coinbase** (free, no key): Bitcoin and Ethereum prices and charts.
 - **Portfolio**: the `PORTFOLIO` setting on Vercel holds the TFSA holdings
   (`SYMBOL:shares:cost,...`, copied from Questrade). The site shows percentages only.
@@ -103,3 +108,4 @@ Fonts: Michroma (titles) and IBM Plex Mono (text). The earlier look, "Monolith +
 | 2026-12-18 | Cleaner "not found": an unknown ticker on the stock page shows one message with close matches to click ("did you mean") and a tip, instead of empty cards. Stock page footnote now names Twelve Data for the chart. |
 | 2026-12-18 | Small fixes: when Finnhub says "too many requests this minute", the site waits a moment and asks once more (no more blank P/E in COMP after a burst); the top bar says "NOT FOUND" for a mistyped ticker and "US · EQUITY" only once the stock is confirmed. |
 | 2026-12-20 | Faster, smoother stock search in the command bar. The suggestion list no longer blinks off on every letter; answers come from a saved list of SEC companies (search by ticker or company name, e.g. APPLE → AAPL), so typing costs no Finnhub calls, and Finnhub is asked only when the list has nothing (funds like SPY, new listings). Answers seen once come back instantly. ↑/↓ move through the list, Enter opens the highlighted stock, mouse hover highlights too. Opening a stock loads its quote once instead of twice. |
+| 2026-12-20 | Five fixes. Typing a ticker alone keeps the screen you're on (on AMD PROJ, "MSFT" opens MSFT PROJ; from home, W, PORT or MKT it still opens the stock page). PROJ: Enter moves to the next box, Shift+Enter back, text selected so you can type over it. MKT gainers and losers now come only from about 80 well-known large companies (Finnhub, kept 5 minutes), no more tiny unknowns from FMP. MKT shows the VIX ("fear gauge"), red when it rises. CN shows only free-to-read articles about the company (no roundups, no Seeking Alpha / WSJ / Barron's…), at most 20, press releases labelled, plus Yahoo Finance headlines. |

@@ -3,6 +3,8 @@
 // You type things like "AAPL DES" or "MSFT GP" into the command bar.
 // This file turns that text into a structured command the screen can act on.
 
+import { isCrypto } from "./crypto";
+
 export type FunctionCode = "DES" | "GP" | "FA" | "CN" | "W" | "PORT" | "MKT" | "EXP" | "PROJ" | "CH" | "COMP" | "HELP";
 
 export interface FunctionInfo {
@@ -88,7 +90,11 @@ export const FUNCTIONS: Record<FunctionCode, FunctionInfo> = {
   },
 };
 
-/** The function used when you type a ticker alone, e.g. "AAPL". */
+/**
+ * The function used when you type a ticker alone, e.g. "AAPL", from a screen
+ * that isn't about one stock (home, W, PORT, MKT…). On a stock screen
+ * (PROJ, CH, FA…) a ticker alone keeps that screen instead.
+ */
 export const DEFAULT_FUNCTION: FunctionCode = "DES";
 
 export type Command =
@@ -131,10 +137,14 @@ export function isTicker(word: string): boolean {
  * @param input         Raw text, any case.
  * @param currentTicker The ticker already loaded, used when you type a
  *                      function alone (e.g. "GP" after looking at AAPL).
+ * @param currentFn     The screen being shown (null = home). A ticker typed
+ *                      alone keeps it when it is about one stock, e.g. "MSFT"
+ *                      on AAPL PROJ opens MSFT PROJ.
  */
 export function parseCommand(
   input: string,
   currentTicker: string | null,
+  currentFn: FunctionCode | null = null,
 ): Command {
   const words = input.trim().toUpperCase().split(/\s+/).filter(Boolean);
 
@@ -161,7 +171,7 @@ export function parseCommand(
       return withTicker(fn, currentTicker, false);
     }
     if (isTicker(word)) {
-      return { kind: "function", fn: DEFAULT_FUNCTION, ticker: word, typedTicker: true };
+      return { kind: "function", fn: bareTickerFunction(currentFn, word), ticker: word, typedTicker: true };
     }
     return { kind: "error", message: `Unknown command: ${word}` };
   }
@@ -181,6 +191,14 @@ export function parseCommand(
     return { kind: "error", message: `Unknown function: ${second}. Type HELP` };
   }
   return { kind: "error", message: `Could not understand "${input.trim()}"` };
+}
+
+/** Where a ticker typed alone goes: the current stock screen, else DES. */
+function bareTickerFunction(currentFn: FunctionCode | null, ticker: string): FunctionCode {
+  // Bitcoin and Ethereum only have the DES card.
+  if (isCrypto(ticker)) return DEFAULT_FUNCTION;
+  if (currentFn && FUNCTIONS[currentFn].needsTicker) return currentFn;
+  return DEFAULT_FUNCTION;
 }
 
 function withTicker(fn: FunctionCode, ticker: string | null, typedTicker: boolean): Command {

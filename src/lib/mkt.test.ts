@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { BIG_NAMES, SECTORS, byChange, findSector, fromFmpMovers, pickMovers, type MarketQuote } from "./mkt";
+import {
+  MOVER_NAMES,
+  MOVER_REFRESH_MS,
+  SECTORS,
+  byChange,
+  findSector,
+  moverGroups,
+  moverSlot,
+  pickMovers,
+  vixColourValue,
+  vixFromCboe,
+  vixFromFmp,
+  type MarketQuote,
+} from "./mkt";
 
 const q = (symbol: string, changePercent: number | null, price: number | null = 10): MarketQuote => ({
   symbol,
@@ -16,7 +29,13 @@ describe("MKT lists", () => {
     for (const s of SECTORS) expect(s.names.length).toBeGreaterThanOrEqual(5);
     expect(findSector("xlk")?.names.map((n) => n.symbol)).toContain("AMD");
     expect(findSector("NOPE")).toBeUndefined();
-    expect(BIG_NAMES).toHaveLength(33);
+  });
+
+  it("picks movers from about 80 well-known companies, each once", () => {
+    expect(MOVER_NAMES.length).toBeGreaterThanOrEqual(75);
+    expect(MOVER_NAMES.length).toBeLessThanOrEqual(85);
+    expect(new Set(MOVER_NAMES.map((n) => n.symbol)).size).toBe(MOVER_NAMES.length);
+    expect(MOVER_NAMES.map((n) => n.symbol)).toEqual(expect.arrayContaining(["AAPL", "JPM", "PLTR", "NKE"]));
   });
 });
 
@@ -36,31 +55,54 @@ describe("movers", () => {
     expect(m.losers.map((x) => x.symbol)).toEqual(["B", "D"]);
   });
 
-  it("cleans FMP's lists: listed stocks over $1 only", () => {
-    const rows = fromFmpMovers(
-      [
-        { symbol: "BACK", name: "Penny", price: 0.0001, change: 0.0001, changesPercentage: 9900, exchange: "OTC" },
-        { symbol: "OTCX", name: "Otc", price: 5, change: 2, changesPercentage: 80, exchange: "OTC" },
-        { symbol: "AAA", name: "Aaa", price: 12, change: 3, changesPercentage: 33, exchange: "NASDAQ" },
-        { symbol: "BBB", name: "Bbb", price: 40, change: 20, changesPercentage: 50, exchange: "NYSE" },
-        { name: "No symbol", price: 40, changesPercentage: 50 },
-        { symbol: "DPU", name: "Split glitch", price: 18.5, changesPercentage: 4768, exchange: "NASDAQ" },
-        { symbol: "MWEFX", name: "MFS Global Equity", price: 26, changesPercentage: 40, exchange: "NASDAQ" },
-        { symbol: "SOXS", name: "Direxion Daily Semiconductor Bear 3X ETF", price: 32, changesPercentage: 26 },
-        { symbol: "MIGH", name: "Investors Growth Stock Fund", price: 27, changesPercentage: 25 },
-      ],
-      "up",
-    );
-    expect(rows.map((r) => r.symbol)).toEqual(["BBB", "AAA"]);
+  it("fetches movers in groups of 20 that take turns refreshing", () => {
+    const groups = moverGroups();
+    expect(groups.length).toBe(Math.ceil(MOVER_NAMES.length / 20));
+    expect(groups.every((g) => g.length <= 20)).toBe(true);
+    expect(groups.flat()).toEqual(MOVER_NAMES);
 
-    const down = fromFmpMovers(
-      [
-        { symbol: "X", price: 5, changesPercentage: -10, exchange: "NYSE" },
-        { symbol: "Y", price: 5, changesPercentage: -30, exchange: "NASDAQ" },
-      ],
-      "down",
-    );
-    expect(down.map((r) => r.symbol)).toEqual(["Y", "X"]);
-    expect(down[0].name).toBe("Y");
+    // Walk through 10 minutes, a second at a time: each group changes slot every
+    // 5 minutes, and never two groups in the same minute.
+    const changes: { group: number; at: number }[] = [];
+    const start = 1_800_000_000_000;
+    for (let t = start + 1000; t <= start + 2 * MOVER_REFRESH_MS; t += 1000) {
+      for (let g = 0; g < 4; g++) {
+        if (moverSlot(g, 4, t) !== moverSlot(g, 4, t - 1000)) changes.push({ group: g, at: t });
+      }
+    }
+    for (let g = 0; g < 4; g++) expect(changes.filter((c) => c.group === g)).toHaveLength(2);
+    const times = changes.map((c) => c.at).sort((a, b) => a - b);
+    for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeGreaterThanOrEqual(60_000);
+  });
+});
+
+describe("VIX", () => {
+  it("reads FMP's quote (new and old field names)", () => {
+    expect(vixFromFmp([{ symbol: "^VIX", price: 17.2, change: 1.1, changePercentage: 6.8 }])).toEqual({
+      level: 17.2,
+      change: 1.1,
+      changePercent: 6.8,
+      source: "fmp",
+    });
+    expect(vixFromFmp([{ price: 15, change: -1, changesPercentage: -6.25 }])?.changePercent).toBe(-6.25);
+    expect(vixFromFmp([])).toBeNull();
+    expect(vixFromFmp({ "Error Message": "Special Endpoint" })).toBeNull();
+  });
+
+  it("reads Cboe's delayed quote", () => {
+    const body = {
+      timestamp: "2026-12-18 16:15:00",
+      data: { symbol: "^VIX", current_price: 16.4, price_change: -0.9, price_change_percent: -5.2 },
+    };
+    expect(vixFromCboe(body)).toEqual({ level: 16.4, change: -0.9, changePercent: -5.2, source: "cboe" });
+    expect(vixFromCboe({ data: {} })).toBeNull();
+    expect(vixFromCboe(null)).toBeNull();
+  });
+
+  it("colours a rising VIX red and a falling one green", () => {
+    // directionClass shows positive values green, negative red.
+    expect(vixColourValue(6.8)).toBe(-6.8);
+    expect(vixColourValue(-5.2)).toBe(5.2);
+    expect(vixColourValue(null)).toBeNull();
   });
 });

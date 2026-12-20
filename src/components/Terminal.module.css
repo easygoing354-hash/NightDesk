@@ -996,6 +996,14 @@
   text-transform: uppercase;
 }
 
+.newsPress {
+  padding: 0 0.4em;
+  border: 1px solid var(--neon);
+  border-radius: 2px;
+  color: var(--neon);
+  font-size: 0.65rem;
+}
+
 .newsHeadline {
   display: block;
   margin-top: 0.3rem;
