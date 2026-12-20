@@ -505,39 +505,6 @@
   color: var(--text);
 }
 
-.layoutPicker {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding-top: 0.35rem;
-  font-size: 0.8rem;
-  letter-spacing: 0.25em;
-}
-
-.layoutButton {
-  min-width: 1.8rem;
-  padding: 0.15rem 0.4rem;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--dim);
-  font: inherit;
-  font-size: 0.8rem;
-  letter-spacing: 0;
-  cursor: pointer;
-}
-
-.layoutButton:hover {
-  color: var(--gold);
-  border-color: var(--gold-deep);
-}
-
-.layoutButtonActive,
-.layoutButtonActive:hover {
-  color: #12081c;
-  background: var(--gold);
-  border-color: var(--gold);
-}
-
 /* Several panels: each one scrolls on its own. */
 .panelMulti {
   overflow: hidden;

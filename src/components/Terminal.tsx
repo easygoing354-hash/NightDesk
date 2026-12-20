@@ -7,7 +7,7 @@ import {
   type FunctionCode,
 } from "@/lib/commands";
 import { isCrypto } from "@/lib/crypto";
-import { LAYOUTS, withActiveView, withLayout, type PanelView } from "@/lib/panels";
+import { withActiveView, type PanelView } from "@/lib/panels";
 import type { Suggestion } from "@/lib/search";
 import { Clock } from "./Clock";
 import { CnScreen } from "./CnScreen";
@@ -38,7 +38,6 @@ export function Terminal() {
   const panels = usePanels();
   const view = panels.views[panels.active];
   const setView = (next: PanelView) => updatePanels((p) => withActiveView(p, next));
-  const multi = panels.layout > 1;
   const [input, setInput] = useState("");
   const [message, setMessage] = useState<{ text: string; error: boolean }>({
     text: "Ready.",
@@ -262,50 +261,13 @@ export function Terminal() {
         >
           {message.text}
         </div>
-        <div className={styles.layoutPicker} role="group" aria-label="Number of panels">
-          <span className={styles.dim}>PANELS</span>
-          {LAYOUTS.map((n) => (
-            <button
-              key={n}
-              className={`${styles.layoutButton} ${panels.layout === n ? styles.layoutButtonActive : ""}`}
-              aria-pressed={panels.layout === n}
-              onClick={() => {
-                updatePanels((p) => withLayout(p, n));
-                inputRef.current?.focus();
-              }}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
       </div>
 
       <EarningsAlerts onOpen={run} />
 
-      <main className={`${styles.panel} ${multi ? styles.panelMulti : ""}`}>
-        {multi ? (
-          <div className={`${styles.panelGrid} ${panels.layout === 4 ? styles.layout4 : styles.layout2}`}>
-            {panels.views.slice(0, panels.layout).map((v, i) => (
-              <section
-                key={i}
-                className={`${styles.pane} ${i === panels.active ? styles.paneActive : ""}`}
-                // Clicking a panel makes it the one the command bar talks to.
-                onMouseDown={() => {
-                  if (i !== panels.active) updatePanels((p) => ({ ...p, active: i }));
-                }}
-                aria-label={`Panel ${i + 1}`}
-              >
-                <div className={styles.paneLabel}>
-                  {i + 1} · {v.fn ? `${FUNCTIONS[v.fn].needsTicker ? `${v.ticker} ` : ""}${v.fn}` : "HOME"}
-                  {i === panels.active && <span className={styles.accent}> · ACTIVE</span>}
-                </div>
-                <PanelScreen view={v} onOpen={run} active={i === panels.active} />
-              </section>
-            ))}
-          </div>
-        ) : (
-          <PanelScreen view={view} onOpen={run} active />
-        )}
+      {/* One panel only: the 2- and 4-panel layouts were taken out. */}
+      <main className={styles.panel}>
+        <PanelScreen view={view} onOpen={run} active />
       </main>
 
       <nav className={styles.functionStrip} aria-label="Functions">

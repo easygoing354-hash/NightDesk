@@ -25,7 +25,7 @@ See [ROADMAP.md](ROADMAP.md) for what's built, what's next, and the session log.
 
 Typing a ticker shows suggestions under the command bar; <kbd>Tab</kbd> picks the first.
 The clock knows NYSE holidays and 1 pm early closes. A ticker tape scrolls across the
-top, and **PANELS 1 · 2 · 4** shows several screens at once (the gold one gets commands).
+top. One screen shows at a time.
 
 ## Research agents
 
