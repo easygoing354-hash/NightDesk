@@ -34,6 +34,7 @@ describe("CN: only free articles about the company", () => {
       finnhub(1, 2, "Stocks to watch this week: AMD, Nike, FedEx and Micron", "Yahoo", { related: "AMD" }),
       finnhub(2, 3, "Dow, S&P 500 futures slip as chip stocks including AMD fall", "CNBC"),
       finnhub(3, 4, "Biggest gainers today: Advanced Micro Devices leads chipmakers", "Benzinga"),
+      finnhub(4, 5, "Zacks Industry Outlook Highlights NVIDIA, AMD, Intel and Qualcomm", "Yahoo"),
     ]);
     expect(news.items).toEqual([]);
   });
@@ -117,6 +118,14 @@ describe("CN: only free articles about the company", () => {
     const elf = companyNames("ELF", "e.l.f. Beauty Inc");
     expect(isAboutCompany({ id: 1, datetime: 0, headline: "e.l.f. Beauty raises outlook", url: "x" }, elf)).toBe(true);
     expect(isAboutCompany({ id: 1, datetime: 0, headline: "Elf on the Shelf sales soar", url: "x" }, elf)).toBe(false);
+  });
+
+  it("reads Finnhub's profile names with commas", () => {
+    expect(companyNames("AMD", "Advanced Micro Devices, Inc.").short).toBe("Advanced Micro Devices");
+    const celh = companyNames("CELH", "Celsius Holdings, Inc.");
+    expect(celh.short).toBe("");
+    expect(celh.full).toContain("Celsius Holdings");
+    expect(companyNames("ORCL", "Oracle Corporation").full).toEqual(["Oracle Corporation"]);
   });
 
   it("matches tickers as whole words only", () => {

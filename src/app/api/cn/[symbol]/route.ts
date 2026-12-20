@@ -33,7 +33,7 @@ async function yahooHeadlines(symbol: string): Promise<RawNews[]> {
 const cache = new TimedCache<NewsData>(5 * 60 * 1000);
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ symbol: string }> },
 ) {
   const symbol = decodeURIComponent((await params).symbol).toUpperCase();
@@ -67,20 +67,6 @@ export async function GET(
       yahooHeadlines(symbol),
     ]);
     const finnhub = Array.isArray(raw) ? raw : [];
-    // TEMPORARY DEBUG: remove before merging.
-    const sp = new URL(request.url).searchParams;
-    if (sp.get("debug") === "2") {
-      const r = await getCompanyNews(symbol, sp.get("from") ?? "2026-12-01", sp.get("to") ?? "2026-12-18").catch((e) => String(e));
-      return Response.json({ n: Array.isArray(r) ? r.length : r, first: Array.isArray(r) ? r.slice(0, 3) : null });
-    }
-    if (sp.get("debug") === "1") {
-      return Response.json({
-        profile: profile?.name,
-        finnhubCount: finnhub.length,
-        yahooCount: yahoo.length,
-        finnhub: finnhub.slice(0, 40).map((n) => ({ h: n.headline, s: n.source, u: n.url.slice(0, 60), r: n.related, t: n.datetime })),
-      });
-    }
     const data = buildCompanyNews(symbol, profile?.name, [...finnhub, ...yahoo], Math.floor(Date.now() / 1000));
     cache.set(symbol, data);
     return Response.json(data);

@@ -127,7 +127,8 @@ export async function getMovers(now = Date.now()): Promise<Movers> {
 //   1. FMP's ^VIX quote (kept 15 minutes: FMP allows 250 calls a day).
 //   2. Cboe's free delayed VIX quote (no key).
 //   3. The VIXY ETF from Finnhub, which follows VIX futures, not the VIX itself.
-// A source that refuses (e.g. not in FMP's free plan) is skipped for 6 hours.
+// A source that refuses (e.g. not in FMP's free plan) is skipped for 6 hours,
+// one that fails otherwise for an hour.
 
 const VIX_MS = 15 * 60_000;
 const SKIP_MS = 6 * 60 * 60_000;
@@ -135,7 +136,6 @@ const SKIP_MS = 6 * 60 * 60_000;
 const CBOE_URL = `${process.env.CBOE_BASE_URL ?? "https://cdn.cboe.com"}/api/global/delayed_quotes/quotes/_VIX.json`;
 let vixCache: { at: number; value: VixQuote } | null = null;
 const skipUntil = { fmp: 0, cboe: 0 };
-export const vixTried: string[] = []; // TEMPORARY DEBUG
 
 async function vixFromCboeSite(): Promise<VixQuote | null> {
   const res = await fetch(CBOE_URL, {
@@ -163,14 +163,13 @@ export async function getVix(now = Date.now()): Promise<VixQuote> {
         return value;
       }
       console.warn(`VIX from ${name}: no usable quote`);
-      vixTried.push(`${name}: no usable quote`);
       skipUntil[name] = now + SKIP_MS;
     } catch (err) {
       console.warn(`VIX from ${name} failed:`, err instanceof Error ? err.message : err);
-      vixTried.push(`${name}: ${err instanceof Error ? err.message : String(err)}`);
-      // A daily-limit or network hiccup is retried sooner than a refusal.
+      // A refusal (not in the free plan, no key) waits 6 hours; anything else an
+      // hour, so FMP is asked at most 24 times a day for the VIX.
       const status = err instanceof DataError ? err.status : 0;
-      skipUntil[name] = now + (status === 429 || status === 502 ? VIX_MS : SKIP_MS);
+      skipUntil[name] = now + (status === 402 || status === 403 || status === 503 ? SKIP_MS : 60 * 60_000);
     }
   }
   // Last resort: VIXY, kept a minute like the other ETFs.

@@ -161,7 +161,7 @@ export function namesCompany(text: string, names: CompanyNames): boolean {
 
 /** Market roundups and lists of many stocks. Edit freely. */
 const ROUNDUP =
-  /stocks? to watch|top movers|biggest (gainers|losers|movers)|market wrap|stock market today|stocks making the biggest moves|premarket movers|midday movers|movers and shakers|s&p 500 futures|nasdaq futures|stock futures|^\d+\s+(?:\S+\s+){0,3}stocks\b|week in review|morning bid|trending stocks/i;
+  /stocks? to watch|top movers|biggest (gainers|losers|movers)|market wrap|stock market today|stocks making the biggest moves|premarket movers|midday movers|movers and shakers|s&p 500 futures|nasdaq futures|stock futures|^\d+\s+(?:\S+\s+){0,3}stocks\b|week in review|morning bid|trending stocks|industry outlook/i;
 // "Dow" (the Dow Jones average), except on Dow Inc's own page.
 const DOW = /\bDow\b/;
 
