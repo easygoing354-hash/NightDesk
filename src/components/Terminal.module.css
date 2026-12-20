@@ -1598,7 +1598,8 @@
   cursor: pointer;
 }
 
-.suggestion:hover {
+.suggestion:hover,
+.suggestionActive {
   background: rgba(255, 138, 216, 0.08);
 }
 
