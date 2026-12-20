@@ -1,15 +1,13 @@
 // Refreshes two files from SEC's company list:
 //   src/data/sec-tickers.json  (ticker → SEC company number, for FA, CH and others)
 //   src/data/search-index.json (ticker and company name, for command-bar search)
-// SEC asks for a name and email: node scripts/update-sec-tickers.mjs "NightDesk you@example.com"
+// SEC asks for a name and email. Set SEC_USER_AGENT to "NightDesk youremail" to send yours;
+// without it, the same plain name the site uses is sent.
+//   node scripts/update-sec-tickers.mjs
 
 import { writeFileSync } from "node:fs";
 
-const userAgent = process.argv[2];
-if (!userAgent) {
-  console.error('Usage: node scripts/update-sec-tickers.mjs "NightDesk you@example.com"');
-  process.exit(1);
-}
+const userAgent = process.env.SEC_USER_AGENT || "NightDesk/1.0 (personal research tool)";
 
 const res = await fetch("https://www.sec.gov/files/company_tickers.json", {
   headers: { "User-Agent": userAgent },
