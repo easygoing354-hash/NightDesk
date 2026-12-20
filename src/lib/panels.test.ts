@@ -15,7 +15,7 @@ describe("panels", () => {
         views: [
           { fn: "FA", ticker: "ELF" },
           { fn: "HACK", ticker: null },
-          { fn: "GP", ticker: null }, // GP needs a ticker
+          { fn: "CH", ticker: null }, // CH needs a ticker
           { fn: "EQS", ticker: null }, // the old screener, now MKT
         ],
       }),
@@ -28,6 +28,21 @@ describe("panels", () => {
     expect(saved.views[3]).toEqual({ fn: "MKT", ticker: null });
     // The active panel must be one that is shown.
     expect(parsePanels(JSON.stringify({ layout: 2, active: 3 })).active).toBe(0);
+  });
+
+  it("shows saved GP panels as the stock page and HELP panels as home", () => {
+    const saved = parsePanels(
+      JSON.stringify({
+        layout: 2,
+        active: 0,
+        views: [
+          { fn: "GP", ticker: "AMD" },
+          { fn: "HELP", ticker: null },
+        ],
+      }),
+    );
+    expect(saved.views[0]).toEqual({ fn: "DES", ticker: "AMD" });
+    expect(saved.views[1]).toEqual({ fn: null, ticker: null });
   });
 
   it("changes layout and the active panel's view", () => {

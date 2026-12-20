@@ -1,8 +1,8 @@
-// Turns raw price history into what the GP chart draws.
+// Turns raw price history into what the price chart draws.
 // Pure functions (no network), so they can be tested.
 
 export type ChartRange = "1D" | "1W" | "1M" | "3M" | "6M" | "YTD" | "1Y" | "3Y" | "5Y";
-/** The ranges on the GP screen. */
+/** The ranges of the price chart. */
 export const CHART_RANGES: ChartRange[] = ["1D", "1M", "1Y", "5Y"];
 /** The ranges on the stock page (DES). */
 export const STOCK_RANGES: ChartRange[] = ["1D", "1W", "1M", "3M", "6M", "YTD", "1Y", "3Y", "5Y"];

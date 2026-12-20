@@ -11,7 +11,7 @@ import styles from "./Terminal.module.css";
 const W = 640;
 const H = 360;
 const BASE = 300; // where bars stand
-const TOP = 70; // the highest a bar reaches
+const TOP = 84; // the highest a bar reaches (room above for the big headline)
 
 const money = (v: number) => `${v < 0 ? "−" : ""}$${formatBig(Math.abs(v))}`;
 const signedMoney = (v: number) => `${v < 0 ? "−" : "+"}$${formatBig(Math.abs(v))}`;
@@ -32,7 +32,7 @@ function Label({ x, y, text, className = styles.expSmall, max }: { x: number; y:
   return (
     <text x={x} y={y} textAnchor="middle" className={className}>
       {wrap(text, max).map((line, i) => (
-        <tspan key={i} x={x} dy={i === 0 ? 0 : 13}>
+        <tspan key={i} x={x} dy={i === 0 ? 0 : 16}>
           {line}
         </tspan>
       ))}
@@ -184,7 +184,7 @@ function Steps({ scene }: { scene: Extract<Scene, { kind: "steps" }> }) {
               x={x + width / 2}
               y={Math.max(y(0), y(l.from), y(l.to)) + 20}
               text={l.step.label}
-              max={Math.max(6, Math.floor(slot / 8))}
+              max={Math.max(6, Math.floor(slot / 9.5))}
             />
           </g>
         );
@@ -267,7 +267,7 @@ function Beat({ scene }: { scene: Extract<Scene, { kind: "beat" }> }) {
           </g>
         );
       })}
-      <text x={520} y={190} textAnchor="middle" className={`${styles.expVerdict} ${good ? styles.expUp : styles.expDown} ${styles.expStamp}`} style={delay(1.6)}>
+      <text x={520} y={190} textAnchor="middle" className={`${styles.expVerdict} ${scene.verdict === "In line" ? styles.expVerdictLong : ""} ${good ? styles.expUp : styles.expDown} ${styles.expStamp}`} style={delay(1.6)}>
         {scene.verdict.toUpperCase()}
       </text>
     </svg>

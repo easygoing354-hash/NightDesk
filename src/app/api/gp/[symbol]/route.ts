@@ -1,4 +1,4 @@
-// GET /api/gp/AAPL?range=1Y → the GP price chart for one stock.
+// GET /api/gp/AAPL?range=1Y → the price chart for one stock (stock page and crypto card).
 
 import {
   buildDailyChart,

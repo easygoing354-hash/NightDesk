@@ -27,7 +27,7 @@ export const DEFAULT_PANELS: PanelsState = {
   views: [
     { fn: null, ticker: null },
     { fn: "PORT", ticker: null },
-    { fn: "GP", ticker: "AMD" },
+    { fn: "CH", ticker: "AMD" },
     { fn: "W", ticker: null },
   ],
 };
@@ -36,8 +36,9 @@ function parseView(value: unknown, fallback: PanelView): PanelView {
   if (!value || typeof value !== "object") return fallback;
   const saved = value as Record<string, unknown>;
   const ticker = saved.ticker;
-  // EQS (the old stock screener) became MKT.
-  const fn = saved.fn === "EQS" ? "MKT" : saved.fn;
+  // Removed or renamed functions: EQS (the old stock screener) became MKT,
+  // GP (price chart) shows the stock page, HELP shows home.
+  const fn = saved.fn === "EQS" ? "MKT" : saved.fn === "GP" ? "DES" : saved.fn === "HELP" ? null : saved.fn;
   const validFn = fn === null || (typeof fn === "string" && fn in FUNCTIONS);
   const validTicker = ticker === null || (typeof ticker === "string" && isTicker(ticker));
   if (!validFn || !validTicker) return fallback;

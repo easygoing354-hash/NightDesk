@@ -1,11 +1,11 @@
 // The command language of NightDesk.
 //
-// You type things like "AAPL DES" or "MSFT GP" into the command bar.
+// You type things like "AAPL DES" or "MSFT FA" into the command bar.
 // This file turns that text into a structured command the screen can act on.
 
 import { isCrypto } from "./crypto";
 
-export type FunctionCode = "DES" | "GP" | "FA" | "CN" | "W" | "PORT" | "MKT" | "EXP" | "PROJ" | "CH" | "COMP" | "HELP";
+export type FunctionCode = "DES" | "FA" | "CN" | "W" | "PORT" | "MKT" | "EXP" | "PROJ" | "CH" | "COMP";
 
 export interface FunctionInfo {
   code: FunctionCode;
@@ -20,12 +20,6 @@ export const FUNCTIONS: Record<FunctionCode, FunctionInfo> = {
     code: "DES",
     name: "Stock page",
     description: "Price chart, key stats, EPS results, income statement flow, insider trades",
-    needsTicker: true,
-  },
-  GP: {
-    code: "GP",
-    name: "Graph Price",
-    description: "Price chart: 1D, 1M, 1Y, 5Y",
     needsTicker: true,
   },
   FA: {
@@ -82,12 +76,6 @@ export const FUNCTIONS: Record<FunctionCode, FunctionInfo> = {
     description: "Indices, big ETFs, sectors and today's biggest movers",
     needsTicker: false,
   },
-  HELP: {
-    code: "HELP",
-    name: "Help",
-    description: "List every command",
-    needsTicker: false,
-  },
 };
 
 /**
@@ -112,13 +100,16 @@ export type Command =
 const TICKER_PATTERN = /^[A-Z][A-Z0-9.-]{0,9}$/;
 
 const ALIASES: Record<string, FunctionCode> = {
-  "?": "HELP",
-  H: "HELP",
   // The stock screener EQS became MKT.
   EQS: "MKT",
   CHARTS: "CH",
   COMPARE: "COMP",
   STOCK: "DES",
+};
+
+/** Removed functions: typing one says where its screen went. */
+const REMOVED: Record<string, (ticker: string) => string> = {
+  GP: (ticker) => `GP was removed. The price chart is on the stock page: ${ticker} DES`,
 };
 
 function toFunctionCode(word: string): FunctionCode | null {
@@ -136,7 +127,7 @@ export function isTicker(word: string): boolean {
  *
  * @param input         Raw text, any case.
  * @param currentTicker The ticker already loaded, used when you type a
- *                      function alone (e.g. "GP" after looking at AAPL).
+ *                      function alone (e.g. "FA" after looking at AAPL).
  * @param currentFn     The screen being shown (null = home). A ticker typed
  *                      alone keeps it when it is about one stock, e.g. "MSFT"
  *                      on AAPL PROJ opens MSFT PROJ.
@@ -163,7 +154,15 @@ export function parseCommand(
     };
   }
 
-  // One word: either a function ("GP") or a ticker ("AAPL").
+  // A removed function, e.g. "AAPL GP" or "GP".
+  const removed = words.find((w) => w in REMOVED);
+  if (removed) {
+    const other = words.find((w) => w !== removed);
+    const ticker = other && isTicker(other) ? other : (currentTicker ?? "AAPL");
+    return { kind: "error", message: REMOVED[removed](ticker) };
+  }
+
+  // One word: either a function ("FA") or a ticker ("AAPL").
   if (words.length === 1) {
     const [word] = words;
     const fn = toFunctionCode(word);
@@ -188,7 +187,7 @@ export function parseCommand(
     return withTicker(firstFn, second, true);
   }
   if (!secondFn && isTicker(first) && !firstFn) {
-    return { kind: "error", message: `Unknown function: ${second}. Type HELP` };
+    return { kind: "error", message: `Unknown function: ${second}, e.g. ${first} DES` };
   }
   return { kind: "error", message: `Could not understand "${input.trim()}"` };
 }

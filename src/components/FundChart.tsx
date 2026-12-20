@@ -97,7 +97,8 @@ export function FundChart({
 
   const barWidth = (slot * 0.72) / Math.max(stacks.length, 1);
   // Too narrow for "Q1 Q2…" under every bar: years only.
-  const quarterNames = slot >= 17;
+  // "Q1" is about 15 pixels wide at 12px, so it needs a 22-pixel slot.
+  const quarterNames = slot >= 22;
 
   // Fiscal years under their quarters.
   const years: { label: string; from: number; to: number }[] = [];

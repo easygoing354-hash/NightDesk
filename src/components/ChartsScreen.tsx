@@ -117,7 +117,6 @@ function ChartsHeader({
           placeholder="SEARCH STOCK"
           aria-label="Search stock"
           spellCheck={false}
-          autoCapitalize="characters"
         />
         <button type="submit" aria-label="Open charts">
           ⌕

@@ -16,14 +16,13 @@ import { EarningsAlerts } from "./EarningsAlerts";
 import { LoadedTicker } from "./LoadedTicker";
 import { StockScreen } from "./StockScreen";
 import { FaScreen } from "./FaScreen";
-import { GpScreen } from "./GpScreen";
 import { MktScreen } from "./MktScreen";
 import { ExpScreen } from "./ExpScreen";
 import { PortScreen } from "./PortScreen";
 import { ProjScreen } from "./ProjScreen";
 import { ChartsScreen } from "./ChartsScreen";
 import { CompareScreen } from "./CompareScreen";
-import { HelpScreen, HomeScreen } from "./Screens";
+import { HomeScreen } from "./Screens";
 import styles from "./Terminal.module.css";
 import { TickerTape } from "./TickerTape";
 import { WatchlistScreen } from "./WatchlistScreen";
@@ -42,7 +41,7 @@ export function Terminal() {
   const multi = panels.layout > 1;
   const [input, setInput] = useState("");
   const [message, setMessage] = useState<{ text: string; error: boolean }>({
-    text: "Ready. Type HELP for commands.",
+    text: "Ready.",
     error: false,
   });
   const [history, setHistory] = useState<string[]>([]);
@@ -224,7 +223,6 @@ export function Terminal() {
           placeholder="e.g. AAPL DES"
           spellCheck={false}
           autoComplete="off"
-          autoCapitalize="characters"
           aria-label="Command"
         />
         <button className={styles.goButton} onClick={() => run(input)}>
@@ -331,10 +329,8 @@ function PanelScreen({ view, onOpen }: { view: PanelView; onOpen: (command: stri
   return (
     <div key={`${view.fn}-${view.ticker}`} className={styles.screenEnter}>
       {view.fn === null && <HomeScreen onOpen={onOpen} />}
-      {view.fn === "HELP" && <HelpScreen />}
       {view.fn === "DES" && view.ticker && !isCrypto(view.ticker) && <StockScreen ticker={view.ticker} onOpen={onOpen} />}
       {view.fn === "DES" && view.ticker && isCrypto(view.ticker) && <CryptoScreen ticker={view.ticker} />}
-      {view.fn === "GP" && view.ticker && <GpScreen ticker={view.ticker} />}
       {view.fn === "FA" && view.ticker && <FaScreen ticker={view.ticker} onOpen={onOpen} />}
       {view.fn === "CN" && view.ticker && <CnScreen ticker={view.ticker} />}
       {view.fn === "EXP" && view.ticker && <ExpScreen ticker={view.ticker} />}

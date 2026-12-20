@@ -4,7 +4,7 @@
 //
 // This file only runs on the server. The API key is read from the
 // FMP_API_KEY environment variable and is never sent to the browser.
-// Free plan: 250 calls a day, so answers are cached by the GP route.
+// Free plan: 250 calls a day, so answers are cached by the price-chart route.
 
 import "server-only";
 import { DataError } from "./data-error";

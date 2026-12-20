@@ -1,4 +1,4 @@
-// Five years of daily prices, shared by GP (price charts) and CH (P/E
+// Five years of daily prices, shared by the price chart (/api/gp) and CH (P/E
 // history), so a stock costs one download for both. From Twelve Data, which
 // covers every US stock on its free plan (800 calls a day, 8 a minute); FMP
 // only as a backup when Twelve Data can't answer (FMP's free plan refuses
