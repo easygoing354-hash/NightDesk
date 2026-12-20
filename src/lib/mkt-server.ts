@@ -62,7 +62,8 @@ const GROUPS = moverGroups();
 
 // Right after a restart nothing is cached yet: at most this many groups are
 // fetched fresh in any minute (on this server), the rest load on later visits.
-const MAX_GROUPS_PER_MINUTE = 2;
+// One group (20 calls) a minute leaves room for MKT's own 21 quotes a minute.
+const MAX_GROUPS_PER_MINUTE = 1;
 const groupFetches: number[] = [];
 
 async function fetchGroup(group: number): Promise<MarketQuote[]> {
@@ -73,8 +74,12 @@ async function fetchGroup(group: number): Promise<MarketQuote[]> {
     throw new DataError("Movers are still loading. Try again in a minute.", 503);
   }
   groupFetches.push(now);
-  const quotes = await quotesFor(GROUPS[group]);
-  if (quotes.filter((q) => q.price !== null).length < quotes.length / 2) {
+  // Five at a time: Finnhub also allows only 30 calls a second.
+  const quotes: MarketQuote[] = [];
+  for (let i = 0; i < GROUPS[group].length; i += 5) {
+    quotes.push(...(await quotesFor(GROUPS[group].slice(i, i + 5)).catch(() => [])));
+  }
+  if (quotes.filter((q) => q.price !== null).length < GROUPS[group].length / 2) {
     // Mostly failed (e.g. "too many requests"): don't keep it for 5 minutes.
     throw new DataError("Finnhub is busy. Try again in a minute.", 503);
   }
@@ -130,6 +135,7 @@ const SKIP_MS = 6 * 60 * 60_000;
 const CBOE_URL = `${process.env.CBOE_BASE_URL ?? "https://cdn.cboe.com"}/api/global/delayed_quotes/quotes/_VIX.json`;
 let vixCache: { at: number; value: VixQuote } | null = null;
 const skipUntil = { fmp: 0, cboe: 0 };
+export const vixTried: string[] = []; // TEMPORARY DEBUG
 
 async function vixFromCboeSite(): Promise<VixQuote | null> {
   const res = await fetch(CBOE_URL, {
@@ -157,9 +163,11 @@ export async function getVix(now = Date.now()): Promise<VixQuote> {
         return value;
       }
       console.warn(`VIX from ${name}: no usable quote`);
+      vixTried.push(`${name}: no usable quote`);
       skipUntil[name] = now + SKIP_MS;
     } catch (err) {
       console.warn(`VIX from ${name} failed:`, err instanceof Error ? err.message : err);
+      vixTried.push(`${name}: ${err instanceof Error ? err.message : String(err)}`);
       // A daily-limit or network hiccup is retried sooner than a refusal.
       const status = err instanceof DataError ? err.status : 0;
       skipUntil[name] = now + (status === 429 || status === 502 ? VIX_MS : SKIP_MS);

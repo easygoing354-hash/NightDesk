@@ -3,7 +3,7 @@
 
 import { errorResponse } from "@/lib/data-error";
 import { INDEX_ETFS, SECTORS } from "@/lib/mkt";
-import { getVix, quotesFor } from "@/lib/mkt-server";
+import { getVix, quotesFor, vixTried } from "@/lib/mkt-server";
 
 export async function GET() {
   try {
@@ -14,7 +14,7 @@ export async function GET() {
       // The VIX is an extra: MKT still shows if it fails.
       getVix().catch(() => null),
     ]);
-    return Response.json({ indices, sectors, vix });
+    return Response.json({ indices, sectors, vix, vixTried });
   } catch (err) {
     return errorResponse(err, "MKT");
   }

@@ -202,7 +202,7 @@ function MoversView({ onOpen }: { onOpen: Open }) {
       <p className={styles.asOf}>
         Among {companies} well-known US companies worth about $10 billion or more (each sector&apos;s
         biggest names plus popular large names) · data: Finnhub · updated every 5 minutes
-        {loading > 0 && <> · {loading} more still loading, ready within two minutes</>}
+        {loading > 0 && <> · {loading} more still loading, ready within a few minutes</>}
       </p>
     </>
   );
