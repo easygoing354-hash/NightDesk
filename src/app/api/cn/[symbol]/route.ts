@@ -68,7 +68,12 @@ export async function GET(
     ]);
     const finnhub = Array.isArray(raw) ? raw : [];
     // TEMPORARY DEBUG: remove before merging.
-    if (new URL(request.url).searchParams.get("debug") === "1") {
+    const sp = new URL(request.url).searchParams;
+    if (sp.get("debug") === "2") {
+      const r = await getCompanyNews(symbol, sp.get("from") ?? "2026-12-01", sp.get("to") ?? "2026-12-18").catch((e) => String(e));
+      return Response.json({ n: Array.isArray(r) ? r.length : r, first: Array.isArray(r) ? r.slice(0, 3) : null });
+    }
+    if (sp.get("debug") === "1") {
       return Response.json({
         profile: profile?.name,
         finnhubCount: finnhub.length,
