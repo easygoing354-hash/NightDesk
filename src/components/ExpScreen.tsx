@@ -1,122 +1,158 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import type { ExplainerData } from "@/lib/explainer";
 import { SceneView } from "./ExpScenes";
 import { ErrorPanel, LoadingPanel, ScreenTags } from "./ScreenParts";
 import styles from "./Terminal.module.css";
 import { useApi } from "./useApi";
 
-/** How long each scene stays before the next one, in milliseconds. */
-const SCENE_MS = 10_000;
-
-const prefersStill = () =>
-  typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** EXP: the latest quarterly report as a short animated explainer that plays by itself. */
-export function ExpScreen({ ticker }: { ticker: string }) {
+/**
+ * EXP: the latest quarterly report as an earnings presentation, one slide at a
+ * time. `active` is false for a panel the command bar is not talking to, so the
+ * arrow keys only turn the slides of the active panel.
+ */
+export function ExpScreen({
+  ticker,
+  active = true,
+}: {
+  ticker: string;
+  active?: boolean;
+}) {
   const state = useApi<ExplainerData>(`/api/exp/${encodeURIComponent(ticker)}`);
 
-  if (state.status === "loading") return <LoadingPanel what={`${ticker} explainer`} />;
+  if (state.status === "loading")
+    return <LoadingPanel what={`${ticker} earnings presentation`} />;
   if (state.status === "error") {
     return <ErrorPanel title={`${ticker} · EXP`} message={state.message} />;
   }
-  return <Player data={state.data} />;
+  // A new stock starts again on slide 1.
+  return (
+    <Presentation key={state.data.symbol} data={state.data} active={active} />
+  );
 }
 
-function Player({ data }: { data: ExplainerData }) {
+const FOOTNOTE =
+  "Data: SEC filings (10-Q, 10-K, 8-K) · analysts' estimates from Finnhub · an explainer, not investment advice";
+
+function Presentation({
+  data,
+  active,
+}: {
+  data: ExplainerData;
+  active: boolean;
+}) {
+  const slides = data.scenes;
   const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(() => !prefersStill());
-  const stageRef = useRef<HTMLDivElement>(null);
-  const scenes = data.scenes;
-  const scene = scenes[index];
-  const lastScene = index === scenes.length - 1;
+  // Which way the last move went, so the new slide comes in from that side.
+  const [forward, setForward] = useState(true);
+  const slide = slides[index];
+  const first = index === 0;
+  const last = index === slides.length - 1;
 
-  // Move to the next scene when this one's time is up; stop after the last.
+  const goTo = (i: number) => {
+    if (i < 0 || i >= slides.length || i === index) return;
+    setForward(i > index);
+    setIndex(i);
+  };
+
+  // ← and → turn the slides, but only while the command bar is empty, so
+  // typing and editing a command still works.
   useEffect(() => {
-    if (!playing) return;
-    const id = setTimeout(() => {
-      if (lastScene) setPlaying(false);
-      else setIndex((i) => i + 1);
-    }, SCENE_MS);
-    return () => clearTimeout(id);
-  }, [index, playing, lastScene]);
-
-  const go = (i: number) => setIndex((i + scenes.length) % scenes.length);
+    if (!active) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      const focused = document.activeElement;
+      const bar =
+        document.querySelector<HTMLInputElement>("[data-command-bar]");
+      if (bar && bar.value !== "") return;
+      if (
+        focused !== bar &&
+        (focused instanceof HTMLInputElement ||
+          focused instanceof HTMLTextAreaElement ||
+          focused instanceof HTMLSelectElement)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      const next = e.key === "ArrowRight" ? index + 1 : index - 1;
+      if (next < 0 || next >= slides.length) return;
+      setForward(next > index);
+      setIndex(next);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [active, index, slides.length]);
 
   return (
     <div className={`${styles.screen} ${styles.expScreen}`}>
-      <ScreenTags parts={[`${data.symbol} US`, "EXP", "Report explainer"]} />
-      <h1 className={styles.desName}>{data.quarter}</h1>
+      <ScreenTags
+        parts={[`${data.symbol} US`, "EXP", "Earnings presentation"]}
+      />
 
-      <div className={styles.expProgress} aria-hidden="true">
-        <i
-          key={`${index}-${playing}`}
-          className={playing ? styles.expProgressRun : undefined}
-          style={
-            {
-              "--from": `${(index / scenes.length) * 100}%`,
-              "--to": `${((index + 1) / scenes.length) * 100}%`,
-              width: `${((index + 1) / scenes.length) * 100}%`,
-              animationDuration: `${SCENE_MS}ms`,
-            } as CSSProperties
-          }
-        />
-      </div>
+      <section
+        className={styles.slideFrame}
+        aria-roledescription="slideshow"
+        aria-label={`${data.symbol} earnings presentation`}
+      >
+        <button
+          className={`${styles.slideArrow} ${styles.slideArrowPrev}`}
+          onClick={() => goTo(index - 1)}
+          disabled={first}
+          aria-label="Previous slide"
+        >
+          ‹
+        </button>
 
-      <div className={styles.expStageScroll} ref={stageRef}>
-        <div className={styles.expStage} key={index}>
-          <SceneView scene={scene} />
-        </div>
-      </div>
-
-      <div className={styles.expCaption}>
-        <div>
-          <div className={styles.dim}>
-            Scene {index + 1} of {scenes.length}
+        {/* Keyed by slide, so it slides in and the graph draws itself once. */}
+        <div
+          key={index}
+          className={`${styles.slide} ${forward ? styles.slideInNext : styles.slideInPrev}`}
+          aria-roledescription="slide"
+          aria-label={`Slide ${index + 1} of ${slides.length}`}
+        >
+          <div className={styles.slideHeader}>
+            {data.symbol} · {data.quarter} · Slide {index + 1} of{" "}
+            {slides.length}
           </div>
-          <h2 className={styles.expTitle}>{scene.title}</h2>
-          <p>{scene.caption}</p>
+          <h2 className={styles.slideTitle}>{slide.title}</h2>
+          <div className={styles.slideBody}>
+            <div className={styles.slideGraph}>
+              <SceneView scene={slide} />
+            </div>
+            <p className={styles.slideText}>{slide.caption}</p>
+          </div>
         </div>
-        <div className={styles.expControls}>
-          <button className={styles.tab} onClick={() => go(index - 1)} aria-label="Previous scene">
-            ‹
-          </button>
-          <button
-            className={`${styles.tab} ${styles.tabActive}`}
-            onClick={() => {
-              if (!playing && lastScene) setIndex(0);
-              setPlaying(!playing);
-            }}
-          >
-            {playing ? "Pause" : "Play"}
-          </button>
-          <button className={styles.tab} onClick={() => go(index + 1)} aria-label="Next scene">
-            ›
-          </button>
-        </div>
-      </div>
 
-      <nav className={styles.tabs} aria-label="Scenes">
-        {scenes.map((s, i) => (
-          <button
-            key={i}
-            className={`${styles.tab} ${i === index ? styles.tabActive : ""}`}
-            aria-current={i === index}
-            onClick={() => {
-              setPlaying(false);
-              setIndex(i);
-              stageRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-            }}
-          >
-            {i + 1}. {s.title}
-          </button>
-        ))}
-      </nav>
-      <p className={styles.asOf}>
-        Data: SEC filings (10-Q, 10-K, 8-K) · analysts&apos; estimates from Finnhub · an explainer, not
-        investment advice
-      </p>
+        <button
+          className={`${styles.slideArrow} ${styles.slideArrowNext}`}
+          onClick={() => goTo(index + 1)}
+          disabled={last}
+          aria-label="Next slide"
+        >
+          ›
+        </button>
+      </section>
+
+      <div className={styles.slideFoot}>
+        <nav className={styles.slideDots} aria-label="Slides">
+          {slides.map((s, i) => (
+            <button
+              key={i}
+              className={`${styles.slideDot} ${i === index ? styles.slideDotActive : ""}`}
+              aria-current={i === index ? "step" : undefined}
+              aria-label={`Slide ${i + 1}: ${s.title}`}
+              title={`${i + 1}. ${s.title}`}
+              onClick={() => goTo(i)}
+            />
+          ))}
+        </nav>
+
+        <p className={styles.asOf} title={FOOTNOTE}>
+          {FOOTNOTE}
+        </p>
+      </div>
     </div>
   );
 }

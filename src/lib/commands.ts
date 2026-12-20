@@ -36,8 +36,8 @@ export const FUNCTIONS: Record<FunctionCode, FunctionInfo> = {
   },
   EXP: {
     code: "EXP",
-    name: "Explainer",
-    description: "The latest earnings report as a short animated explainer",
+    name: "Earnings Presentation",
+    description: "The latest earnings report as a slideshow you click through",
     needsTicker: true,
   },
   CH: {

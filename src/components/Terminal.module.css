@@ -1153,90 +1153,392 @@
 
 /* ---- Explainer (EXP) ----------------------------------------------------- */
 
+/* EXP is a slideshow that fills its panel without scrolling: the panel (or
+   pane) becomes a column and the screen takes all the height left in it. */
+.panel:not(.panelMulti):has(> .screenEnter > .expScreen),
+.pane:has(> .screenEnter > .expScreen) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* In a pane, the pane's own label already names the stock and function, and
+   the footnote stays on one line (the full text shows on hover). */
+.pane:has(> .screenEnter > .expScreen) {
+  padding-bottom: 0.4rem;
+}
+
+.pane .expScreen > .desTags {
+  display: none;
+}
+
+.pane .expScreen > .slideFrame {
+  margin-top: 0;
+}
+
+.pane .slideFoot {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.pane .slideFoot > .asOf {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pane .slideDots {
+  margin-top: 0;
+  flex-shrink: 0;
+}
+
+/* Less padding around a full-screen slideshow, so the slide gets the room. */
+.panel:not(.panelMulti):has(> .screenEnter > .expScreen) {
+  padding-top: 0.6rem;
+  padding-bottom: 0.3rem;
+}
+
+.panel:not(.panelMulti):has(> .screenEnter > .expScreen) > .screenEnter,
+.pane:has(> .screenEnter > .expScreen) > .screenEnter {
+  flex: 1;
+  min-height: 0;
+}
+
 .expScreen {
-  max-width: 58rem;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: none;
 }
 
-.expProgress {
+.slideFoot > .asOf {
+  margin: 0.2rem 0 0;
+  line-height: 1.4;
+}
+
+/* The framed slide card. Its size drives the layout inside it. */
+.slideFrame {
+  container: slide / size;
   position: relative;
-  height: 3px;
-  margin-top: 1.2rem;
-  background: var(--line-soft);
-}
-
-.expProgress i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--gold);
-  box-shadow: 0 0 10px rgba(255, 138, 216, 0.6);
-}
-
-.expProgressRun {
-  animation: expProgress linear both;
-}
-
-@keyframes expProgress {
-  from {
-    width: var(--from);
-  }
-  to {
-    width: var(--to);
-  }
-}
-
-.expStageScroll {
-  overflow-x: auto;
-  margin-top: 0.8rem;
-}
-
-.expStage {
-  min-height: 18rem;
-  padding: 1rem;
+  flex: 1;
+  min-height: 0;
+  margin-top: 0.5rem;
+  padding: 0.8rem 0.6rem;
+  overflow: hidden;
   border: 1px solid var(--line);
   background:
     radial-gradient(ellipse 70% 60% at 50% 0%, rgba(255, 138, 216, 0.07), transparent 70%),
     rgba(8, 4, 14, 0.55);
-  animation: screenIn 420ms ease-out both;
+  box-shadow: 0 0 30px rgba(255, 79, 163, 0.08);
 }
 
-.expStage svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 26rem;
-  overflow: visible;
+.slide {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin: 0 3.8rem;
+  min-height: 0;
 }
 
-.expCaption {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1.2rem;
-  align-items: start;
-  margin-top: 1rem;
+.slideInNext {
+  animation: slideInNext 250ms ease-out both;
 }
 
-.expCaption p {
-  max-width: 46rem;
-  font-size: 0.95rem;
+.slideInPrev {
+  animation: slideInPrev 250ms ease-out both;
 }
 
-.expTitle {
-  margin: 0.3rem 0 0;
+@keyframes slideInNext {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+@keyframes slideInPrev {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+}
+
+.slideHeader {
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+
+.slideTitle {
+  margin: 0.2rem 0 0.5rem;
   font-family: var(--font-display), sans-serif;
   font-weight: 400;
-  font-size: 1.5rem;
+  font-size: clamp(1.3rem, 2.6vw, 2rem);
+  line-height: 1.15;
   letter-spacing: 0.06em;
   color: var(--gold);
 }
 
-.expControls {
-  display: flex;
-  gap: 0.4rem;
+/* Graph on the left (about 60%), the explanation on the right. */
+.slideBody {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1.6rem;
+  align-items: center;
 }
 
-.expControls .tab {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
+.slideGraph {
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* The graph shrinks to fit the space rather than make the page scroll. */
+.slideGraph > svg,
+.expDealsScene > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+}
+
+.expDealsScene {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.expDealsScene > svg {
+  flex: 1;
+}
+
+.slideGraph > .expIntro {
+  width: 100%;
+  padding: 1rem 0;
+}
+
+.slide .slideText {
+  align-self: center;
+  max-height: 100%;
+  margin: 0;
+  max-width: 34rem;
+  /* Only a fallback for very small panes: the text never gets cut off. */
+  overflow-y: auto;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+/* A short slide (a smaller screen or a 4-panel pane): tighter text. */
+@container slide (max-height: 19rem) {
+  .slideFrame .slideTitle {
+    font-size: 1.25rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .slideFrame .slideText {
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .slideFrame .expIntro {
+    gap: 0.8rem 1.2rem;
+    padding: 0;
+  }
+
+  .slideFrame .expFigure b {
+    font-size: 1.4rem;
+  }
+}
+
+/* A narrow pane (2 or 4 panels): graph and text share the width equally,
+   with smaller arrows so the slide keeps its room. */
+@container slide (max-width: 40rem) {
+  .slideFrame .slide {
+    margin: 0 2.6rem;
+  }
+
+  .slideFrame .slideBody {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.8rem;
+  }
+
+  .slideFrame .slideText {
+    max-width: none;
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  .slideFrame .slideTitle {
+    font-size: 1.2rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .slideFrame .slideArrow {
+    width: 2.2rem;
+    height: 3.6rem;
+    font-size: 1.9rem;
+  }
+
+  .slideFrame .slideArrowPrev {
+    left: 0.3rem;
+  }
+
+  .slideFrame .slideArrowNext {
+    right: 0.3rem;
+  }
+
+  /* The three headline numbers become compact rows: label, then the number
+     with its change beside it. */
+  .slideFrame .expIntro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+    padding: 0;
+  }
+
+  .slideFrame .expFigure {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6rem;
+  }
+
+  .slideFrame .expFigure > span:first-child {
+    flex-basis: 100%;
+  }
+
+  .slideFrame .expFigure > span:last-child {
+    font-size: 0.8rem;
+  }
+
+  .slideFrame .expFigure b {
+    font-size: 1.15rem;
+  }
+}
+
+/* A narrow but tall pane: the explanation goes under the graph. The text
+   gets the room it needs first; the graph takes what is left. */
+@container slide (max-width: 40rem) and (min-height: 26rem) {
+  .slideFrame .slideBody {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, auto);
+    gap: 0.6rem;
+  }
+}
+
+@container slide (max-height: 15rem) {
+  .slideFrame .slideHeader {
+    display: none;
+  }
+
+  .slideFrame .slideTitle {
+    font-size: 1.05rem;
+  }
+
+  .slideFrame .slideText {
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+
+  .slideFrame .expIntro {
+    gap: 0.2rem 0.6rem;
+  }
+
+  .slideFrame .expFigure {
+    gap: 0;
+  }
+
+  .slideFrame .expFigure b {
+    font-size: 1rem;
+  }
+}
+
+/* Big ‹ and › on the slide's left and right edges. */
+.slideArrow {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 3rem;
+  height: 4.5rem;
+  transform: translateY(-50%);
+  border: 1px solid var(--line);
+  background: rgba(12, 6, 22, 0.8);
+  color: var(--gold);
+  font: inherit;
+  font-size: 2.4rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, color 0.2s;
+}
+
+.slideArrow:hover:not(:disabled),
+.slideArrow:focus-visible {
+  border-color: var(--gold);
+  box-shadow: 0 0 16px rgba(255, 138, 216, 0.35);
+}
+
+.slideArrow:disabled {
+  color: var(--dim);
+  opacity: 0.35;
+  cursor: default;
+}
+
+.slideArrowPrev {
+  left: 0.6rem;
+}
+
+.slideArrowNext {
+  right: 0.6rem;
+}
+
+/* One dot per slide; click to jump. */
+.slideDots {
+  display: flex;
+  justify-content: center;
+  gap: 0.2rem;
+  margin-top: 0.3rem;
+}
+
+.slideDot {
+  width: 1.6rem;
+  height: 1.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.slideDot::before {
+  content: "";
+  display: block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin: auto;
+  border: 1px solid var(--gold-deep);
+  border-radius: 50%;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.slideDot:hover::before {
+  background: rgba(255, 138, 216, 0.4);
+}
+
+.slideDotActive::before {
+  background: var(--gold);
+  box-shadow: 0 0 10px rgba(255, 138, 216, 0.6);
 }
 
 .expIntro {
@@ -1451,8 +1753,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .expProgressRun,
-  .expStage,
+  .slideInNext,
+  .slideInPrev,
   .expFigure,
   .expRise,
   .expDrop,

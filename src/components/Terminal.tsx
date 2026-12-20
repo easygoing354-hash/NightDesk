@@ -211,6 +211,7 @@ export function Terminal() {
         <input
           ref={inputRef}
           className={styles.commandInput}
+          data-command-bar
           value={input}
           onChange={(e) => {
             const text = e.target.value.toUpperCase();
@@ -298,12 +299,12 @@ export function Terminal() {
                   {i + 1} · {v.fn ? `${FUNCTIONS[v.fn].needsTicker ? `${v.ticker} ` : ""}${v.fn}` : "HOME"}
                   {i === panels.active && <span className={styles.accent}> · ACTIVE</span>}
                 </div>
-                <PanelScreen view={v} onOpen={run} />
+                <PanelScreen view={v} onOpen={run} active={i === panels.active} />
               </section>
             ))}
           </div>
         ) : (
-          <PanelScreen view={view} onOpen={run} />
+          <PanelScreen view={view} onOpen={run} active />
         )}
       </main>
 
@@ -325,7 +326,15 @@ export function Terminal() {
 }
 
 /** One panel's screen, faded in whenever it changes. */
-function PanelScreen({ view, onOpen }: { view: PanelView; onOpen: (command: string) => void }) {
+function PanelScreen({
+  view,
+  onOpen,
+  active,
+}: {
+  view: PanelView;
+  onOpen: (command: string) => void;
+  active: boolean;
+}) {
   return (
     <div key={`${view.fn}-${view.ticker}`} className={styles.screenEnter}>
       {view.fn === null && <HomeScreen onOpen={onOpen} />}
@@ -333,7 +342,7 @@ function PanelScreen({ view, onOpen }: { view: PanelView; onOpen: (command: stri
       {view.fn === "DES" && view.ticker && isCrypto(view.ticker) && <CryptoScreen ticker={view.ticker} />}
       {view.fn === "FA" && view.ticker && <FaScreen ticker={view.ticker} onOpen={onOpen} />}
       {view.fn === "CN" && view.ticker && <CnScreen ticker={view.ticker} />}
-      {view.fn === "EXP" && view.ticker && <ExpScreen ticker={view.ticker} />}
+      {view.fn === "EXP" && view.ticker && <ExpScreen ticker={view.ticker} active={active} />}
       {view.fn === "CH" && view.ticker && <ChartsScreen ticker={view.ticker} onOpen={onOpen} />}
       {view.fn === "COMP" && <CompareScreen key={view.ticker ?? ""} ticker={view.ticker} />}
       {view.fn === "PROJ" && view.ticker && <ProjScreen ticker={view.ticker} onOpen={onOpen} />}
