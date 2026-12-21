@@ -52,6 +52,7 @@
   - `FINNHUB_BASE_URL`, `FMP_BASE_URL`, `TWELVEDATA_BASE_URL`, `SEC_BASE_URL`, `COINBASE_BASE_URL`, `ALPHAVANTAGE_BASE_URL` can point at a stand-in server
     for local testing.
 - Computer only (a Chromebook, about 1366 px wide): no phone or narrow-screen layouts.
+  One panel only: the PANELS 1 · 2 · 4 buttons were removed (saved panel data is still read).
   Text: base font 17px, nothing under 0.8rem, SVG chart labels at least 12px.
 - `EXP` is the Earnings Presentation (`src/components/ExpScreen.tsx`): a slideshow of the
   scenes from `/api/exp/[symbol]` (`src/lib/explainer.ts`), drawn by `ExpScenes.tsx`. No

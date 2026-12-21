@@ -3,7 +3,7 @@
 // The drawings for each EXP slide. Every scene is an SVG picture whose bars
 // rise, drop or grow in turn, with the numbers written on the picture itself.
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { formatBig } from "@/lib/des";
 import type { Scene, Step } from "@/lib/explainer";
 import styles from "./Terminal.module.css";
@@ -48,38 +48,19 @@ function scale(values: number[]) {
   return (v: number) => BASE - ((v - lo) / span) * (BASE - TOP);
 }
 
-/** A number that counts up from zero when the scene starts. */
-export function CountUp({ value, format }: { value: number; format: "money" | "perShare" | "percent" }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const show = (v: number) =>
-    format === "money" ? money(v) : format === "perShare" ? `$${v.toFixed(2)}` : `${v.toFixed(1)}%`;
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const text = (v: number) =>
-      format === "money" ? money(v) : format === "perShare" ? `$${v.toFixed(2)}` : `${v.toFixed(1)}%`;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const start = performance.now();
-    let frame = 0;
-    const tick = (now: number) => {
-      const q = Math.min(1, Math.max(0, (now - start - 250) / 1400));
-      el.textContent = text(value * (1 - (1 - q) ** 3));
-      if (q < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [value, format]);
-  return <span ref={ref}>{show(value)}</span>;
+/** A headline number, written in full straight away (no count-up). */
+function figureText(value: number, format: "money" | "perShare" | "percent"): string {
+  return format === "money" ? money(value) : format === "perShare" ? `$${value.toFixed(2)}` : `${value.toFixed(1)}%`;
 }
 
 function Intro({ scene }: { scene: Extract<Scene, { kind: "intro" }> }) {
   return (
     <div className={styles.expIntro}>
       {scene.figures.map((f, i) => (
-        <div key={f.label} className={styles.expFigure} style={delay(i * 0.3)}>
+        <div key={f.label} className={styles.expFigure} style={delay(i * 0.1)}>
           <span className={styles.statLabel}>{f.label}</span>
           <b className={f.value < 0 ? styles.down : undefined}>
-            <CountUp value={f.value} format={f.format} />
+            {figureText(f.value, f.format)}
           </b>
           {f.change !== null && (
             <span className={f.change >= 0 ? styles.up : styles.down}>
@@ -366,15 +347,21 @@ function Deals({ scene }: { scene: Extract<Scene, { kind: "deals" }> }) {
         )}
       </svg>
       {scene.deals.length > 0 && (
-        <ul className={styles.expDeals}>
+        <p className={styles.expDeals}>
+          <span>Deal notices (8-K):</span>
           {scene.deals.map((d) => (
-            <li key={d.url}>
-              <a className={styles.link} href={d.url} target="_blank" rel="noreferrer">
-                Completed deal filed {d.date} (SEC 8-K) ↗
-              </a>
-            </li>
+            <a
+              key={d.url}
+              className={styles.link}
+              href={d.url}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`Completed deal filed ${d.date} (SEC 8-K)`}
+            >
+              {d.date} ↗
+            </a>
           ))}
-        </ul>
+        </p>
       )}
     </div>
   );

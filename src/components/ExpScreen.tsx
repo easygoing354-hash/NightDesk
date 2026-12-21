@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { ExplainerData } from "@/lib/explainer";
 import { SceneView } from "./ExpScenes";
 import { ErrorPanel, LoadingPanel, ScreenTags } from "./ScreenParts";
@@ -35,6 +35,48 @@ export function ExpScreen({
 const FOOTNOTE =
   "Data: SEC filings (10-Q, 10-K, 8-K) · analysts' estimates from Finnhub · an explainer, not investment advice";
 
+/** How far a slide's text and pictures may shrink, step by step, to fit. */
+const FIT_STEPS = [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6];
+
+/** True when something on the slide would need a scroll bar or is cut off. */
+function overflows(slide: HTMLElement): boolean {
+  const body = slide.querySelector<HTMLElement>("[data-slide-body]");
+  const graph = slide.querySelector<HTMLElement>("[data-slide-graph]");
+  const text = slide.querySelector<HTMLElement>("[data-slide-text]");
+  if (!body || !graph || !text) return false;
+  const over = (el: HTMLElement) => el.scrollHeight > el.clientHeight + 1;
+  if (over(slide) || over(body) || over(text) || over(graph)) return true;
+  // Text under the graph (a narrow pane): the graph keeps at least 40% of the room.
+  const stacked = getComputedStyle(body).gridTemplateRows.split(" ").length > 1;
+  return stacked && graph.clientHeight < body.clientHeight * 0.4;
+}
+
+/**
+ * Shrinks the slide (the `--fit` size step) until everything fits its frame
+ * with no scrolling; tried again whenever the frame changes size.
+ */
+function useFitSlide(slide: RefObject<HTMLDivElement | null>, index: number) {
+  useLayoutEffect(() => {
+    const el = slide.current;
+    const frame = el?.parentElement;
+    if (!el || !frame) return;
+    const fit = () => {
+      const chosen =
+        FIT_STEPS.find((step) => {
+          el.style.setProperty("--fit", String(step));
+          return !overflows(el);
+        }) ?? FIT_STEPS[FIT_STEPS.length - 1];
+      el.style.setProperty("--fit", String(chosen));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(frame);
+    // The display font can arrive after the first fit and change sizes.
+    document.fonts?.ready.then(fit);
+    return () => observer.disconnect();
+  }, [slide, index]);
+}
+
 function Presentation({
   data,
   active,
@@ -47,6 +89,8 @@ function Presentation({
   // Which way the last move went, so the new slide comes in from that side.
   const [forward, setForward] = useState(true);
   const slide = slides[index];
+  const slideRef = useRef<HTMLDivElement>(null);
+  useFitSlide(slideRef, index);
   const first = index === 0;
   const last = index === slides.length - 1;
 
@@ -108,6 +152,7 @@ function Presentation({
         {/* Keyed by slide, so it slides in and the graph draws itself once. */}
         <div
           key={index}
+          ref={slideRef}
           className={`${styles.slide} ${forward ? styles.slideInNext : styles.slideInPrev}`}
           aria-roledescription="slide"
           aria-label={`Slide ${index + 1} of ${slides.length}`}
@@ -117,11 +162,11 @@ function Presentation({
             {slides.length}
           </div>
           <h2 className={styles.slideTitle}>{slide.title}</h2>
-          <div className={styles.slideBody}>
-            <div className={styles.slideGraph}>
+          <div className={styles.slideBody} data-slide-body>
+            <div className={styles.slideGraph} data-slide-graph>
               <SceneView scene={slide} />
             </div>
-            <p className={styles.slideText}>{slide.caption}</p>
+            <p className={styles.slideText} data-slide-text>{slide.caption}</p>
           </div>
         </div>
 
