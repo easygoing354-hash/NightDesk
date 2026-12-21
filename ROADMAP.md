@@ -36,10 +36,14 @@ Built in ~30-minute sessions. Each session ends with something working.
 
 ## Design
 
-Look: "Blade Runner night" (since 2026-12-18). A rainy city at night: violet-black
-sky, pink and violet neon haze, a skyline of lit windows (`public/city.svg`), falling
-rain (`public/rain.svg`), a cyan searchlight and a flickering pink neon billboard reading
-ナイトデスク ("NightDesk"). Pink marks what is selected; cyan lines the panels.
+Look: "Miami night" (since 2026-12-21). A calm Miami skyline at night, no rain: navy
+sky into indigo, a magenta glow at the horizon with a soft pink-orange haze and a small
+pale moon; Brickell glass towers with thin aqua and pink neon edges, art deco hotels,
+palms and dark water with neon reflections (`public/miami.svg`); an art deco neon sign
+reading NIGHT DESK on the right. Only transform and opacity animate (water shimmer, a rare
+sign flicker, two palms swaying, a red light on the tallest tower), all still when motion
+is turned off. Pink marks what is selected; aqua lines the panels. Before that:
+"Blade Runner night" (rain, a hologram, a searchlight and a katakana billboard).
 Fonts: Michroma (titles) and IBM Plex Mono (text). The earlier look, "Monolith + Aura"
 (black and gold), was Draft E on the design canvas
 (https://claude.ai/artifact/UofqEAEqXfQQ8fGsyDQq7K, private to the owner).
@@ -116,3 +120,4 @@ Fonts: Michroma (titles) and IBM Plex Mono (text). The earlier look, "Monolith +
 | 2026-12-20 | `EXP` is now the "Earnings Presentation": a slideshow you click through instead of scenes that play by themselves. Same data and graphs. One framed slide at a time, sized to fit the screen with no scrolling: a small header (stock · quarter · slide n of n), the title, then the graph on the left and the full explanation on the right. Big ‹ › arrows on the slide's edges (greyed at the first and last slide), ← → keys when the command bar is empty, and a row of dots to jump to any slide. Slides slide in quickly; each graph draws itself once. Always starts on slide 1. In 2 and 4 panels the slide shrinks to fit its pane (only the arrow keys of the active pane turn slides). In 4 panels at this screen size the pane is too small for every explanation, so the text box scrolls inside itself there. |
 | 2026-12-20 | EXP fits without scrolling. Each slide now shrinks its text, then its numbers and graph, step by step until everything fits its frame (never below the 0.8rem text minimum). At 1366×768 every AMD slide fits in 1 and 2 panels, including "Buying other companies". In 2 panels the explanation sits under the graph across the full width, slide 1's three numbers sit side by side, the deal links are one line ("Deal notices (8-K): date ↗ date ↗"), and the footnote wraps beside the dots instead of being cut off. Slide 1's big numbers show straight away (no more $0 count-up). Home page: "AMD's latest earnings as a click-through presentation". 4 panels at this size are still too short for the longer explanations, so the text there still scrolls inside its box. |
 | 2026-12-20 | One panel only: the PANELS 1 · 2 · 4 buttons are gone, and NightDesk always shows one screen. Anyone who had 2 or 4 panels saved now sees the screen they were last using. |
+| 2026-12-21 | New look: "Miami night". The rainy "Blade Runner" city is replaced by a calm Miami skyline at night: navy-to-magenta sky with a small moon, glass towers with aqua and pink neon edges, art deco hotels, palms and dark water with neon reflections, and an art deco NIGHT DESK neon sign. Gone: the rain, Yume the hologram, the searchlight, the blurred glow and the katakana billboard (they cost the most on the Chromebook). The only movement left is light: the water shimmers, the sign flickers now and then, two palms sway, a red light blinks on the tallest tower; all of it stops when motion is turned off. New screens fade in faster (250 ms, no blur). New colours: aqua and pink neon, panel lines aqua. Stock page, CH and PORT checked on the new background. |

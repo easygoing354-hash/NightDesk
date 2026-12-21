@@ -31,6 +31,53 @@ import { addToWatchlist } from "./watchlistStore";
 
 const MAX_HISTORY = 50;
 
+// Light streaks on the water, in public/miami.svg's frame: [x, y, width, colour].
+const SHIMMER: [number, number, number, string][] = [
+  [90, 284, 70, "#2de2e6"],
+  [300, 292, 46, "#ff3ea5"],
+  [470, 286, 84, "#bff7f8"],
+  [690, 300, 54, "#ff3ea5"],
+  [760, 284, 62, "#2de2e6"],
+  [930, 292, 90, "#bff7f8"],
+  [1110, 286, 50, "#ff3ea5"],
+  [1270, 298, 76, "#2de2e6"],
+  [1450, 288, 58, "#ff3ea5"],
+  [180, 316, 96, "#bff7f8"],
+  [560, 326, 60, "#2de2e6"],
+  [840, 318, 110, "#ff3ea5"],
+  [1180, 330, 70, "#bff7f8"],
+  [1390, 320, 88, "#2de2e6"],
+];
+
+// A palm silhouette standing on the near shore; it sways from the base of its trunk.
+function Palm({
+  className,
+  x,
+  scale,
+  flip,
+}: {
+  className: string;
+  x: number;
+  scale: number;
+  flip?: boolean;
+}) {
+  const leaf = "M0 0Q28-20 60 8Q30-10 0 0Z";
+  return (
+    <g transform={`translate(${x} 364) scale(${flip ? -scale : scale} ${scale})`}>
+      <g className={className} fill="#04030d">
+        <path d="M-4 0Q0-50 9-104L13-103Q5-50 4 0Z" />
+        {[-58, -28, -2, 22].map((a) => (
+          <g key={a}>
+            <path transform={`translate(11 -104) rotate(${a})`} d={leaf} />
+            <path transform={`translate(11 -104) scale(-1 1) rotate(${a})`} d={leaf} />
+          </g>
+        ))}
+        <path transform="translate(11 -104) rotate(-88)" d="M0 0Q14-10 30 2Q14-4 0 0Z" />
+      </g>
+    </g>
+  );
+}
+
 // Search answers already fetched on this visit, so backspacing or retyping is instant.
 const searchCache = new Map<string, Suggestion[]>();
 
@@ -179,16 +226,34 @@ export function Terminal() {
 
   return (
     <div className={styles.terminal}>
-      <div className={styles.city} aria-hidden="true" />
-      <div className={styles.rain} aria-hidden="true" />
-      <div className={styles.beam} aria-hidden="true" />
-      <div className={styles.aura} aria-hidden="true" />
-      {/* Yume: NightDesk's own hologram, standing in the rainy street. */}
-      <div className={styles.yume} aria-hidden="true" />
-      <div className={styles.billboard} aria-hidden="true">
-        {/* "NightDesk" in katakana, like the neon signs in a night city. */}
-        {["ナ", "イ", "ト", "デ", "ス", "ク"].map((c, i) => (
-          <span key={i}>{c}</span>
+      {/* Miami at night: the still skyline is public/miami.svg; the moving
+          parts are drawn on top in the same frame, so they stay lined up. */}
+      <div className={styles.skyline} aria-hidden="true">
+        <svg
+          className={styles.skylineLive}
+          viewBox="0 0 1600 360"
+          preserveAspectRatio="xMidYMax slice"
+        >
+          <g className={styles.shimmer}>
+            {SHIMMER.map(([x, y, w, c], i) => (
+              <rect key={i} x={x} y={y} width={w} height={1.4} rx={0.7} fill={c} />
+            ))}
+          </g>
+          <g className={styles.redLight}>
+            <circle cx={794} cy={22} r={7} fill="#ff2a3d" opacity={0.3} />
+            <circle cx={794} cy={22} r={2.4} fill="#ff4a5a" />
+          </g>
+          <Palm className={styles.palmLeft} x={232} scale={1.55} />
+          <Palm className={styles.palmRight} x={1352} scale={1.4} flip />
+        </svg>
+      </div>
+      <div className={styles.sign} aria-hidden="true">
+        {"NIGHT".split("").map((c, i) => (
+          <span key={`n${i}`}>{c}</span>
+        ))}
+        <i className={styles.signRule} />
+        {"DESK".split("").map((c, i) => (
+          <span key={`d${i}`}>{c}</span>
         ))}
       </div>
       <header className={styles.topBar}>
