@@ -50,6 +50,29 @@ describe("CN: only free articles about the company", () => {
     expect(news.items[0].pressRelease).toBeUndefined();
   });
 
+  // Real headlines from Yahoo's AMD feed (2026-12-21), each kept or dropped for
+  // the reason in its name. Only 20 headlines fit in that feed, about two days
+  // for a stock as busy as AMD, so few articles there is not the filter's doing.
+  it("keeps AMD articles however the headline names it, and drops lists and other sites", () => {
+    const yahooItem = (id: string, hoursAgo: number, headline: string, url: string): RawNews => ({
+      id,
+      datetime: NOW - hoursAgo * HOUR,
+      headline,
+      url,
+    });
+    const news = amd([
+      yahooItem("full", 1, "Advanced Micro Devices stock jumps after OpenAI expands chip deal", "https://finance.yahoo.com/news/a.html"),
+      yahooItem("legal", 2, "Advanced Micro Devices, Inc. (NASDAQ:AMD) shares rise on MI450 orders", "https://finance.yahoo.com/news/b.html"),
+      yahooItem("possessive", 3, "AMD's data center sales could double in 2027", "https://www.fool.com/investing/2026/12/19/c/"),
+      yahooItem("ticker", 4, "Prediction: A $10,000 Investment in AMD Made Now Will Be Worth This Much by the End of 2027", "https://www.fool.com/investing/2026/12/20/d/"),
+      // A list of eight stocks, not about AMD.
+      yahooItem("list", 5, "Wells Fargo Names 8 Semiconductor “Top Picks” for 2027, Expects 42% Industry Growth", "https://finance.yahoo.com/news/e.html"),
+      // About AMD, but TIKR is not on the free-to-read list.
+      yahooItem("site", 6, "OpenAI’s IPO Plans Are Good News for AMD. Here’s the Number That Matters", "https://www.tikr.com/blog/f"),
+    ]);
+    expect(news.items.map((n) => n.id)).toEqual(["full", "legal", "possessive", "ticker"]);
+  });
+
   it("drops an AMD headline from Seeking Alpha (paywalled)", () => {
     expect(amd([finnhub(20, 1, "AMD: Buy The Dip Before The MI400 Ramp", "SeekingAlpha")]).items).toEqual([]);
     expect(amd([finnhub(21, 1, "AMD stock slides after analyst downgrade", "MarketWatch")]).items).toEqual([]);
