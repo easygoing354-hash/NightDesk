@@ -786,7 +786,13 @@ export function buildStatements(
       read({ label: "", tags: ["SellingAndMarketingExpense"] })[i],
       read({ label: "", tags: ["GeneralAndAdministrativeExpense"] })[i],
     ];
-    return parts.every((p) => p !== null) ? parts[0]! + parts[1]! : null;
+    if (!parts.every((p) => p !== null)) return null;
+    const sum = parts[0]! + parts[1]!;
+    // A later filing can relabel a year's whole operating cost as "general and
+    // administrative" (Celsius did for 2021); adding the old selling cost on top
+    // would count it twice, so a sum above the total operating cost isn't used.
+    if (has("opex", i) && sum > zero("opex", i) * 1.001) return null;
+    return sum;
   });
   fill("liabilities", (i) =>
     has("liabilitiesAndEquity", i) && has("equity", i)
