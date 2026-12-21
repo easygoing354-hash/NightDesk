@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Period, StatementKey, StatementRow, StatementsData } from "@/lib/financials";
 import { ErrorPanel, LoadingPanel } from "./ScreenParts";
 import { StockHeader } from "./StockHeader";
@@ -90,6 +90,13 @@ export function FaScreen({ ticker, onOpen }: { ticker: string; onOpen: (command:
 function StatementPanel({ data, statement }: { data: StatementsData; statement: StatementKey }) {
   const shown = data.statements.find((s) => s.key === statement);
   const quarterly = data.period === "quarterly";
+  // The newest period is the right-hand column. When the columns don't all fit
+  // (8 quarters at 1366 px), start scrolled to the right so it is always seen.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [data, statement]);
 
   return (
     <section className={styles.faPanel} aria-label={shown?.title ?? "Statement"}>
@@ -97,12 +104,14 @@ function StatementPanel({ data, statement }: { data: StatementsData; statement: 
       {!shown ? (
         <p className={styles.dim}>{data.symbol} doesn&apos;t report this statement in a form we can read.</p>
       ) : (
-        <div className={styles.tableScroll}>
+        <div ref={scrollRef} className={styles.tableScroll}>
           <table className={styles.faGrid} style={{ minWidth: `${14 + data.years.length * 9}rem` }}>
             <thead>
               <tr className={styles.faReportedRow}>
                 <th />
-                <th colSpan={data.years.length}>Reported</th>
+                <th colSpan={data.years.length}>
+                  <span className={styles.faReportedText}>Reported</span>
+                </th>
               </tr>
             </thead>
             {shown.groups.map((group, g) => (

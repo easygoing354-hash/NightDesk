@@ -5,7 +5,6 @@ const EXAMPLES = [
   ["PORT", "Your TFSA as a pie chart"],
   ["AMD DES", "AMD stock page: chart, stats, EPS, income flow"],
   ["ELF FA", "e.l.f. Beauty: financial statements"],
-  ["CELH CN", "Celsius: latest news"],
   ["AMD EXP", "AMD's latest earnings as a click-through presentation"],
   ["AMD CH", "AMD: five years of quarterly charts"],
   ["AMD COMP", "Compare AMD with two other stocks"],

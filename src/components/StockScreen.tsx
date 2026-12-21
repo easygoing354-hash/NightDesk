@@ -543,8 +543,16 @@ function IncomeSankey({ flow }: { flow: IncomeFlow }) {
       );
       if (flow.netIncome !== null && flow.netIncome <= 0) {
         notes.push({ text: `Net loss ${shortMoney(flow.netIncome)}`, x: cols[3], y: 40, color: PINK });
-      } else if (flow.interestAndOther !== null && flow.interestAndOther < 0) {
-        notes.push({ text: `+${shortMoney(-flow.interestAndOther)} interest + other income`, x: SK_W - 6, y: SK_H - 8, color: GREEN });
+      } else {
+        // Money added on top of operating profit (a tax benefit, interest earned)
+        // isn't a band: it's written in green at the bottom right, so the flow adds up.
+        const extras: string[] = [];
+        if (flow.tax !== null && flow.tax < 0) extras.push(`+${shortMoney(-flow.tax)} tax benefit`);
+        if (flow.interestAndOther !== null && flow.interestAndOther < 0)
+          extras.push(`+${shortMoney(-flow.interestAndOther)} interest + other income`);
+        extras.forEach((text, i) =>
+          notes.push({ text, x: SK_W - 6, y: SK_H - 8 - (extras.length - 1 - i) * 20, color: GREEN }),
+        );
       }
     } else {
       const costs = add({

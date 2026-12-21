@@ -84,6 +84,24 @@ describe("buildIntradayChart", () => {
     expect(chart.first).toBe(101);
   });
 
+  it("ends the 1D chart at the quote's official close", () => {
+    const closeBars = [bar("2026-12-17 15:50:00", 510), bar("2026-12-17 15:55:00", 513.02)];
+    // Quote stamped at 4 pm or later: a 4 pm point at the official close is added.
+    const after = buildIntradayChart("AMD", closeBars, 507.18, "1D", {
+      price: 512.84,
+      t: nyClockSeconds("2026-12-17 16:00:00"),
+    })!;
+    expect(after.last).toBe(512.84);
+    expect(after.points.at(-1)!.t).toBe(nyClockSeconds("2026-12-17 16:00:00"));
+    expect(after.change).toBeCloseTo(5.66, 2);
+    // A quote from another day is ignored.
+    const old = buildIntradayChart("AMD", closeBars, 507.18, "1D", {
+      price: 500,
+      t: nyClockSeconds("2026-12-16 16:00:00"),
+    })!;
+    expect(old.last).toBe(513.02);
+  });
+
   it("ignores a previous close that does not match today's prices", () => {
     expect(buildIntradayChart("AAPL", bars, 300)!.first).toBe(100);
   });

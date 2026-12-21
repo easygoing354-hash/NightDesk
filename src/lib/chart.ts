@@ -134,6 +134,8 @@ export function buildIntradayChart(
   bars: Bar[],
   previousClose: number | null,
   range: IntradayRange = "1D",
+  /** The quote's price and time (New York clock, see toNewYorkClock): the official close after 4 pm. */
+  latest: { price: number; t: number } | null = null,
 ): ChartData | null {
   const valid = bars.filter((b) => {
     if (!Number.isFinite(b.close) || b.close <= 0) return false;
@@ -154,14 +156,33 @@ export function buildIntradayChart(
   const base =
     range === "1D" && previousClose && Math.abs(previousClose / open - 1) < 0.25 ? previousClose : open;
 
-  return summarize(
-    symbol,
-    range,
-    day.map((b) => ({ t: nyClockSeconds(b.date), c: b.close, v: b.volume })),
-    base,
-    day.map((b) => b.high || b.close),
-    day.map((b) => b.low || b.close),
-  );
+  const points = day.map((b) => ({ t: nyClockSeconds(b.date), c: b.close, v: b.volume }));
+  const highs = day.map((b) => b.high || b.close);
+  const lows = day.map((b) => b.low || b.close);
+
+  // The last five-minute bar ends on the last trade, which can differ from the
+  // official close (the closing auction). When the quote is for the same day,
+  // the 1D chart ends at the quote's price, so it matches the key stats.
+  const lastDay = day[day.length - 1].date.slice(0, 10);
+  if (
+    range === "1D" &&
+    latest &&
+    latest.price > 0 &&
+    Math.abs(latest.price / points[points.length - 1].c - 1) < 0.25 &&
+    new Date(latest.t * 1000).toISOString().slice(0, 10) === lastDay
+  ) {
+    const close = nyClockSeconds(`${lastDay} 16:00:00`);
+    const t = Math.min(latest.t, close);
+    if (t > points[points.length - 1].t) {
+      points.push({ t, c: latest.price, v: 0 });
+      highs.push(latest.price);
+      lows.push(latest.price);
+    } else {
+      points[points.length - 1] = { ...points[points.length - 1], c: latest.price };
+    }
+  }
+
+  return summarize(symbol, range, points, base, highs, lows);
 }
 
 /** Seconds since 1970 → the same moment on a New York clock, stored as if UTC. */

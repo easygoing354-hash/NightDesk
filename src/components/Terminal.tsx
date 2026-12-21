@@ -10,7 +10,6 @@ import { isCrypto } from "@/lib/crypto";
 import { withActiveView, type PanelView } from "@/lib/panels";
 import type { Suggestion } from "@/lib/search";
 import { Clock } from "./Clock";
-import { CnScreen } from "./CnScreen";
 import { CryptoScreen } from "./CryptoScreen";
 import { EarningsAlerts } from "./EarningsAlerts";
 import { LoadedTicker } from "./LoadedTicker";
@@ -94,6 +93,7 @@ export function Terminal() {
   // Position while scrolling through history with ↑/↓; -1 = not browsing.
   const [historyIndex, setHistoryIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   // Ticker suggestions for what is being typed, e.g. "APP" → AAPL, APP, APPN.
   const [suggestions, setSuggestions] = useState<{ query: string; list: Suggestion[] }>({
     query: "",
@@ -128,6 +128,11 @@ export function Terminal() {
       controller.abort();
     };
   }, [query]);
+
+  // A new screen or ticker starts at the top, not where the last one was scrolled to.
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [view.fn, view.ticker]);
 
   // Typing anywhere on the page goes to the command bar.
   useEffect(() => {
@@ -331,7 +336,7 @@ export function Terminal() {
       <EarningsAlerts onOpen={run} />
 
       {/* One panel only: the 2- and 4-panel layouts were taken out. */}
-      <main className={styles.panel}>
+      <main ref={mainRef} className={styles.panel}>
         <PanelScreen view={view} onOpen={run} active />
       </main>
 
@@ -368,7 +373,6 @@ function PanelScreen({
       {view.fn === "DES" && view.ticker && !isCrypto(view.ticker) && <StockScreen ticker={view.ticker} onOpen={onOpen} />}
       {view.fn === "DES" && view.ticker && isCrypto(view.ticker) && <CryptoScreen ticker={view.ticker} />}
       {view.fn === "FA" && view.ticker && <FaScreen ticker={view.ticker} onOpen={onOpen} />}
-      {view.fn === "CN" && view.ticker && <CnScreen ticker={view.ticker} />}
       {view.fn === "EXP" && view.ticker && <ExpScreen ticker={view.ticker} active={active} />}
       {view.fn === "CH" && view.ticker && <ChartsScreen ticker={view.ticker} onOpen={onOpen} />}
       {view.fn === "COMP" && <CompareScreen key={view.ticker ?? ""} ticker={view.ticker} />}

@@ -12,6 +12,7 @@ import {
   type Series,
 } from "@/lib/charts";
 import { isTicker } from "@/lib/commands";
+import { isCrypto } from "@/lib/crypto";
 import { formatPrice, type DesData } from "@/lib/des";
 import { ChartCard, ChartSwitch, FundChart, type ChartSeries } from "./FundChart";
 import { ErrorPanel, LoadingPanel } from "./ScreenParts";
@@ -55,7 +56,8 @@ const signed = (v: number | null, f: (v: number) => string) =>
 /** CH: five years of a company's quarterly figures as charts. */
 export function ChartsScreen({ ticker, onOpen }: { ticker: string; onOpen: Open }) {
   const state = useApi<ChartsData>(`/api/charts/${encodeURIComponent(ticker)}`);
-  const des = useApi<DesData>(`/api/des/${encodeURIComponent(ticker)}`, 60_000);
+  // BTC and ETH are also the tickers of stock-market funds: don't show a fund's price for a coin.
+  const des = useApi<DesData>(isCrypto(ticker) ? null : `/api/des/${encodeURIComponent(ticker)}`, 60_000);
   const live = des.status === "ready" ? des.data : null;
 
   return (
@@ -182,6 +184,7 @@ function Charts({ data }: { data: ChartsData }) {
   const versus = (now: number | null, med: number | null) => change(med, now);
   const capexTtm = last(d.ttm.capex);
   const revenueTtm = last(d.ttm.revenue);
+  const rndTtm = d.ttm.rnd.at(-1) ?? null;
 
   const marginSeries: (ChartSeries & { key: string })[] = [
     { key: "gross", name: "Gross", color: GREEN, values: cut(d.margins.gross), kind: "line" },
@@ -451,7 +454,8 @@ function Charts({ data }: { data: ChartsData }) {
           stats={[
             ["CapEx (TTM)", show(capexTtm, money)],
             ["CapEx % rev", show(capexTtm !== null && revenueTtm ? (capexTtm / revenueTtm) * 100 : null, pct)],
-            ["R&D % rev", show(last(d.ttm.rnd) !== null && revenueTtm ? (last(d.ttm.rnd)! / revenueTtm) * 100 : null, pct)],
+            // Only R&D reported for the latest quarters: a company that stopped reporting it shows "—".
+            ["R&D % rev", show(rndTtm !== null && rndTtm > 0 && revenueTtm ? (rndTtm / revenueTtm) * 100 : null, pct)],
             ["4y avg CapEx", show(averageOf(cut(d.capexIntensity).slice(-16)), pct)],
           ]}
         >

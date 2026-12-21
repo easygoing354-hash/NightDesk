@@ -38,18 +38,20 @@ describe("panels", () => {
         views: [
           { fn: "GP", ticker: "AMD" },
           { fn: "HELP", ticker: null },
+          { fn: "CN", ticker: "CELH" }, // company news was removed
         ],
       }),
     );
     expect(saved.views[0]).toEqual({ fn: "DES", ticker: "AMD" });
     expect(saved.views[1]).toEqual({ fn: null, ticker: null });
+    expect(saved.views[2]).toEqual({ fn: "DES", ticker: "CELH" });
   });
 
   it("changes layout and the active panel's view", () => {
     const four = withLayout({ ...DEFAULT_PANELS, layout: 4, active: 3 }, 2);
     expect(four.active).toBe(0);
-    const changed = withActiveView(four, { fn: "CN", ticker: "CELH" });
-    expect(changed.views[0]).toEqual({ fn: "CN", ticker: "CELH" });
+    const changed = withActiveView(four, { fn: "FA", ticker: "CELH" });
+    expect(changed.views[0]).toEqual({ fn: "FA", ticker: "CELH" });
     expect(changed.views[1]).toEqual(DEFAULT_PANELS.views[1]);
   });
 });

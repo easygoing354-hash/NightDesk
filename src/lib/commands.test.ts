@@ -79,6 +79,12 @@ describe("parseCommand", () => {
     expect(command.kind === "error" && command.message).toBe("Unknown function: XYZ, e.g. AAPL DES");
   });
 
+  it("opens the stock page for the removed company news command", () => {
+    expect(parseCommand("AMD CN", null)).toEqual({ kind: "function", fn: "DES", ticker: "AMD", typedTicker: true });
+    expect(parseCommand("CN", "ORCL", "FA")).toEqual({ kind: "function", fn: "DES", ticker: "ORCL", typedTicker: false });
+    expect(parseCommand("BTC CN", null)).toMatchObject({ fn: "DES", ticker: "BTC" });
+  });
+
   it("rejects unknown functions and junk", () => {
     expect(parseCommand("AAPL XYZ", null)).toMatchObject({ kind: "error" });
     expect(parseCommand("", null)).toMatchObject({ kind: "error" });
@@ -88,7 +94,7 @@ describe("parseCommand", () => {
 
   describe("a ticker typed alone", () => {
     it("keeps the stock screen you are on", () => {
-      for (const fn of ["DES", "FA", "CH", "CN", "EXP", "PROJ"] as const) {
+      for (const fn of ["DES", "FA", "CH", "EXP", "PROJ"] as const) {
         expect(parseCommand("msft", "AAPL", fn)).toEqual({
           kind: "function",
           fn,

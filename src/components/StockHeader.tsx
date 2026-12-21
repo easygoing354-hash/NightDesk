@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { isTicker } from "@/lib/commands";
+import { CRYPTO, isCrypto, type CryptoData } from "@/lib/crypto";
 import { formatBig, formatPrice, type DesData } from "@/lib/des";
 import styles from "./Terminal.module.css";
 import { useApi } from "./useApi";
@@ -20,8 +21,13 @@ export function StockHeader({
   fn: string;
   onOpen: (command: string) => void;
 }) {
-  const state = useApi<DesData>(`/api/des/${encodeURIComponent(ticker)}`, 60_000);
+  // BTC and ETH are also the tickers of stock-market funds: for them, show the
+  // coin's own price (Coinbase), not the fund's price and market cap.
+  const crypto = isCrypto(ticker);
+  const state = useApi<DesData>(crypto ? null : `/api/des/${encodeURIComponent(ticker)}`, 60_000);
+  const coinState = useApi<CryptoData>(crypto ? `/api/crypto/${ticker}` : null, 15_000);
   const des = state.status === "ready" ? state.data : null;
+  const coin = coinState.status === "ready" ? coinState.data : null;
   const [search, setSearch] = useState("");
 
   function submit(e: FormEvent) {
@@ -49,14 +55,26 @@ export function StockHeader({
           </button>
         </form>
         <h1 className={styles.stockHeaderTicker}>{ticker}</h1>
-        {des?.name && <div className={styles.stockHeaderName}>{des.name}</div>}
+        {crypto ? (
+          <div className={styles.stockHeaderName}>{CRYPTO[ticker].name}</div>
+        ) : (
+          des?.name && <div className={styles.stockHeaderName}>{des.name}</div>
+        )}
         <div className={styles.stockHeaderStats}>
-          <span>
-            STOCK PRICE <b>{des ? `$${formatPrice(des.price)}` : "—"}</b>
-          </span>
-          <span>
-            MKT CAP <b>{des ? formatBig(des.marketCap) : "—"}</b>
-          </span>
+          {crypto ? (
+            <span>
+              {CRYPTO[ticker].name.toUpperCase()} PRICE <b>{coin ? `$${formatPrice(coin.price)}` : "—"}</b>
+            </span>
+          ) : (
+            <>
+              <span>
+                STOCK PRICE <b>{des ? `$${formatPrice(des.price)}` : "—"}</b>
+              </span>
+              <span>
+                MKT CAP <b>{des ? formatBig(des.marketCap) : "—"}</b>
+              </span>
+            </>
+          )}
         </div>
       </div>
       <div className={styles.stockHeaderLogo}>
