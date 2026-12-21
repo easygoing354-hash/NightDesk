@@ -10,7 +10,7 @@
 - API keys never go in browser code: call data providers from server-side route
   handlers and read keys from environment variables.
 - Data (all server only):
-  - Finnhub via `src/lib/finnhub.ts` (key in `FINNHUB_API_KEY`): quotes, profile, news, search.
+  - Finnhub via `src/lib/finnhub.ts` (key in `FINNHUB_API_KEY`): quotes, profile, search.
   - Twelve Data via `src/lib/twelvedata.ts` (key in `TWELVEDATA_API_KEY`, 800 calls/day,
     8/minute): 1D/1W five-minute prices for the price chart (`/api/gp`, used by the stock
     page and the crypto card), and the five-year daily prices for that chart and CH

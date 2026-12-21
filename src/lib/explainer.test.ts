@@ -80,6 +80,41 @@ describe("explainer", () => {
   });
 });
 
+describe("explainer with a company's own fiscal calendar", () => {
+  // Oracle-like: quarters end Aug 31, Nov 30, Feb 28, May 31; Finnhub dates them by calendar.
+  const oracle: FinancialsData = {
+    ...fa,
+    years: [
+      { label: "Q4 FY2026", end: "2026-05-31" },
+      { label: "Q1 FY2027", end: "2026-08-31" },
+      { label: "Q2 FY2027", end: "2026-11-30" },
+    ],
+    sections: fa.sections.map((s) => ({ ...s, rows: s.rows.map((r) => ({ ...r, values: r.values.slice(-3) })) })),
+  };
+  const data = buildExplainer(
+    oracle,
+    [{ period: "2026-12-31", actual: 1.6, estimate: 1.5 }],
+    [],
+    [{ label: "FY2025", value: 0, partial: false }],
+  )!;
+  const scene = (kind: string) => data.scenes.find((s) => s.kind === kind)!;
+
+  it("dates the beat by the company's quarter end, not the calendar quarter", () => {
+    expect(scene("beat").caption).toContain("the quarter ending November 30, 2026");
+    expect(scene("beat").caption).not.toContain("December 31");
+  });
+
+  it("says when acquisitions aren't reported for the latest years", () => {
+    expect(scene("deals").caption).toContain("paid no cash for other businesses in FY2025");
+    expect(scene("deals").caption).toContain("for FY2026 and later don't report this figure");
+  });
+
+  it("leaves the date out when no filed quarter matches the estimate", () => {
+    const far = buildExplainer(oracle, [{ period: "2027-06-30", actual: 1, estimate: 1 }], [], [])!;
+    expect(far.scenes.find((s) => s.kind === "beat")!.caption).toContain("for the latest quarter");
+  });
+});
+
 describe("completed deals", () => {
   it("keeps recent 8-Ks with item 2.01", () => {
     const deals = completedDeals(

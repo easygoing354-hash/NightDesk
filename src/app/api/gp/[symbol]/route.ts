@@ -6,6 +6,7 @@ import {
   buildRollingDayChart,
   candlesToDailyBars,
   isChartRange,
+  toNewYorkClock,
   type ChartData,
 } from "@/lib/chart";
 import { getCandles, getDailyCandles, type CoinbaseCandle } from "@/lib/coinbase";
@@ -67,10 +68,11 @@ export async function GET(
         bars = await getIntradayBars(symbol);
         intraday.set(symbol, bars);
       }
-      const previousClose = await getQuote(symbol)
-        .then((q) => (q.pc > 0 ? q.pc : null))
-        .catch(() => null);
-      chart = buildIntradayChart(symbol, bars, previousClose, range);
+      const quote = await getQuote(symbol).catch(() => null);
+      const previousClose = quote && quote.pc > 0 ? quote.pc : null;
+      // The quote's price ends the 1D chart, so it matches the key stats' close.
+      const latest = quote && quote.c > 0 && quote.t > 0 ? { price: quote.c, t: toNewYorkClock(quote.t) } : null;
+      chart = buildIntradayChart(symbol, bars, previousClose, range, latest);
     } else {
       chart = buildDailyChart(symbol, await getFiveYearHistory(symbol), range);
     }

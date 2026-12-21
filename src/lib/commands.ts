@@ -5,7 +5,7 @@
 
 import { isCrypto } from "./crypto";
 
-export type FunctionCode = "DES" | "FA" | "CN" | "W" | "PORT" | "MKT" | "EXP" | "PROJ" | "CH" | "COMP";
+export type FunctionCode = "DES" | "FA" | "W" | "PORT" | "MKT" | "EXP" | "PROJ" | "CH" | "COMP";
 
 export interface FunctionInfo {
   code: FunctionCode;
@@ -26,12 +26,6 @@ export const FUNCTIONS: Record<FunctionCode, FunctionInfo> = {
     code: "FA",
     name: "Financial Analysis",
     description: "Income statement, balance sheet, cash flow",
-    needsTicker: true,
-  },
-  CN: {
-    code: "CN",
-    name: "Company News",
-    description: "Latest headlines for the company",
     needsTicker: true,
   },
   EXP: {
@@ -105,6 +99,8 @@ const ALIASES: Record<string, FunctionCode> = {
   CHARTS: "CH",
   COMPARE: "COMP",
   STOCK: "DES",
+  // Company news was removed: its old command opens the stock page.
+  CN: "DES",
 };
 
 /** Removed functions: typing one says where its screen went. */

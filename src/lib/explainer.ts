@@ -238,10 +238,18 @@ export function buildExplainer(
     const estimate = latest.estimate!;
     const surprise = estimate !== 0 ? ((actual - estimate) / Math.abs(estimate)) * 100 : 0;
     const verdict = Math.abs(surprise) < 1 ? "In line" : surprise > 0 ? "Beat" : "Miss";
+    // Finnhub names the quarter by calendar (Oracle's Nov 30 quarter comes as Dec 31),
+    // so the date comes from the company's own filings: its quarter within a month and a half.
+    const reportedQuarterEnd = fa.years
+      .map((y) => y.end)
+      .filter((end) => Math.abs(days(end, latest.period)) <= 46)
+      .sort((a, b) => Math.abs(days(a, latest.period)) - Math.abs(days(b, latest.period)))[0];
     scenes.push({
       kind: "beat",
       title: verdict === "In line" ? "Right on expectations" : verdict === "Beat" ? "It beat expectations" : "It missed expectations",
-      caption: `Before the report, analysts expected earnings of $${estimate.toFixed(2)} a share for the quarter ending ${longDate(latest.period)}. ${company} reported $${actual.toFixed(2)}${
+      caption: `Before the report, analysts expected earnings of $${estimate.toFixed(2)} a share for ${
+        reportedQuarterEnd ? `the quarter ending ${longDate(reportedQuarterEnd)}` : "the latest quarter"
+      }. ${company} reported $${actual.toFixed(2)}${
         verdict === "In line" ? ", about what was expected" : `, ${pct(surprise)} ${surprise > 0 ? "above" : "below"} the estimate`
       }. Stocks often move more on this surprise than on the result itself. (Analysts' figures can leave out one-off items, so they can differ from the filing.)`,
       actual,
@@ -297,6 +305,14 @@ export function buildExplainer(
   // 8. Buying other companies.
   const paid = acquisitions.filter((y) => y.value > 0);
   const totalPaid = paid.reduce((sum, y) => sum + y.value, 0);
+  // The last finished fiscal year: this one after a Q4, else the one before.
+  const fiscal = /^Q(\d) FY(\d{4})$/.exec(quarter);
+  const lastFullYear = fiscal ? Number(fiscal[2]) - (fiscal[1] === "4" ? 0 : 1) : null;
+  const newestListed = acquisitions.length > 0 ? Number(/FY(\d{4})/.exec(acquisitions.at(-1)!.label)?.[1]) : null;
+  const stale =
+    lastFullYear !== null && newestListed !== null && newestListed < lastFullYear
+      ? ` Its filings for FY${newestListed + 1} and later don't report this figure, so there's no newer number.`
+      : "";
   scenes.push({
     kind: "deals",
     title: "Buying other companies",
@@ -306,7 +322,7 @@ export function buildExplainer(
         : totalPaid > 0
           ? `${company} paid ${paid.map((y) => `${money(y.value)} in ${y.label}`).join(", ")} in cash for other businesses (after the cash those businesses held). Deals paid in shares aren't in these numbers.`
           : `${company} paid no cash for other businesses in ${acquisitions.map((y) => y.label).join(", ")}.`
-    } ${
+    }${stale} ${
       deals.length > 0
         ? `It filed ${deals.length === 1 ? "one notice" : `${deals.length} notices`} of a completed deal (buying or selling a business) in the last three years; open one to read it.`
         : "It filed no notice of a completed purchase or sale of a business in the last three years."

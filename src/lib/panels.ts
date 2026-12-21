@@ -37,8 +37,9 @@ function parseView(value: unknown, fallback: PanelView): PanelView {
   const saved = value as Record<string, unknown>;
   const ticker = saved.ticker;
   // Removed or renamed functions: EQS (the old stock screener) became MKT,
-  // GP (price chart) shows the stock page, HELP shows home.
-  const fn = saved.fn === "EQS" ? "MKT" : saved.fn === "GP" ? "DES" : saved.fn === "HELP" ? null : saved.fn;
+  // GP (price chart) and the removed company news show the stock page, HELP shows home.
+  const fn =
+    saved.fn === "EQS" ? "MKT" : saved.fn === "GP" || saved.fn === "CN" ? "DES" : saved.fn === "HELP" ? null : saved.fn;
   const validFn = fn === null || (typeof fn === "string" && fn in FUNCTIONS);
   const validTicker = ticker === null || (typeof ticker === "string" && isTicker(ticker));
   if (!validFn || !validTicker) return fallback;

@@ -112,24 +112,6 @@ export function getMetrics(symbol: string) {
   return call<FinnhubMetrics>("/stock/metric", { symbol, metric: "all" });
 }
 
-/** One headline from /company-news. */
-export interface FinnhubNewsItem {
-  category?: string;
-  datetime: number; // unix seconds
-  headline: string;
-  id: number;
-  image?: string;
-  related?: string;
-  source?: string;
-  summary?: string;
-  url: string;
-}
-
-/** Company news between two dates (YYYY-MM-DD). */
-export function getCompanyNews(symbol: string, from: string, to: string) {
-  return call<FinnhubNewsItem[]>("/company-news", { symbol, from, to });
-}
-
 /** Raw /search answer, used for ticker suggestions. */
 export interface FinnhubSearch {
   count: number;
@@ -138,11 +120,6 @@ export interface FinnhubSearch {
 
 export function searchSymbols(q: string) {
   return call<FinnhubSearch>("/search", { q, exchange: "US" });
-}
-
-/** General market news by category ("general", "crypto", ...). */
-export function getMarketNews(category: string) {
-  return call<FinnhubNewsItem[]>("/news", { category });
 }
 
 /** Earnings per share, reported vs analysts' average estimate, for recent quarters. */
