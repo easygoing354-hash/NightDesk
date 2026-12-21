@@ -13,12 +13,12 @@
   position: relative;
   overflow: hidden;
   display: grid;
-  grid-template-rows: auto auto auto auto auto 1fr auto;
+  grid-template-rows: auto auto auto auto auto 1fr;
   height: 100dvh;
   background:
     /* A small, faint moon, top left: dim enough that text over it stays easy to read. */
     radial-gradient(
-      circle at 22% 35%,
+      circle at 6% 30%,
       rgba(246, 240, 222, 0.4) 0 9px,
       rgba(246, 240, 222, 0.08) 11px,
       rgba(246, 240, 222, 0.025) 35px,
@@ -220,7 +220,7 @@
   display: flex;
   align-items: center;
   gap: 1rem 2rem;
-  padding: 1.2rem 2.5rem;
+  padding: 0.35rem 2.5rem;
   border-bottom: 1px solid var(--line);
 }
 
@@ -296,9 +296,9 @@
   display: flex;
   align-items: center;
   gap: 0.8rem;
-  margin: 1.4rem 2.5rem 0;
+  margin: 0.7rem 2.5rem 0;
   padding: 0 0 0 1rem;
-  min-height: 3.2rem;
+  min-height: 2.6rem;
   background: #0c0818;
   border: 1px solid rgba(255, 79, 163, 0.45);
   box-shadow: 0 0 18px rgba(255, 79, 163, 0.18);
@@ -348,9 +348,22 @@
 }
 
 .message {
-  padding: 0.5rem 2.5rem 0;
+  flex: 1;
+  padding: 0.35rem 0 0 2.5rem;
   font-size: 0.8rem;
-  min-height: 1.6rem;
+  min-height: 1.4rem;
+}
+
+/* The loaded stock and the clock sit at the right of the message row. */
+.messageRow .loaded {
+  flex: 0 1 auto;
+  padding-top: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.messageRow .clock {
+  padding-top: 0.35rem;
+  font-size: 0.8rem;
 }
 
 /* ---- Main panel ------------------------------------------------------- */
@@ -518,7 +531,7 @@
 
 /* Every screen sits in a centered column, with even space on both sides (like 1000xStocks). */
 .screen {
-  max-width: 62rem;
+  max-width: 71rem; /* about 1065 px: the width of 1000xStocks' column on this screen */
   margin-inline: auto;
 }
 
@@ -599,50 +612,46 @@
 
 /* ---- Function strip --------------------------------------------------- */
 
-.functionStrip {
+/* The functions, as a menu in the top bar (like 1000xStocks). */
+.navMenu {
   display: flex;
-  gap: 0.6rem;
-  padding: 0 2.5rem 1.5rem;
-  overflow-x: auto;
+  margin-left: auto;
+  gap: 0.2rem;
 }
 
-.functionKey {
-  flex: 1;
-  min-width: 6.5rem;
-  min-height: 3.2rem;
+.navItem {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.15rem;
-  padding: 0.4rem 0.7rem;
-  background: var(--panel);
+  gap: 0.1rem;
+  padding: 0.45rem 0.7rem 0.4rem;
+  background: none;
   color: #b6abd3;
-  border: 1px solid var(--line);
+  border: none;
+  border-bottom: 2px solid transparent;
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.functionKey:hover {
-  border-color: rgba(255, 138, 216, 0.6);
+.navItem:hover {
+  color: #ffe0f4;
+}
+
+.navItemActive,
+.navItemActive:hover {
   color: var(--gold);
+  border-bottom-color: var(--gold);
+  text-shadow: 0 0 10px rgba(255, 138, 216, 0.5);
 }
 
-.functionKeyActive,
-.functionKeyActive:hover {
-  background: var(--gold);
-  border-color: var(--gold);
-  color: #1a0718;
-  box-shadow: 0 0 24px rgba(255, 138, 216, 0.45);
-}
-
-.functionCode {
+.navCode {
   font-family: var(--font-display), sans-serif;
   font-size: 0.75rem;
   letter-spacing: 0.3em;
 }
 
-.functionName {
+.navName {
   font-size: 0.65rem;
   opacity: 0.75;
 }
@@ -1955,7 +1964,6 @@
 /* ---------- PROJ: projection ---------- */
 
 .projScreen {
-  max-width: 72rem;
 }
 
 /* Like 1000xStocks: ticker, search and price on one centered line, the stats
@@ -2465,7 +2473,6 @@
 /* ---------- FA: financial statements ---------- */
 
 .faScreen {
-  max-width: 76rem;
 }
 
 .faSwitches {
@@ -2614,7 +2621,6 @@
 /* ---------- CH: fundamental charts ---------- */
 
 .chartsScreen {
-  max-width: 82rem;
 }
 
 .chartsHeader {
@@ -2971,7 +2977,6 @@
 /* ---------- COMP: compare ---------- */
 
 .compareScreen {
-  max-width: 80rem;
 }
 
 .comparePicker {
@@ -3090,6 +3095,14 @@
   color: #f2f5f7;
 }
 
+/* Long names end in "…" on one line, like 1000xStocks; the full name shows on hover. */
+.compareLabel > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .compareHelp {
   border-color: rgba(242, 245, 247, 0.6);
   color: #f2f5f7;
@@ -3121,7 +3134,6 @@
 /* ---- Stock page (DES) --------------------------------------------------- */
 
 .stockScreen {
-  max-width: 82rem;
 }
 
 .stockScreen .chartGrid {

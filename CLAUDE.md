@@ -56,7 +56,8 @@
   - `FINNHUB_BASE_URL`, `FMP_BASE_URL`, `TWELVEDATA_BASE_URL`, `SEC_BASE_URL`, `COINBASE_BASE_URL`, `ALPHAVANTAGE_BASE_URL` can point at a stand-in server
     for local testing.
 - Computer only (a Chromebook, about 1366 px wide): no phone or narrow-screen layouts.
-  Screens sit in a centered column (`.screen` max-width 62rem, like 1000xStocks).
+  Layout like 1000xStocks: the functions are a menu in the top bar (no bottom row of keys), and
+  every screen sits in one centered column (`.screen` max-width 71rem, no per-screen widths).
   One panel only: the PANELS 1 · 2 · 4 buttons were removed (saved panel data is still read).
   Text: base font 15px, with the smaller label sizes from before 2026-12-20 (the owner found
   17px too cramped, "smushed"). Don't enlarge text without being asked.
