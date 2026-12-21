@@ -6,6 +6,8 @@ import {
   addTicker,
   parseWatchlist,
   removeTicker,
+  tickersInTab,
+  watchTabs,
   withDriveList,
 } from "./watchlist";
 
@@ -28,6 +30,15 @@ describe("watchlist", () => {
     expect(merged).toHaveLength(DRIVE_WATCHLIST.length + 1);
     expect(DEFAULT_WATCHLIST).not.toContain("SPY");
     expect(DEFAULT_WATCHLIST.length).toBeLessThanOrEqual(MAX_WATCHLIST);
+  });
+
+  it("splits the list into tabs: holdings, sectors, other, all", () => {
+    const list = ["BTC", "AMD", "ELF", "NVDA", "JPM"];
+    expect(watchTabs(list)).toEqual(["Holdings", "Semiconductors", "Financials & fintech", "Mag 7", "Other", "All"]);
+    expect(tickersInTab(list, "Holdings")).toEqual(["AMD", "ELF"]);
+    expect(tickersInTab(list, "Semiconductors")).toEqual(["AMD", "NVDA"]);
+    expect(tickersInTab(list, "Other")).toEqual(["BTC"]);
+    expect(tickersInTab(list, "All")).toEqual(list);
   });
 
   it("removes", () => {
