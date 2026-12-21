@@ -297,7 +297,7 @@
 }
 
 .prompt {
-  color: var(--gold-deep);
+  color: var(--violet-text);
 }
 
 .commandInput {
@@ -536,7 +536,7 @@
   font-weight: 400;
   font-size: 0.8rem;
   letter-spacing: 0.35em;
-  color: var(--gold-deep);
+  color: var(--violet-text);
   text-transform: uppercase;
 }
 
@@ -981,7 +981,7 @@
 .sectorCaret {
   display: inline-block;
   width: 1.1rem;
-  color: var(--gold-deep);
+  color: var(--violet-text);
 }
 
 .sectorName {
@@ -3152,7 +3152,7 @@
   font-size: 0.8rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--gold-deep);
+  color: var(--violet-text);
 }
 
 .notFoundList {

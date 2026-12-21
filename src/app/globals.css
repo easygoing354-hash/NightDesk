@@ -7,6 +7,8 @@
   --dim: #bdb4dc;
   --gold: #ff6ec7;
   --gold-deep: #7b2ff7;
+  /* A lighter violet for small text: --gold-deep is too dark to read on the navy. */
+  --violet-text: #b08cff;
   --up: #7fe0c4;
   --down: #e0705a;
   --neon: #2de2e6;
