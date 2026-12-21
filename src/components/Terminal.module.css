@@ -516,8 +516,10 @@
   padding: 1.6rem 2.5rem;
 }
 
+/* Every screen sits in a centered column, with even space on both sides (like 1000xStocks). */
 .screen {
   max-width: 62rem;
+  margin-inline: auto;
 }
 
 .screen p {
@@ -1956,13 +1958,20 @@
   max-width: 72rem;
 }
 
+/* Like 1000xStocks: ticker, search and price on one centered line, the stats
+   box centered under it, the logo on the right. */
 .projHeader {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   margin-bottom: 1.4rem;
 }
 
 .projTop {
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 1rem 1.6rem;
 }
@@ -2012,7 +2021,6 @@
 }
 
 .projPrice {
-  margin-left: auto;
   font-family: var(--font-display), sans-serif;
   font-size: 2.2rem;
   font-variant-numeric: tabular-nums;
@@ -2021,6 +2029,9 @@
 }
 
 .projLogo {
+  position: absolute;
+  top: 0;
+  right: 0;
   width: 3.2rem;
   height: 3.2rem;
   object-fit: contain;
@@ -2033,14 +2044,21 @@
 .projStats {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem 2.2rem;
+  justify-content: center;
   margin-top: 1rem;
-  padding: 0.7rem 1rem;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
+  background: rgba(8, 4, 14, 0.6);
   font-size: 0.75rem;
   letter-spacing: 0.08em;
   color: var(--dim);
+}
+
+.projStats > span {
+  padding: 0.6rem 1rem;
+}
+
+.projStats > span + span {
+  border-left: 1px solid var(--line);
 }
 
 .projStats b {

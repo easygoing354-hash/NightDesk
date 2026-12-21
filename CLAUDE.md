@@ -47,7 +47,8 @@
     bar): Finnhub `/calendar/earnings` for the PORTFOLIO tickers; reports in the next 14 days
     or results from the last 3. Closed alerts are remembered in the browser
     (`nightdesk.alertsClosed`).
-  - Watchlist (`W`, browser storage): up to 200 tickers; `/api/quotes` refreshes at most 40
+  - Watchlist (`W`, browser storage): up to 200 tickers, shown in sector tabs (`WATCH_GROUPS`
+    in `src/lib/watchlist.ts`; only the open tab is fetched); `/api/quotes` refreshes at most 40
     a request, oldest first, so long lists update in turns. The Webull "Drive" list is
     `DRIVE_WATCHLIST` in `src/lib/watchlist.ts`, added once per browser (SPY taken out).
   - `PORTFOLIO` (server only) holds the TFSA as `SYMBOL:shares:cost,...`. Show
@@ -55,6 +56,7 @@
   - `FINNHUB_BASE_URL`, `FMP_BASE_URL`, `TWELVEDATA_BASE_URL`, `SEC_BASE_URL`, `COINBASE_BASE_URL`, `ALPHAVANTAGE_BASE_URL` can point at a stand-in server
     for local testing.
 - Computer only (a Chromebook, about 1366 px wide): no phone or narrow-screen layouts.
+  Screens sit in a centered column (`.screen` max-width 62rem, like 1000xStocks).
   One panel only: the PANELS 1 · 2 · 4 buttons were removed (saved panel data is still read).
   Text: base font 15px, with the smaller label sizes from before 2026-12-20 (the owner found
   17px too cramped, "smushed"). Don't enlarge text without being asked.

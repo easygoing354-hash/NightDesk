@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { formatPrice, formatSigned } from "@/lib/des";
-import type { WatchQuote } from "@/lib/watchlist";
+import { HOLDINGS_TAB, tickersInTab, watchTabs, type WatchQuote } from "@/lib/watchlist";
 import { ErrorPanel, ScreenTags, directionClass } from "./ScreenParts";
 import { Flash } from "./Flash";
 import styles from "./Terminal.module.css";
@@ -10,7 +11,12 @@ import { removeFromWatchlist, useWatchlist } from "./watchlistStore";
 
 /** W: saved tickers with live prices. Click a ticker to open it. */
 export function WatchlistScreen({ onOpen }: { onOpen: (command: string) => void }) {
-  const list = useWatchlist();
+  const all = useWatchlist();
+  // One sector tab at a time, so the list is short and only its prices are fetched.
+  const tabs = watchTabs(all);
+  const [picked, setPicked] = useState(HOLDINGS_TAB);
+  const tab = tabs.includes(picked) ? picked : tabs[0];
+  const list = tickersInTab(all, tab);
   const state = useApi<{ quotes: WatchQuote[] }>(
     list.length ? `/api/quotes?symbols=${list.map(encodeURIComponent).join(",")}` : null,
     60_000,
@@ -24,14 +30,30 @@ export function WatchlistScreen({ onOpen }: { onOpen: (command: string) => void 
       <ScreenTags parts={["W", "Watchlist"]} />
       <p className={styles.asOf}>
         Add with <span className={styles.accent}>TICKER W</span> (e.g. TSLA W) · click a ticker
-        to open it · saved in this browser · a long list refreshes in turns, every few minutes
+        to open it · saved in this browser · All refreshes in turns
       </p>
+
+      {all.length > 0 && (
+        <div className={styles.tabs} role="tablist" aria-label="Watchlist groups">
+          {tabs.map((t) => (
+            <button
+              key={t}
+              role="tab"
+              aria-selected={t === tab}
+              className={`${styles.tab} ${t === tab ? styles.tabActive : ""}`}
+              onClick={() => setPicked(t)}
+            >
+              {t} <span className={styles.dim}>{tickersInTab(all, t).length}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {state.status === "error" && list.length > 0 && (
         <ErrorPanel title="Watchlist" message={state.message} />
       )}
 
-      {list.length === 0 ? (
+      {all.length === 0 ? (
         <div className={styles.comingSoon}>
           <p className={styles.dim}>Your watchlist is empty. Type e.g. AAPL W to add Apple.</p>
         </div>
