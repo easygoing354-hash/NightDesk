@@ -68,7 +68,7 @@ export interface ExplainerData {
   scenes: Scene[];
 }
 
-/** One quarter from Finnhub's /stock/earnings: earnings per share, reported vs expected. */
+/** One quarter's earnings per share, reported vs expected (the same source as the stock page's EPS chart). */
 export interface EarningsSurprise {
   period: string;
   actual: number | null;

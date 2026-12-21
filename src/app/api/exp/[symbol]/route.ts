@@ -7,7 +7,7 @@ import { isCrypto } from "@/lib/crypto";
 import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
 import { buildExplainer, completedDeals, type EarningsSurprise, type ExplainerData } from "@/lib/explainer";
 import { acquisitionsByYear, buildFinancials } from "@/lib/financials";
-import { getEarningsSurprises } from "@/lib/finnhub";
+import { getEps } from "@/lib/eps-server";
 import { cikFor, getCompanyFacts, getRecentFilings } from "@/lib/sec";
 
 // Reports come out four times a year, so answers are kept for six hours.
@@ -42,7 +42,7 @@ export async function GET(
     // Estimates and the deal list are extras: the explainer works without them.
     const [facts, earnings, filings] = await Promise.all([
       getCompanyFacts(cik),
-      getEarningsSurprises(symbol).catch((): EarningsSurprise[] => []),
+      getEps(symbol).catch((): EarningsSurprise[] => []),
       getRecentFilings(cik).catch(() => null),
     ]);
     const fa = buildFinancials(symbol, facts, "quarterly");

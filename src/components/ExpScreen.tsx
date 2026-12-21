@@ -33,7 +33,7 @@ export function ExpScreen({
 }
 
 const FOOTNOTE =
-  "Data: SEC filings (10-Q, 10-K, 8-K) · analysts' estimates from Finnhub · an explainer, not investment advice";
+  "Data: SEC filings (10-Q, 10-K, 8-K) · analysts' estimates from Alpha Vantage (else Finnhub), as on the stock page · an explainer, not investment advice";
 
 /** How far a slide's text and pictures may shrink, step by step, to fit. */
 const FIT_STEPS = [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6];
