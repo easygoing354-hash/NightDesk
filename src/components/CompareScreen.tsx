@@ -94,7 +94,7 @@ export function CompareScreen({ ticker }: { ticker: string | null }) {
                 {group.rows.map((row) => (
                   <Fragment key={row.key}>
                     <div className={styles.compareLabel}>
-                      <span>{row.label}</span>
+                      <span title={row.label}>{row.label}</span>
                       <HelpBubble text={row.help} label={row.label} />
                     </div>
                     {Array.from({ length: SLOTS }, (_, slot) => (

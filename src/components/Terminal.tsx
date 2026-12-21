@@ -261,16 +261,22 @@ export function Terminal() {
           <span key={`d${i}`}>{c}</span>
         ))}
       </div>
+      {/* Top bar like 1000xStocks: the name, then the functions as a menu. */}
       <header className={styles.topBar}>
         <div className={styles.brand}>NIGHTDESK</div>
-        <div className={styles.loaded}>
-          {view.ticker ? (
-            <LoadedTicker ticker={view.ticker} />
-          ) : (
-            <span className={styles.dim}>NO SECURITY LOADED</span>
-          )}
-        </div>
-        <Clock />
+        <nav className={styles.navMenu} aria-label="Functions">
+          {Object.values(FUNCTIONS).map((f) => (
+            <button
+              key={f.code}
+              className={`${styles.navItem} ${view.fn === f.code ? styles.navItemActive : ""}`}
+              onClick={() => openFunction(f.code)}
+              title={`${f.name}: ${f.description}`}
+            >
+              <span className={styles.navCode}>{f.code}</span>
+              <span className={styles.navName}>{f.name}</span>
+            </button>
+          ))}
+        </nav>
       </header>
 
       <TickerTape onOpen={run} />
@@ -331,6 +337,14 @@ export function Terminal() {
         >
           {message.text}
         </div>
+        <div className={styles.loaded}>
+          {view.ticker ? (
+            <LoadedTicker ticker={view.ticker} />
+          ) : (
+            <span className={styles.dim}>NO SECURITY LOADED</span>
+          )}
+        </div>
+        <Clock />
       </div>
 
       <EarningsAlerts onOpen={run} />
@@ -340,19 +354,6 @@ export function Terminal() {
         <PanelScreen view={view} onOpen={run} active />
       </main>
 
-      <nav className={styles.functionStrip} aria-label="Functions">
-        {Object.values(FUNCTIONS).map((f) => (
-          <button
-            key={f.code}
-            className={`${styles.functionKey} ${view.fn === f.code ? styles.functionKeyActive : ""}`}
-            onClick={() => openFunction(f.code)}
-            title={f.description}
-          >
-            <span className={styles.functionCode}>{f.code}</span>
-            <span className={styles.functionName}>{f.name}</span>
-          </button>
-        ))}
-      </nav>
     </div>
   );
 }

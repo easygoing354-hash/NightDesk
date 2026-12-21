@@ -50,7 +50,7 @@ npm run build   # production build
 Code layout:
 
 - `src/app/` – the page and global styles
-- `src/components/` – the terminal UI (top bar, command bar, screens, function strip)
+- `src/components/` – the terminal UI (top bar with the function menu, command bar, screens)
 - `src/lib/commands.ts` – the command language (`AAPL DES` → which screen to show)
 - `src/lib/finnhub.ts`, `fmp.ts`, `twelvedata.ts`, `sec.ts` – the data providers (server only; keys in
   environment variables, see `.env.example`)
