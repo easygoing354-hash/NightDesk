@@ -16,13 +16,13 @@
   grid-template-rows: auto auto auto auto auto 1fr auto;
   height: 100dvh;
   background:
-    /* A small pale moon, top left. */
+    /* A small, faint moon, top left: dim enough that text over it stays easy to read. */
     radial-gradient(
       circle at 22% 35%,
-      rgba(246, 240, 222, 0.8) 0 13px,
-      rgba(246, 240, 222, 0.16) 15px,
-      rgba(246, 240, 222, 0.05) 50px,
-      transparent 95px
+      rgba(246, 240, 222, 0.4) 0 9px,
+      rgba(246, 240, 222, 0.08) 11px,
+      rgba(246, 240, 222, 0.025) 35px,
+      transparent 65px
     ),
     /* Soft pink-orange haze low down. */
     radial-gradient(ellipse 95% 32% at 50% 100%, rgba(255, 106, 136, 0.15), transparent 75%),
@@ -166,6 +166,19 @@
   margin: 0.25em 0;
   background: #2de2e6;
   box-shadow: 0 0 8px #2de2e6;
+}
+
+/* Below 1600px wide the content reaches the right edge, so the sign would sit
+   under it (price labels, CH's top row, EXP's next-slide arrow): hide it. */
+@media (max-width: 1599.98px) {
+  .sign {
+    display: none;
+  }
+}
+
+/* EXP's slide always spans the full width, so the sign hides there too. */
+.terminal:has(.expScreen) .sign {
+  display: none;
 }
 
 @keyframes flicker {
@@ -696,6 +709,10 @@
 .asOf {
   font-size: 0.8rem;
   color: var(--dim);
+  /* A soft dark halo keeps footnotes readable over the lit skyline. */
+  text-shadow:
+    0 0 3px var(--bg),
+    0 0 8px rgba(7, 11, 36, 0.9);
 }
 
 .statGrid {
