@@ -319,3 +319,29 @@ describe("buildStatements", () => {
     ]);
   });
 });
+
+describe("SG&A from its two parts", () => {
+  const sga = (generalAndAdmin: number) => {
+    const data = buildStatements("TEST", {
+      ...facts,
+      facts: {
+        "us-gaap": {
+          ...facts.facts["us-gaap"],
+          OperatingExpenses: { units: { USD: [year(2024, 30)] } },
+          SellingAndMarketingExpense: { units: { USD: [year(2024, 10)] } },
+          GeneralAndAdministrativeExpense: { units: { USD: [year(2024, generalAndAdmin)] } },
+        },
+      },
+    })!;
+    return data.statements[0].groups.flatMap((g) => g.rows).find((r) => r.label === "SG&A")?.values.at(-1);
+  };
+
+  it("adds selling and general costs", () => {
+    expect(sga(20)).toBe(30);
+  });
+
+  it("doesn't count a relabelled total twice", () => {
+    // G&A refiled as the whole 30 of operating cost: 10 + 30 would be more than the total.
+    expect(sga(30)).toBeUndefined();
+  });
+});
