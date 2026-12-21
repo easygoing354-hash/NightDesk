@@ -24,7 +24,7 @@ export function WatchlistScreen({ onOpen }: { onOpen: (command: string) => void 
       <ScreenTags parts={["W", "Watchlist"]} />
       <p className={styles.asOf}>
         Add with <span className={styles.accent}>TICKER W</span> (e.g. TSLA W) · click a ticker
-        to open it · saved in this browser · refreshes every minute
+        to open it · saved in this browser · a long list refreshes in turns, every few minutes
       </p>
 
       {state.status === "error" && list.length > 0 && (

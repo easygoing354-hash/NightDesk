@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_WATCHLIST, MAX_WATCHLIST, addTicker, parseWatchlist, removeTicker } from "./watchlist";
+import {
+  DEFAULT_WATCHLIST,
+  DRIVE_WATCHLIST,
+  MAX_WATCHLIST,
+  addTicker,
+  parseWatchlist,
+  removeTicker,
+  withDriveList,
+} from "./watchlist";
 
 describe("watchlist", () => {
   it("adds at the top, once", () => {
@@ -11,6 +19,15 @@ describe("watchlist", () => {
   it("keeps at most the maximum", () => {
     const full = Array.from({ length: MAX_WATCHLIST }, (_, i) => `T${i}`);
     expect(addTicker(full, "NEW")).toHaveLength(MAX_WATCHLIST);
+  });
+
+  it("adds the Drive list to a saved one, without repeats, and takes SPY out", () => {
+    const merged = withDriveList(["SPY", "BTC", "AMD"]);
+    expect(merged.slice(0, 3)).toEqual(["BTC", "AMD", "TTWO"]);
+    expect(merged).not.toContain("SPY");
+    expect(merged).toHaveLength(DRIVE_WATCHLIST.length + 1);
+    expect(DEFAULT_WATCHLIST).not.toContain("SPY");
+    expect(DEFAULT_WATCHLIST.length).toBeLessThanOrEqual(MAX_WATCHLIST);
   });
 
   it("removes", () => {

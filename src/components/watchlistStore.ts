@@ -1,18 +1,25 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { DEFAULT_WATCHLIST, addTicker, parseWatchlist, removeTicker } from "@/lib/watchlist";
+import { DEFAULT_WATCHLIST, addTicker, parseWatchlist, removeTicker, withDriveList } from "@/lib/watchlist";
 
 // The watchlist lives in this browser's storage, so it survives reloads
 // without an account. Other tabs pick up changes too.
 
 const KEY = "nightdesk.watchlist";
 const EVENT = "nightdesk-watchlist";
+// Once per browser: add the Webull "Drive" list to the saved watchlist and take SPY out.
+const IMPORTED = "nightdesk.watchlistImported";
+const IMPORT_VERSION = "drive-2026-12-21";
 
 let cachedRaw: string | null | undefined;
 let cachedList: string[] = DEFAULT_WATCHLIST;
 
 function read(): string[] {
+  if (localStorage.getItem(IMPORTED) !== IMPORT_VERSION) {
+    localStorage.setItem(IMPORTED, IMPORT_VERSION);
+    localStorage.setItem(KEY, JSON.stringify(withDriveList(parseWatchlist(localStorage.getItem(KEY)))));
+  }
   const raw = localStorage.getItem(KEY);
   if (raw !== cachedRaw) {
     cachedRaw = raw;

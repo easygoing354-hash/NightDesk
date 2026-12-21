@@ -8,6 +8,13 @@ import { getQuote } from "@/lib/finnhub";
 import { MAX_WATCHLIST, type WatchQuote } from "@/lib/watchlist";
 
 // One Finnhub call per ticker (free plan: 60 a minute), shared between viewers.
+// A long watchlist is refreshed in turns: each request fetches at most
+// PER_REQUEST of the oldest prices and answers the rest from memory, so 140
+// tickers are all updated about every 3–4 minutes (the screen asks every minute).
+const PER_REQUEST = 40;
+const FRESH_MS = 60_000;
+const known = new Map<string, { at: number; quote: WatchQuote }>();
+// Errors (e.g. no key) are kept only briefly.
 const cache = new TimedCache<WatchQuote>(30_000);
 
 export async function GET(request: Request) {
@@ -24,10 +31,28 @@ export async function GET(request: Request) {
   if (symbols.length === 0) return Response.json({ quotes: [] });
 
   try {
-    const quotes = await Promise.all(symbols.map(quoteFor));
-    // If every single one failed for the same reason (e.g. no key), say why.
-    if (quotes.every((q) => q.error) && quotes[0].error) {
-      return Response.json({ error: quotes[0].error }, { status: 502 });
+    const now = Date.now();
+    const due = symbols
+      .filter((sym) => !cache.get(sym) && now - (known.get(sym)?.at ?? 0) > FRESH_MS)
+      .sort((a, b) => (known.get(a)?.at ?? 0) - (known.get(b)?.at ?? 0))
+      .slice(0, PER_REQUEST);
+    // 20 at a time, a second apart: Finnhub also allows only 30 calls a second.
+    const fetched = new Map<string, WatchQuote>();
+    for (let i = 0; i < due.length; i += 20) {
+      if (i > 0) await new Promise((r) => setTimeout(r, 1000));
+      const batch = await Promise.all(due.slice(i, i + 20).map(quoteFor));
+      batch.forEach((q) => fetched.set(q.symbol, q));
+    }
+    for (const [sym, quote] of fetched) if (!quote.error) known.set(sym, { at: now, quote });
+    // Not fetched this time: the last price we have; a ticker not fetched yet is
+    // left out, and the screen shows "…" for it until its turn.
+    const quotes = symbols
+      .map((sym) => fetched.get(sym) ?? known.get(sym)?.quote ?? cache.get(sym))
+      .filter((q): q is WatchQuote => q !== undefined);
+    // If every one fetched failed and nothing is known (e.g. no key), say why.
+    const failures = [...fetched.values()];
+    if (failures.length > 0 && failures.every((q) => q.error) && quotes.every((q) => q.error)) {
+      return Response.json({ error: failures[0].error }, { status: 502 });
     }
     return Response.json({ quotes });
   } catch (err) {

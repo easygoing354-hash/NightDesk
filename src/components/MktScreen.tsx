@@ -30,8 +30,8 @@ export function MktScreen({ onOpen }: { onOpen: Open }) {
       <h2 className={styles.sectionTitle}>Indices &amp; big ETFs</h2>
       <div className={styles.mktTiles}>
         {state.data.indices.map((q, i) => [
-          // The VIX sits right after the four big US indices.
-          i === 4 && state.data.vix && <VixTile key="vix" vix={state.data.vix} />,
+          // The VIX sits right after the five big US indices.
+          i === 5 && state.data.vix && <VixTile key="vix" vix={state.data.vix} />,
           <button key={q.symbol} className={styles.mktTile} onClick={() => onOpen(`${q.symbol} DES`)}>
             <span className={styles.mktTileName}>{q.name}</span>
             <span className={styles.mktTileRow}>
