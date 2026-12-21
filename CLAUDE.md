@@ -23,7 +23,8 @@
   - SEC EDGAR via `src/lib/sec.ts` (no key; optional `SEC_USER_AGENT`): FA statements
     (annual and quarterly), and the filings list for EXP deal notices.
   - Coinbase via `src/lib/coinbase.ts` (no key): BTC and ETH prices and candles.
-  - Finnhub `/stock/earnings` gives EXP's analyst estimates.
+  - EXP's "beat" slide uses the stock page's EPS (`getEps` in `src/lib/eps-server.ts`: Alpha Vantage,
+    else Finnhub `/stock/earnings`), so the two screens always agree.
   - Command-bar search (`/api/search`, `searchIndex` in `src/lib/search.ts`): tickers and
     company names from `src/data/search-index.json` (made with `sec-tickers.json` by
     `scripts/update-sec-tickers.mjs`); Finnhub `/search` only when that finds nothing.

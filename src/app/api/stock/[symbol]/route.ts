@@ -6,52 +6,27 @@
 import { shiftDate } from "@/lib/chart";
 import { isTicker } from "@/lib/commands";
 import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
-import { getEarningsHistory, getIncomeStatements, hasAlphaVantageKey, type AlphaVantageIncome } from "@/lib/alphavantage";
-import { getEarningsSurprises, getInsiderTransactions } from "@/lib/finnhub";
+import { getIncomeStatements, hasAlphaVantageKey, type AlphaVantageIncome } from "@/lib/alphavantage";
+import { getEps } from "@/lib/eps-server";
+import { getInsiderTransactions } from "@/lib/finnhub";
 import { newYorkDay } from "@/lib/market";
 import { getQuarterSeries } from "@/lib/quarter-cache";
 import {
   announcedNotFiled,
-  buildEpsHistory,
-  buildEpsResults,
   buildIncomeFlows,
   earlyIncomeFlow,
   fiscalEpsLabels,
   nextQuarterLabel,
   pickInsiderTrades,
   waitingNote,
-  type EpsResult,
   type IncomeFlow,
   type StockPageData,
 } from "@/lib/stock";
 
 // Earnings and insider filings change a few times a month at most.
 const cache = new TimedCache<StockPageData>(3 * 60 * 60 * 1000, 300);
-// Alpha Vantage's free plan allows 25 calls a day: keep each stock's history a day.
-const epsHistory = new TimedCache<EpsResult[]>(24 * 60 * 60 * 1000, 300);
+// Alpha Vantage's free plan allows 25 calls a day: keep its income statements a day.
 const avIncome = new TimedCache<AlphaVantageIncome[]>(24 * 60 * 60 * 1000, 300);
-
-/**
- * Four years of EPS against estimates from Alpha Vantage when its key is set;
- * otherwise, or when its daily limit is used up, Finnhub's last four quarters.
- */
-async function getEps(symbol: string): Promise<EpsResult[]> {
-  const hit = epsHistory.get(symbol);
-  if (hit) return hit;
-  if (hasAlphaVantageKey()) {
-    try {
-      const history = buildEpsHistory(await getEarningsHistory(symbol));
-      if (history.length > 0) {
-        epsHistory.set(symbol, history);
-        return history;
-      }
-    } catch (err) {
-      console.warn("Alpha Vantage EPS failed, using Finnhub", symbol, err instanceof Error ? err.message : err);
-    }
-  }
-  const recent = await getEarningsSurprises(symbol);
-  return buildEpsResults(Array.isArray(recent) ? recent : []);
-}
 
 /**
  * The newest quarter's income flow from Alpha Vantage, for a quarter that is
