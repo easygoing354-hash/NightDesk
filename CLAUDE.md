@@ -47,16 +47,21 @@
     bar): Finnhub `/calendar/earnings` for the PORTFOLIO tickers; reports in the next 14 days
     or results from the last 3. Closed alerts are remembered in the browser
     (`nightdesk.alertsClosed`).
+  - Watchlist (`W`, browser storage): up to 200 tickers; `/api/quotes` refreshes at most 40
+    a request, oldest first, so long lists update in turns. The Webull "Drive" list is
+    `DRIVE_WATCHLIST` in `src/lib/watchlist.ts`, added once per browser (SPY taken out).
   - `PORTFOLIO` (server only) holds the TFSA as `SYMBOL:shares:cost,...`. Show
     percentages only, never dollar amounts or share counts.
   - `FINNHUB_BASE_URL`, `FMP_BASE_URL`, `TWELVEDATA_BASE_URL`, `SEC_BASE_URL`, `COINBASE_BASE_URL`, `ALPHAVANTAGE_BASE_URL` can point at a stand-in server
     for local testing.
 - Computer only (a Chromebook, about 1366 px wide): no phone or narrow-screen layouts.
   One panel only: the PANELS 1 · 2 · 4 buttons were removed (saved panel data is still read).
-  Text: base font 17px, nothing under 0.8rem, SVG chart labels at least 12px.
+  Text: base font 15px, with the smaller label sizes from before 2026-12-20 (the owner found
+  17px too cramped, "smushed"). Don't enlarge text without being asked.
 - `EXP` is the Earnings Presentation (`src/components/ExpScreen.tsx`): a slideshow of the
   scenes from `/api/exp/[symbol]` (`src/lib/explainer.ts`), drawn by `ExpScenes.tsx`. No
-  autoplay; it fills its panel with no scrolling (graphs shrink to fit). ← → turn slides
+  autoplay; it fills its panel with no scrolling (graphs shrink to fit). The explanation
+  sits under the graph, which uses the full width. ← → turn slides
   only when the command bar (`data-command-bar`) is empty and only in the active panel.
 - Removed functions: `GP` (price chart is on DES; `PriceChart` lives in
   `src/components/PriceChart.tsx`) and `HELP` (the home screen lists commands).

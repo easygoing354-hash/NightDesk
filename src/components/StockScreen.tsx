@@ -603,16 +603,16 @@ function IncomeSankey({ flow }: { flow: IncomeFlow }) {
           <g key={node.key}>
             <rect x={node.x} y={node.y} width={NODE_W} height={node.h} fill={node.color} />
             {node.side === "top" ? (
-              <text x={node.x + NODE_W / 2} y={node.y - 26} textAnchor="middle" className={styles.sankeyLabel}>
+              <text x={node.x + NODE_W / 2} y={node.y - 22} textAnchor="middle" className={styles.sankeyLabel}>
                 {node.label}
-                <tspan x={node.x + NODE_W / 2} dy="16" className={styles.sankeyValue}>
+                <tspan x={node.x + NODE_W / 2} dy="14" className={styles.sankeyValue}>
                   {shortMoney(node.value)}
                 </tspan>
               </text>
             ) : (
-              <text x={node.x + NODE_W + 8} y={node.y + node.h / 2 - 4} className={styles.sankeyLabel}>
+              <text x={node.x + NODE_W + 8} y={node.y + node.h / 2 - 3} className={styles.sankeyLabel}>
                 {node.label}
-                <tspan x={node.x + NODE_W + 8} dy="16" className={styles.sankeyValue}>
+                <tspan x={node.x + NODE_W + 8} dy="14" className={styles.sankeyValue}>
                   {shortMoney(node.value)}
                 </tspan>
               </text>

@@ -17,8 +17,11 @@ export interface MarketQuote {
 export const INDEX_ETFS: { symbol: string; name: string }[] = [
   { symbol: "SPY", name: "S&P 500" },
   { symbol: "QQQ", name: "Nasdaq 100" },
+  // No free index value for the Nasdaq Composite: ONEQ is the fund that tracks it.
+  { symbol: "ONEQ", name: "Nasdaq Composite" },
   { symbol: "DIA", name: "Dow Jones" },
   { symbol: "IWM", name: "Russell 2000" },
+  { symbol: "SMH", name: "Semiconductors" },
   { symbol: "VTI", name: "Total US market" },
   { symbol: "EWC", name: "Canada" },
   { symbol: "EFA", name: "Intl developed" },

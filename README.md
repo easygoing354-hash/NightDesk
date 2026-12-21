@@ -13,7 +13,7 @@ See [ROADMAP.md](ROADMAP.md) for what's built, what's next, and the session log.
 | `AAPL DES` | Stock page: key stats, price chart (1D to 5Y), EPS results against estimates, income statement flow, insider buys and sells (`STOCK` works too) | Finnhub, Alpha Vantage, SEC filings, FMP, Twelve Data |
 | `AAPL FA` | Income statement, balance sheet, cash flow, line by line with % change: five years or eight quarters | SEC EDGAR (free, no key) |
 | `AAPL EXP` | Earnings Presentation: the latest quarterly report as a slideshow you click through: sales, where the money went, margins, beat or miss, cash, trend, acquisitions | SEC EDGAR and Finnhub |
-| `W` / `TSLA W` | Watchlist with live prices / add Tesla to it | Finnhub |
+| `W` / `TSLA W` | Watchlist with live prices (up to 200; long lists refresh in turns) / add Tesla to it | Finnhub |
 | `PORT` | Your TFSA as a pie chart (percentages only, no dollar amounts) | Finnhub + the `PORTFOLIO` setting |
 | `AMD CH` | Charts: five years of quarterly revenue, margins, EPS, cash flow, debt, shares, P/E, P/FCF, returns on capital, buybacks and dividends (`CHARTS` works too) | SEC filings, FMP prices |
 | `AMD COMP` | Compare up to three stocks: P/E, EPS and revenue growth, margins, P/S, PEG, ROE, P/B, P/FCF, yields, with what's typical (`COMPARE` works too) | SEC filings, Finnhub price |
