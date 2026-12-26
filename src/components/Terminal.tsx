@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import {
   FUNCTIONS,
   parseCommand,
@@ -9,6 +15,7 @@ import {
 import { isCrypto } from "@/lib/crypto";
 import { withActiveView, type PanelView } from "@/lib/panels";
 import type { Suggestion } from "@/lib/search";
+import { viewFromPath, viewPath } from "@/lib/urls";
 import { Clock } from "./Clock";
 import { CryptoScreen } from "./CryptoScreen";
 import { EarningsAlerts } from "./EarningsAlerts";
@@ -25,10 +32,18 @@ import { HomeScreen } from "./Screens";
 import styles from "./Terminal.module.css";
 import { TickerTape } from "./TickerTape";
 import { WatchlistScreen } from "./WatchlistScreen";
-import { updatePanels, usePanels } from "./panelsStore";
+import { startPageViews } from "./PageViews";
+import { getPanels, updatePanels, usePanels } from "./panelsStore";
 import { addToWatchlist } from "./watchlistStore";
 
 const MAX_HISTORY = 50;
+
+/** Shows the screen an address points to, if it is one. */
+function showPath(path: string) {
+  const { views, active } = getPanels();
+  const next = viewFromPath(path, views[active].ticker);
+  if (next) updatePanels((p) => withActiveView(p, next));
+}
 
 // Light streaks on the water, in public/miami.svg's frame: [x, y, width, colour].
 const SHIMMER: [number, number, number, string][] = [
@@ -83,7 +98,12 @@ const searchCache = new Map<string, Suggestion[]>();
 export function Terminal() {
   const panels = usePanels();
   const view = panels.views[panels.active];
-  const setView = (next: PanelView) => updatePanels((p) => withActiveView(p, next));
+  // Every screen change also puts its address in the URL, for back and forward.
+  const setView = (next: PanelView) => {
+    updatePanels((p) => withActiveView(p, next));
+    const path = viewPath(next);
+    if (path !== window.location.pathname) window.history.pushState(null, "", path);
+  };
   const [input, setInput] = useState("");
   const [message, setMessage] = useState<{ text: string; error: boolean }>({
     text: "Ready.",
@@ -133,6 +153,28 @@ export function Terminal() {
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [view.fn, view.ticker]);
+
+  // An address like /AMD/DES opens that screen; "/" opens the saved one.
+  useLayoutEffect(() => {
+    if (window.location.pathname !== "/") showPath(window.location.pathname);
+  }, []);
+
+  useEffect(() => {
+    // Waits a tick: Next.js starts following the address bar after this effect.
+    const id = setTimeout(() => {
+      const { views, active } = getPanels();
+      const path = viewPath(views[active]);
+      if (path !== window.location.pathname) window.history.replaceState(null, "", path);
+      startPageViews();
+    });
+    // Back and forward.
+    const onPopState = () => showPath(window.location.pathname);
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, []);
 
   // Typing anywhere on the page goes to the command bar.
   useEffect(() => {
