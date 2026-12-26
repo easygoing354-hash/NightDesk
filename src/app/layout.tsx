@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Michroma } from "next/font/google";
+import { PageViews } from "@/components/PageViews";
 import "./globals.css";
 
 const mono = IBM_Plex_Mono({
@@ -26,7 +27,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${mono.variable} ${display.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <PageViews />
+      </body>
     </html>
   );
 }

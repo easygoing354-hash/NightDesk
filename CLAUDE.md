@@ -7,6 +7,8 @@
   committed. Update the session log in `ROADMAP.md` at the end of every session.
 - Commands follow `TICKER FUNCTION`. New functions are registered in `FUNCTIONS` in
   `src/lib/commands.ts`, then rendered in `src/components/Terminal.tsx`.
+- Each screen has its own address (`/AMD/DES`, `/MKT`; `src/lib/urls.ts`, rewrites in
+  `next.config.ts`), counted by free Vercel Web Analytics page views (no custom events).
 - API keys never go in browser code: call data providers from server-side route
   handlers and read keys from environment variables.
 - Data (all server only):

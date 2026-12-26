@@ -25,6 +25,9 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener(EVENT, onChange);
 }
 
+/** The saved panels right now, for use outside rendering. */
+export const getPanels = read;
+
 export function usePanels(): PanelsState {
   return useSyncExternalStore(subscribe, read, () => DEFAULT_PANELS);
 }
