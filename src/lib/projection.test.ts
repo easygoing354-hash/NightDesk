@@ -2,12 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   cagr,
   dollarsAndCents,
+  emptyCases,
   emptyInputs,
+  isBlank,
   nextEntryIndex,
   parseNumber,
+  outlook,
   parseSaved,
   project,
   shiftToYear,
+  toSaved,
   wholeDollars,
   wholePercent,
 } from "./projection";
@@ -77,10 +81,46 @@ describe("projection", () => {
     expect(Object.keys(saved)).toEqual(["CELH"]);
     expect(parseSaved("not json")).toEqual({});
 
-    const nextYear = shiftToYear(saved.CELH, 2027);
+    const nextYear = shiftToYear(saved.CELH, 2027).base;
     expect(nextYear.revGrowth).toEqual(["25", "20", "15", ""]);
     expect(nextYear.peLow).toEqual(["21", "22", "23", "24", ""]);
-    expect(shiftToYear(saved.CELH, 2026)).toEqual(saved.CELH.inputs);
+    expect(shiftToYear(saved.CELH, 2026).base).toEqual(saved.CELH.inputs);
+  });
+});
+
+describe("bearish, base and bullish cases", () => {
+  const now = new Date("2026-12-28T00:00:00Z");
+  const grown = (rate: string) => ({ ...emptyInputs(), revGrowth: [rate, rate, rate, rate], niGrowth: [rate, rate, rate, rate] });
+
+  it("opens a save from before there were three cases as the base case", () => {
+    const old = JSON.stringify({ AMD: { inputs: grown("20"), savedAt: now.toISOString(), firstYear: 2026 } });
+    const cases = shiftToYear(parseSaved(old).AMD, 2026);
+    expect(cases.base).toEqual(grown("20"));
+    expect(isBlank(cases.bear)).toBe(true);
+    expect(isBlank(cases.bull)).toBe(true);
+  });
+
+  it("saves and reads back all three, and moves them all to a new year", () => {
+    const cases = { bear: grown("-5"), base: grown("20"), bull: grown("40") };
+    const saved = parseSaved(JSON.stringify({ AMD: toSaved(cases, 2026, now) })).AMD;
+    expect(shiftToYear(saved, 2026)).toEqual(cases);
+    expect(shiftToYear(saved, 2027).bear.revGrowth).toEqual(["-5", "-5", "-5", ""]);
+    expect(shiftToYear(saved, 2027).bull.revGrowth).toEqual(["40", "40", "40", ""]);
+  });
+
+  it("leaves blank cases out of the save, and a broken one doesn't lose the rest", () => {
+    const saved = toSaved({ ...emptyCases(), base: grown("20") }, 2026, now);
+    expect(saved).not.toHaveProperty("bear");
+    const read = parseSaved(JSON.stringify({ AMD: { ...saved, bear: { peLow: [] }, bull: grown("40") } })).AMD;
+    expect(read.inputs).toEqual(grown("20"));
+    expect(read.bear).toBeUndefined();
+    expect(read.bull).toEqual(grown("40"));
+  });
+
+  it("sums a case up by its last priced year", () => {
+    expect(outlook(project(adobe, emptyInputs(), 202.45))).toBeNull();
+    const inputs = { ...grown("10"), peLow: ["20", "20", "20", "20", ""], peHigh: ["30", "30", "30", "30", ""] };
+    expect(outlook(project(adobe, inputs, 202.45))?.year).toBe(2029);
   });
 });
 

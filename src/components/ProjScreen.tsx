@@ -4,18 +4,26 @@ import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from "re
 import { isTicker } from "@/lib/commands";
 import { formatBig, formatPrice } from "@/lib/des";
 import {
+  CASES,
   FIRST_CAGR_COLUMN,
   YEARS,
   dollarsAndCents,
+  emptyCases,
   emptyInputs,
+  isBlank,
   nextEntryIndex,
+  outlook,
   parseSaved,
   project,
   shiftToYear,
+  toSaved,
   wholeDollars,
   wholePercent,
   type ProjectionBase,
+  type ProjectionCase,
+  type ProjectionCases,
   type ProjectionInputs,
+  type ProjectionYear,
   type SavedProjections,
 } from "@/lib/projection";
 import { ErrorPanel, LoadingPanel } from "./ScreenParts";
@@ -35,7 +43,7 @@ function storeSaved(all: SavedProjections) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
 }
 
-/** PROJ: a five-year share price projection for one stock. */
+/** PROJ: a five-year share price projection for one stock, in three cases. */
 export function ProjScreen({ ticker, onOpen }: { ticker: string; onOpen: Open }) {
   const state = useApi<ProjectionBase>(`/api/proj/${encodeURIComponent(ticker)}`, 60_000);
 
@@ -122,17 +130,25 @@ const HELP = {
     "Compound annual growth rate: the yearly return from today's price to that year's share price. Shown from the third year on.",
 };
 
+const CASE_NAMES: Record<ProjectionCase, string> = { bear: "Bearish", base: "Base", bull: "Bullish" };
+
 function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
-  const [inputs, setInputs] = useState<ProjectionInputs>(() => {
+  const [cases, setCases] = useState<ProjectionCases>(() => {
     const saved = loadSaved()[base.symbol];
-    return saved ? shiftToYear(saved, base.firstYear) : emptyInputs();
+    return saved ? shiftToYear(saved, base.firstYear) : emptyCases();
   });
+  const [active, setActive] = useState<ProjectionCase>("base");
   const [changed, setChanged] = useState(false);
+  const inputs = cases[active];
   const years = project(base, inputs, base.price);
+
+  function setInputs(next: ProjectionInputs) {
+    setCases({ ...cases, [active]: next });
+    setChanged(true);
+  }
 
   function setCell(field: keyof ProjectionInputs, index: number, value: string) {
     setInputs({ ...inputs, [field]: inputs[field].map((v, i) => (i === index ? value : v)) });
-    setChanged(true);
   }
 
   const growthCells = (field: "revGrowth" | "niGrowth", label: string) => [
@@ -179,17 +195,32 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
         </span>
         <SaveMenu
           symbol={base.symbol}
-          inputs={inputs}
+          cases={cases}
+          caseName={CASE_NAMES[active]}
           firstYear={base.firstYear}
           changed={changed}
           onSaved={() => setChanged(false)}
-          onClear={() => {
-            setInputs(emptyInputs());
-            setChanged(true);
-          }}
+          onClear={() => setInputs(emptyInputs())}
           onOpen={onOpen}
         />
       </div>
+
+      <div className={styles.projCases} role="group" aria-label="Projection case">
+        {CASES.map((name) => (
+          <CaseButton
+            key={name}
+            name={name}
+            end={outlook(project(base, cases[name], base.price))}
+            active={name === active}
+            onClick={() => setActive(name)}
+          />
+        ))}
+      </div>
+      {active !== "base" && isBlank(inputs) && !isBlank(cases.base) && (
+        <button type="button" className={styles.projCopy} onClick={() => setInputs(cases.base)}>
+          Start from my base numbers
+        </button>
+      )}
 
       <div className={styles.projScroll}>
         <div className={styles.projGrid} data-proj-grid>
@@ -246,6 +277,40 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
         shares kept at today&apos;s count · returns from today&apos;s price · {YEARS} years
       </p>
     </section>
+  );
+}
+
+/** Picks a case, and shows where it ends up so the three can be compared. */
+function CaseButton({
+  name,
+  end,
+  active,
+  onClick,
+}: {
+  name: ProjectionCase;
+  end: ProjectionYear | null;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className={styles.projCase} data-case={name} aria-pressed={active} onClick={onClick}>
+      <span className={styles.projCaseName}>{CASE_NAMES[name]}</span>
+      {end ? (
+        <>
+          <b>
+            {wholeDollars(end.priceLow)} to {wholeDollars(end.priceHigh)}
+          </b>
+          <span className={styles.dim}>
+            in {end.year}
+            {end.cagrLow !== null &&
+              end.cagrHigh !== null &&
+              ` · ${wholePercent(end.cagrLow)} to ${wholePercent(end.cagrHigh)} a year`}
+          </span>
+        </>
+      ) : (
+        <span className={styles.dim}>Not filled in yet</span>
+      )}
+    </button>
   );
 }
 
@@ -334,7 +399,8 @@ function Entry({
 
 function SaveMenu({
   symbol,
-  inputs,
+  cases,
+  caseName,
   firstYear,
   changed,
   onSaved,
@@ -342,7 +408,9 @@ function SaveMenu({
   onOpen,
 }: {
   symbol: string;
-  inputs: ProjectionInputs;
+  cases: ProjectionCases;
+  /** The case on screen, which is the one "Clear" empties. */
+  caseName: string;
   firstYear: number;
   changed: boolean;
   onSaved: () => void;
@@ -353,7 +421,7 @@ function SaveMenu({
   const [saved, setSaved] = useState<SavedProjections>(loadSaved);
 
   function save() {
-    const all = { ...loadSaved(), [symbol]: { inputs, firstYear, savedAt: new Date().toISOString() } };
+    const all = { ...loadSaved(), [symbol]: toSaved(cases, firstYear, new Date()) };
     storeSaved(all);
     setSaved(all);
     onSaved();
@@ -392,7 +460,7 @@ function SaveMenu({
             {!changed && saved[symbol] && <span className={styles.dim}> · saved</span>}
           </button>
           <button type="button" className={styles.projMenuItem} onClick={onClear}>
-            Clear my entries
+            Clear {caseName.toLowerCase()} entries
           </button>
           <div className={styles.projMenuTitle}>Saved in this browser</div>
           {names.length === 0 && <p className={styles.dim}>Nothing saved yet.</p>}
