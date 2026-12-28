@@ -44,9 +44,9 @@
   - `COMP` (`src/lib/compare.ts`, `/api/compare?symbols=A,B,C`): measures from the same
     cached SEC quarters (`src/lib/quarter-cache.ts`, shared with CH) plus a Finnhub quote.
   - `PROJ` (`src/lib/projection.ts`, `/api/proj/[symbol]`): first column = the calendar year of
-    the newest reported quarter, non-GAAP (`fullYear`): reported EPS (Finnhub `/stock/earnings`) and
+    the newest reported quarter, non-GAAP (`nonGaapYear`): reported EPS (Finnhub `/stock/earnings`) and
     revenue (SEC), plus analysts' average estimates (Finnhub `/calendar/earnings`) for quarters still
-    to come. If any is missing: the last four reported quarters (`trailingEps`); with no non-GAAP EPS,
+    to come. If any is missing: the last four reported quarters; with no non-GAAP EPS,
     SEC net income after preferred shareholders' cut, labelled GAAP. Shares = diluted, latest filing.
     The owner works in non-GAAP EPS. Projections save in the browser (`nightdesk.projections`).
   - Earnings alerts (`src/lib/alerts.ts`, `/api/alerts`, `EarningsAlerts.tsx` under the command

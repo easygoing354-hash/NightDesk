@@ -527,7 +527,7 @@ export interface TrailingTwelveMonths {
   end: string;
   /** Each quarter's revenue, oldest first; empty when only a full year was available. */
   quarters: { end: string; revenue: number | null }[];
-  /** Diluted shares (average over the newest quarter that gives them). */
+  /** Diluted shares (average over the newest period; after a 10-K that's the full year). */
   dilutedShares: number | null;
 }
 

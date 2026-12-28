@@ -36,7 +36,7 @@ export interface ProjectionBase {
  * average estimates for the rest. "trailing": the last four reported quarters.
  */
 export type Covers =
-  | { kind: "year"; reported: number; estimated: number }
+  | { kind: "year"; reported: number; estimated: number; through: string }
   | { kind: "trailing"; through: string };
 
 /** One reported quarter's EPS as Finnhub gives it: the figure analysts' estimates are compared with. */
@@ -71,38 +71,35 @@ export function calendarQuarter(end: string): number {
 /** The last four reported quarters, oldest first. Null unless they're in a row and the newest is recent. */
 function lastFour(quarters: QuarterEps[], today: Date): (QuarterEps & { actual: number; at: number })[] | null {
   const last = quarters
+    .filter((q) => q.actual !== null)
     .map((q) => ({ ...q, at: calendarQuarter(q.period) }))
     .sort((a, b) => a.at - b.at)
     .slice(-4);
-  if (last.length < 4 || !last.every((q, i) => q.actual !== null && q.at === last[0].at + i)) return null;
+  if (last.length < 4 || !last.every((q, i) => q.at === last[0].at + i)) return null;
   if (today.getTime() - new Date(last[3].period).getTime() > 200 * DAY) return null;
   return last as (QuarterEps & { actual: number; at: number })[];
 }
 
-/** Non-GAAP EPS over the last four quarters, or null: a gap would give a wrong total. */
-export function trailingEps(quarters: QuarterEps[], today: Date): number | null {
-  return lastFour(quarters, today)?.reduce((sum, q) => sum + q.actual, 0) ?? null;
-}
-
-export interface FullYear {
+export interface FirstYear {
   year: number;
   eps: number;
   revenue: number;
-  reported: number;
-  estimated: number;
+  covers: Covers;
 }
 
 /**
- * The calendar year of the newest reported quarter: its reported quarters plus
- * analysts' average estimates for the ones still to come. Null when any quarter's
- * EPS or revenue can't be found, so nothing is ever filled in with a guess.
+ * The first column on a non-GAAP basis: the calendar year of the newest reported
+ * quarter (reported quarters plus analysts' average estimates for the ones still
+ * to come), else the last four reported quarters. EPS and revenue always cover
+ * the same quarters. Null when a number is missing, so nothing is filled in with
+ * a guess.
  */
-export function fullYear(
+export function nonGaapYear(
   quarters: QuarterEps[],
   forecasts: QuarterForecast[],
   filed: { end: string; revenue: number | null }[],
   today: Date,
-): FullYear | null {
+): FirstYear | null {
   const last = lastFour(quarters, today);
   const newest = last?.[3];
   if (!last || !newest?.year || !newest.quarter) return null;
@@ -113,24 +110,34 @@ export function fullYear(
   for (const f of forecasts) {
     if (f.year && f.quarter) forecastFor.set(quarterNumber(f.year, f.quarter) + offset, f);
   }
-  const filedRevenue = new Map(filed.map((q) => [calendarQuarter(q.end), q.revenue]));
+  const filedFor = new Map(filed.map((q) => [calendarQuarter(q.end), q]));
 
+  const addUp = (first: number) => {
+    let eps = 0;
+    let revenue = 0;
+    for (let at = first; at < first + 4; at++) {
+      const forecast = forecastFor.get(at);
+      const isReported = at <= newest.at;
+      const quarterEps = isReported ? last.find((q) => q.at === at)?.actual : forecast?.epsEstimate;
+      const quarterRevenue = isReported
+        ? (filedFor.get(at)?.revenue ?? forecast?.revenueActual)
+        : forecast?.revenueEstimate;
+      if (quarterEps == null || quarterRevenue == null) return null;
+      eps += quarterEps;
+      revenue += quarterRevenue;
+    }
+    return { eps, revenue };
+  };
+
+  const through = filedFor.get(newest.at)?.end ?? newest.period;
   const year = Math.floor(newest.at / 4);
-  let eps = 0;
-  let revenue = 0;
-  let reported = 0;
-  for (let at = year * 4; at < year * 4 + 4; at++) {
-    const done = last.find((q) => q.at === at);
-    const forecast = forecastFor.get(at);
-    const isReported = at <= newest.at;
-    const quarterEps = isReported ? done?.actual : forecast?.epsEstimate;
-    const quarterRevenue = isReported ? (filedRevenue.get(at) ?? forecast?.revenueActual) : forecast?.revenueEstimate;
-    if (quarterEps == null || quarterRevenue == null) return null;
-    eps += quarterEps;
-    revenue += quarterRevenue;
-    if (isReported) reported++;
+  const full = addUp(year * 4);
+  if (full) {
+    const reported = newest.at - year * 4 + 1;
+    return { year, ...full, covers: { kind: "year", reported, estimated: 4 - reported, through } };
   }
-  return { year, eps, revenue, reported, estimated: 4 - reported };
+  const trailing = addUp(newest.at - 3);
+  return trailing && { year: yearCovered(through), ...trailing, covers: { kind: "trailing", through } };
 }
 
 /**
@@ -309,6 +316,8 @@ export interface SavedProjection {
   savedAt: string;
   /** The first column's year when saved: a projection saved in 2026 starts at 2026. */
   firstYear: number;
+  /** What the growth and P/E entries were typed against. Saves from before this was kept: GAAP. */
+  earnings?: ProjectionBase["earnings"];
 }
 
 export type SavedProjections = Record<string, SavedProjection>;
@@ -328,12 +337,17 @@ function isInputs(value: unknown): value is ProjectionInputs {
 }
 
 /** What to save for a stock's three cases. */
-export function toSaved(cases: ProjectionCases, firstYear: number, now: Date): SavedProjection {
+export function toSaved(
+  cases: ProjectionCases,
+  { firstYear, earnings }: Pick<ProjectionBase, "firstYear" | "earnings">,
+  now: Date,
+): SavedProjection {
   return {
     inputs: cases.base,
     ...(!isBlank(cases.bear) && { bear: cases.bear }),
     ...(!isBlank(cases.bull) && { bull: cases.bull }),
     firstYear,
+    earnings,
     savedAt: now.toISOString(),
   };
 }
@@ -358,6 +372,7 @@ export function parseSaved(raw: string | null): SavedProjections {
         ...(isInputs(v.bull) && { bull: v.bull }),
         savedAt: v.savedAt,
         firstYear: v.firstYear,
+        ...((v.earnings === "gaap" || v.earnings === "nongaap") && { earnings: v.earnings }),
       };
     }
   }
@@ -367,6 +382,7 @@ export function parseSaved(raw: string | null): SavedProjections {
 /**
  * A projection saved in an earlier year, moved to start at `firstYear`:
  * years that have passed drop off the left and empty years appear on the right.
+ * If the first column has moved back a year, the reverse, so entries keep their years.
  */
 export function shiftToYear(saved: SavedProjection, firstYear: number): ProjectionCases {
   const by = firstYear - saved.firstYear;
@@ -378,8 +394,9 @@ export function shiftToYear(saved: SavedProjection, firstYear: number): Projecti
 }
 
 function shiftInputs(inputs: ProjectionInputs, by: number): ProjectionInputs {
-  if (by <= 0) return inputs;
-  const shift = (list: string[]) => [...list.slice(by), ...Array(Math.min(by, list.length)).fill("")].slice(0, list.length);
+  if (by === 0) return inputs;
+  const shift = (list: string[]) =>
+    by < 0 ? [...Array(Math.min(-by, list.length)).fill(""), ...list].slice(0, list.length) : [...list.slice(by), ...Array(Math.min(by, list.length)).fill("")].slice(0, list.length);
   const peLow = shift(inputs.peLow);
   const peHigh = shift(inputs.peHigh);
   return {

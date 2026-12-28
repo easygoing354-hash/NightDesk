@@ -8,7 +8,7 @@ import { isCrypto } from "@/lib/crypto";
 import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
 import { trailingTwelveMonths, type TrailingTwelveMonths } from "@/lib/financials";
 import { getEarningsCalendar, getEarningsSurprises, getProfile, getQuote } from "@/lib/finnhub";
-import { fullYear, trailingEps, yearCovered, type ProjectionBase } from "@/lib/projection";
+import { nonGaapYear, yearCovered, type ProjectionBase } from "@/lib/projection";
 import { cikFor, getCompanyFacts } from "@/lib/sec";
 
 // Filings change a few times a year: kept for hours. Prices: a minute.
@@ -50,9 +50,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sym
     const diluted = near > 0.8 && near < 1.25;
     const shares = diluted ? ttm.dilutedShares : outstanding;
 
-    const year = shares ? fullYear(eps.quarters, eps.forecasts, ttm.quarters, now) : null;
-    const trailing = shares ? trailingEps(eps.quarters, now) : null;
-    const nonGaap = year?.eps ?? trailing;
+    const nonGaap = shares ? nonGaapYear(eps.quarters, eps.forecasts, ttm.quarters, now) : null;
     const data: ProjectionBase = {
       symbol,
       name: profile.name || reported.name,
@@ -65,13 +63,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sym
           : null,
       shares,
       sharesAre: diluted ? "diluted" : "outstanding",
-      revenue: year?.revenue ?? ttm.revenue,
-      netIncome: nonGaap !== null && shares ? nonGaap * shares : ttm.netIncome,
-      earnings: nonGaap === null ? "gaap" : "nongaap",
-      covers: year
-        ? { kind: "year", reported: year.reported, estimated: year.estimated }
-        : { kind: "trailing", through: ttm.through },
-      firstYear: year?.year ?? yearCovered(ttm.end),
+      revenue: nonGaap ? nonGaap.revenue : ttm.revenue,
+      netIncome: nonGaap && shares ? nonGaap.eps * shares : ttm.netIncome,
+      earnings: nonGaap ? "nongaap" : "gaap",
+      covers: nonGaap?.covers ?? { kind: "trailing", through: ttm.end },
+      firstYear: nonGaap?.year ?? yearCovered(ttm.end),
     };
     answers.set(symbol, data);
     return Response.json(data);

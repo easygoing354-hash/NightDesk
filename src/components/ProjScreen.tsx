@@ -122,7 +122,7 @@ const HELP = {
     "Money the company takes in from sales. The first year adds the quarters already reported to analysts' average estimates for the rest; each later year grows by the rate below.",
   revGrowth: "How much revenue grows that year, in percent. Type 15 for 15%.",
   nongaap:
-    "Profit the way the company adjusts it (non-GAAP), leaving out costs it calls one-time or non-cash. The first year is non-GAAP EPS × diluted shares: quarters already reported, plus analysts' average estimates for the rest.",
+    "Adjusted (non-GAAP) profit, the kind analysts' estimates are compared with: it leaves out items such as stock pay, deal costs and one-time gains. The first year is non-GAAP EPS × diluted shares: quarters already reported, plus analysts' average estimates for the rest.",
   gaap:
     "Profit under standard accounting (GAAP), from SEC filings, because no non-GAAP figure was found. Preferred shareholders' cut is taken out.",
   eps: "Earnings per share: net income ÷ shares. The share count stays at the latest number in every year, so buybacks and new shares aren't included.",
@@ -133,11 +133,19 @@ const HELP = {
     "Compound annual growth rate: the yearly return from today's price to that year's share price. Shown from the third year on.",
 };
 
-/** "2026 = 3 reported quarters + analysts' average estimate for 1". */
+/** "2026 = 3 reported quarters (through September 2026) + analysts' average estimate for the other 1". */
 function firstYearText({ firstYear, covers }: ProjectionBase): string {
-  if (covers.kind === "trailing") return `${firstYear} = last 12 months reported (through ${covers.through})`;
-  if (covers.estimated === 0) return `${firstYear} = all 4 quarters reported`;
-  return `${firstYear} = ${covers.reported} reported quarter${covers.reported === 1 ? "" : "s"} + analysts' average estimate for the other ${covers.estimated}`;
+  // A quarter that ends in the first days of January is December's.
+  const through = new Date(Date.parse(covers.through) - 7 * 86_400_000).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  if (covers.kind === "trailing") return `${firstYear} = last 4 quarters reported (through ${through})`;
+  const reported = `${firstYear} = ${covers.reported} reported quarter${covers.reported === 1 ? "" : "s"} (through ${through})`;
+  return covers.estimated === 0
+    ? reported
+    : `${reported} + analysts' average estimate for the other ${covers.estimated}`;
 }
 
 const CASE_NAMES: Record<ProjectionCase, string> = { bear: "Bearish", base: "Base", bull: "Bullish" };
@@ -146,6 +154,10 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
   const [cases, setCases] = useState<ProjectionCases>(() => {
     const saved = loadSaved()[base.symbol];
     return saved ? shiftToYear(saved, base.firstYear) : emptyCases();
+  });
+  const [otherBasis, setOtherBasis] = useState(() => {
+    const saved = loadSaved()[base.symbol];
+    return !!saved && (saved.earnings ?? "gaap") !== base.earnings;
   });
   const [active, setActive] = useState<ProjectionCase>("base");
   const [changed, setChanged] = useState(false);
@@ -207,14 +219,24 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
           symbol={base.symbol}
           cases={cases}
           caseName={CASE_NAMES[active]}
-          firstYear={base.firstYear}
+          base={base}
           changed={changed}
-          onSaved={() => setChanged(false)}
+          onSaved={() => {
+            setChanged(false);
+            setOtherBasis(false);
+          }}
           onClear={() => setInputs(emptyInputs())}
           onOpen={onOpen}
         />
       </div>
 
+      {otherBasis && (
+        <p className={styles.asOf} role="status">
+          Your saved growth and P/E numbers were entered for {base.earnings === "nongaap" ? "GAAP" : "non-GAAP"}{" "}
+          earnings. This page now starts from {base.earnings === "nongaap" ? "non-GAAP" : "GAAP"} earnings, so check
+          them, then save again.
+        </p>
+      )}
       <div className={styles.projCases} role="group" aria-label="Projection case">
         {CASES.map((name) => (
           <CaseButton
@@ -411,7 +433,7 @@ function SaveMenu({
   symbol,
   cases,
   caseName,
-  firstYear,
+  base,
   changed,
   onSaved,
   onClear,
@@ -421,7 +443,7 @@ function SaveMenu({
   cases: ProjectionCases;
   /** The case on screen, which is the one "Clear" empties. */
   caseName: string;
-  firstYear: number;
+  base: ProjectionBase;
   changed: boolean;
   onSaved: () => void;
   onClear: () => void;
@@ -431,7 +453,7 @@ function SaveMenu({
   const [saved, setSaved] = useState<SavedProjections>(loadSaved);
 
   function save() {
-    const all = { ...loadSaved(), [symbol]: toSaved(cases, firstYear, new Date()) };
+    const all = { ...loadSaved(), [symbol]: toSaved(cases, base, new Date()) };
     storeSaved(all);
     setSaved(all);
     onSaved();
