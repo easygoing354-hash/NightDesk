@@ -523,6 +523,12 @@ export interface TrailingTwelveMonths {
   netIncome: number | null;
   /** The last quarter included, e.g. "Q3 FY2026"; or "FY2025" when only a full year was available. */
   through: string;
+  /** The date the twelve months end, e.g. "2026-09-26". */
+  end: string;
+  /** Each quarter's revenue, oldest first; empty when only a full year was available. */
+  quarters: { end: string; revenue: number | null }[];
+  /** Diluted shares (average over the newest quarter that gives them). */
+  dilutedShares: number | null;
 }
 
 /**
@@ -541,10 +547,18 @@ export function trailingTwelveMonths(facts: SecCompanyFacts): TrailingTwelveMont
 
   const quarters = buildFinancials("", facts, "quarterly", 4);
   if (quarters && quarters.years.length === 4) {
-    const revenue = sum(pick(quarters, "Revenue"));
+    const revenues = pick(quarters, "Revenue");
+    const revenue = sum(revenues);
     const netIncome = sum(commonNetIncome(quarters, "quarterly"));
     if (revenue !== null && netIncome !== null) {
-      return { revenue, netIncome, through: quarters.years[3].label };
+      return {
+        revenue,
+        netIncome,
+        through: quarters.years[3].label,
+        end: quarters.years[3].end,
+        quarters: quarters.years.map((y, i) => ({ end: y.end, revenue: revenues[i] })),
+        dilutedShares: pick(quarters, "Diluted shares").findLast((v) => v !== null) ?? null,
+      };
     }
   }
 
@@ -553,7 +567,14 @@ export function trailingTwelveMonths(facts: SecCompanyFacts): TrailingTwelveMont
   const revenue = pick(year, "Revenue")[0] ?? null;
   const netIncome = commonNetIncome(year, "annual")[0] ?? null;
   if (revenue === null && netIncome === null) return null;
-  return { revenue, netIncome, through: year.years[0].label };
+  return {
+    revenue,
+    netIncome,
+    through: year.years[0].label,
+    end: year.years[0].end,
+    quarters: [],
+    dilutedShares: pick(year, "Diluted shares")[0] ?? null,
+  };
 }
 
 // ---------- Statements laid out for the FA screen ----------

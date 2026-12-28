@@ -6,7 +6,6 @@ import { formatBig, formatPrice } from "@/lib/des";
 import {
   CASES,
   FIRST_CAGR_COLUMN,
-  YEARS,
   dollarsAndCents,
   emptyCases,
   emptyInputs,
@@ -110,7 +109,7 @@ function ProjHeader({ ticker, base, onOpen }: { ticker: string; base?: Projectio
             MKT.CAP: <b>{formatBig(base.marketCap)}</b>
           </span>
           <span>
-            SHARES OUTSTANDING: <b>{base.shares ? Math.round(base.shares).toLocaleString("en-US") : "—"}</b>
+            {base.sharesAre === "diluted" ? "DILUTED SHARES" : "SHARES OUTSTANDING"}: <b>{base.shares ? Math.round(base.shares).toLocaleString("en-US") : "—"}</b>
           </span>
         </div>
       )}
@@ -120,19 +119,26 @@ function ProjHeader({ ticker, base, onOpen }: { ticker: string; base?: Projectio
 
 const HELP = {
   revenue:
-    "Money the company takes in from sales. The first year is the actual last 12 months from its SEC filings; each later year grows by the rate below.",
+    "Money the company takes in from sales. The first year adds the quarters already reported to analysts' average estimates for the rest; each later year grows by the rate below.",
   revGrowth: "How much revenue grows that year, in percent. Type 15 for 15%.",
-  adjusted:
-    "Adjusted (non-GAAP) profit: the company's own version, leaving out costs it calls one-time or non-cash, such as stock pay at some companies. The first year is the last four quarters' adjusted EPS × shares outstanding.",
+  nongaap:
+    "Profit the way the company adjusts it (non-GAAP), leaving out costs it calls one-time or non-cash. The first year is non-GAAP EPS × diluted shares: quarters already reported, plus analysts' average estimates for the rest.",
   gaap:
-    "Profit under standard accounting (GAAP), from SEC filings, because no adjusted figure was found. Preferred shareholders' cut is taken out.",
-  eps: "Earnings per share: net income ÷ shares outstanding. The share count stays at today's number in every year.",
+    "Profit under standard accounting (GAAP), from SEC filings, because no non-GAAP figure was found. Preferred shareholders' cut is taken out.",
+  eps: "Earnings per share: net income ÷ shares. The share count stays at the latest number in every year, so buybacks and new shares aren't included.",
   peLow:
     "Price-to-earnings: how many years of earnings investors pay for one share. Many stocks trade around 15–25; fast growers higher. Low share price = EPS × this.",
   peHigh: "The optimistic P/E. High share price = EPS × this.",
   cagr:
     "Compound annual growth rate: the yearly return from today's price to that year's share price. Shown from the third year on.",
 };
+
+/** "2026 = 3 reported quarters + analysts' average estimate for 1". */
+function firstYearText({ firstYear, covers }: ProjectionBase): string {
+  if (covers.kind === "trailing") return `${firstYear} = last 12 months reported (through ${covers.through})`;
+  if (covers.estimated === 0) return `${firstYear} = all 4 quarters reported`;
+  return `${firstYear} = ${covers.reported} reported quarter${covers.reported === 1 ? "" : "s"} + analysts' average estimate for the other ${covers.estimated}`;
+}
 
 const CASE_NAMES: Record<ProjectionCase, string> = { bear: "Bearish", base: "Base", bull: "Bullish" };
 
@@ -242,7 +248,7 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
             {growthCells("revGrowth", "Revenue growth")}
           </Row>
 
-          <Row label={base.earnings === "adjusted" ? "ADJ. NET INCOME" : "NET INCOME"} help={HELP[base.earnings]} gap>
+          <Row label={base.earnings === "nongaap" ? "NON-GAAP NET INC." : "GAAP NET INCOME"} help={HELP[base.earnings]} gap>
             {years.map((y, i) => out(wholeDollars(y.netIncome), i))}
           </Row>
           <Row label="NET INC. GROWTH">{growthCells("niGrowth", "Net income growth")}</Row>
@@ -251,7 +257,7 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
             {years.map((y, i) => out(wholePercent(y.margin), i))}
           </Row>
 
-          <Row label={base.earnings === "adjusted" ? "ADJ. EPS" : "EPS"} help={HELP.eps} gap>
+          <Row label={base.earnings === "nongaap" ? "NON-GAAP EPS" : "GAAP EPS"} help={HELP.eps} gap>
             {years.map((y, i) => out(dollarsAndCents(y.eps), i))}
           </Row>
 
@@ -277,8 +283,8 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
       </div>
 
       <p className={styles.asOf}>
-        {base.firstYear}: {base.name}&apos;s last 12 months (through {base.through}) from SEC filings ·
-        shares kept at today&apos;s count · returns from today&apos;s price · {YEARS} years
+        {firstYearText(base)} · {base.earnings === "nongaap" ? "non-GAAP" : "GAAP"} earnings · share count kept the
+        same · returns from today&apos;s price
       </p>
     </section>
   );

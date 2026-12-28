@@ -1,7 +1,7 @@
 // PROJ: a five-year share price projection, laid out like a spreadsheet.
 //
-// The first year is the company's actual last twelve months (from SEC
-// filings). For each later year you type how much revenue and net income
+// The first year is the current calendar year on a non-GAAP basis: the quarters
+// already reported plus analysts' average estimates for the rest. For each later year you type how much revenue and net income
 // grow; for every year you type a low and a high P/E. The table works out
 // the rest: net margin, EPS, a low and high share price, and the yearly
 // return (CAGR) from today's price. Each stock has three of these tables:
@@ -9,48 +9,138 @@
 //
 // Pure functions shared by the server and the browser, so they can be tested.
 
-/** What the server sends: the company's actual numbers to start from. */
+/** What the server sends: the numbers to start from. */
 export interface ProjectionBase {
   symbol: string;
   name: string;
   logo: string | null;
   price: number;
   marketCap: number | null;
-  /** Shares outstanding (kept the same in every year, like the original tool). */
+  /** Diluted shares from the latest filing (kept the same in every year), else shares outstanding. */
   shares: number | null;
-  /** Last twelve months, in dollars. */
+  sharesAre: "diluted" | "outstanding";
+  /** The first column, in dollars. */
   revenue: number | null;
-  /** After preferred shareholders' cut, since `shares` counts common shares only. */
+  /** EPS × shares when non-GAAP; else SEC net income after preferred shareholders' cut. */
   netIncome: number | null;
-  /** "adjusted": non-GAAP EPS × shares. "gaap": net income from SEC filings, when there's no adjusted EPS. */
-  earnings: "adjusted" | "gaap";
-  /** The last quarter included, e.g. "Q3 FY2026". */
-  through: string;
-  /** The first column's year: the current calendar year. */
+  /** "nongaap": the companies' own adjusted EPS. "gaap": SEC net income, when there's no non-GAAP EPS. */
+  earnings: "nongaap" | "gaap";
+  /** What the first column adds up. */
+  covers: Covers;
+  /** The first column's year. */
   firstYear: number;
 }
 
-/** One quarter's EPS as Finnhub gives it: the figure analysts' estimates are compared with. */
+/**
+ * "year": a full calendar year, quarters already reported plus analysts'
+ * average estimates for the rest. "trailing": the last four reported quarters.
+ */
+export type Covers =
+  | { kind: "year"; reported: number; estimated: number }
+  | { kind: "trailing"; through: string };
+
+/** One reported quarter's EPS as Finnhub gives it: the figure analysts' estimates are compared with. */
 export interface QuarterEps {
+  /** The calendar quarter's end, even for a quarter that ends a month earlier (Oracle's November is 12-31). */
   period: string;
   actual: number | null;
+  /** The company's own fiscal quarter. */
+  year?: number;
+  quarter?: number;
+}
+
+/** One row of Finnhub's earnings calendar, by fiscal quarter. */
+export interface QuarterForecast {
+  year?: number;
+  quarter?: number;
+  epsEstimate?: number | null;
+  revenueEstimate?: number | null;
+  revenueActual?: number | null;
+}
+
+const DAY = 86_400_000;
+/** Quarters counted from year 0, so the next quarter is always one more. */
+const quarterNumber = (year: number, quarter: number) => year * 4 + quarter - 1;
+
+/** The calendar quarter a period ends in. A week's slack: a quarter ending January 2 is Q4's. */
+export function calendarQuarter(end: string): number {
+  const date = new Date(new Date(end).getTime() - 7 * DAY);
+  return quarterNumber(date.getUTCFullYear(), Math.floor(date.getUTCMonth() / 3) + 1);
+}
+
+/** The last four reported quarters, oldest first. Null unless they're in a row and the newest is recent. */
+function lastFour(quarters: QuarterEps[], today: Date): (QuarterEps & { actual: number; at: number })[] | null {
+  const last = quarters
+    .map((q) => ({ ...q, at: calendarQuarter(q.period) }))
+    .sort((a, b) => a.at - b.at)
+    .slice(-4);
+  if (last.length < 4 || !last.every((q, i) => q.actual !== null && q.at === last[0].at + i)) return null;
+  if (today.getTime() - new Date(last[3].period).getTime() > 200 * DAY) return null;
+  return last as (QuarterEps & { actual: number; at: number })[];
+}
+
+/** Non-GAAP EPS over the last four quarters, or null: a gap would give a wrong total. */
+export function trailingEps(quarters: QuarterEps[], today: Date): number | null {
+  return lastFour(quarters, today)?.reduce((sum, q) => sum + q.actual, 0) ?? null;
+}
+
+export interface FullYear {
+  year: number;
+  eps: number;
+  revenue: number;
+  reported: number;
+  estimated: number;
 }
 
 /**
- * Adjusted (non-GAAP) EPS over the last four quarters. Null unless there are
- * four quarters in a row, the newest one recent: a gap would give a wrong total.
+ * The calendar year of the newest reported quarter: its reported quarters plus
+ * analysts' average estimates for the ones still to come. Null when any quarter's
+ * EPS or revenue can't be found, so nothing is ever filled in with a guess.
  */
-export function adjustedEps(quarters: QuarterEps[], today: Date): number | null {
-  const daysBetween = (a: string | Date, b: string | Date) =>
-    (new Date(b).getTime() - new Date(a).getTime()) / 86_400_000;
-  const last = [...quarters].sort((a, b) => a.period.localeCompare(b.period)).slice(-4);
-  if (last.length < 4 || last.some((q) => q.actual === null)) return null;
-  const inARow = last.slice(1).every((q, i) => {
-    const gap = daysBetween(last[i].period, q.period);
-    return gap >= 75 && gap <= 105;
-  });
-  if (!inARow || daysBetween(last[3].period, today) > 200) return null;
-  return last.reduce((sum, q) => sum + q.actual!, 0);
+export function fullYear(
+  quarters: QuarterEps[],
+  forecasts: QuarterForecast[],
+  filed: { end: string; revenue: number | null }[],
+  today: Date,
+): FullYear | null {
+  const last = lastFour(quarters, today);
+  const newest = last?.[3];
+  if (!last || !newest?.year || !newest.quarter) return null;
+
+  // Forecasts carry only the company's fiscal quarter: count from the newest reported one.
+  const offset = newest.at - quarterNumber(newest.year, newest.quarter);
+  const forecastFor = new Map<number, QuarterForecast>();
+  for (const f of forecasts) {
+    if (f.year && f.quarter) forecastFor.set(quarterNumber(f.year, f.quarter) + offset, f);
+  }
+  const filedRevenue = new Map(filed.map((q) => [calendarQuarter(q.end), q.revenue]));
+
+  const year = Math.floor(newest.at / 4);
+  let eps = 0;
+  let revenue = 0;
+  let reported = 0;
+  for (let at = year * 4; at < year * 4 + 4; at++) {
+    const done = last.find((q) => q.at === at);
+    const forecast = forecastFor.get(at);
+    const isReported = at <= newest.at;
+    const quarterEps = isReported ? done?.actual : forecast?.epsEstimate;
+    const quarterRevenue = isReported ? (filedRevenue.get(at) ?? forecast?.revenueActual) : forecast?.revenueEstimate;
+    if (quarterEps == null || quarterRevenue == null) return null;
+    eps += quarterEps;
+    revenue += quarterRevenue;
+    if (isReported) reported++;
+  }
+  return { year, eps, revenue, reported, estimated: 4 - reported };
+}
+
+/**
+ * The calendar year that most of the twelve months ending on `end`
+ * ("2026-09-26") fall in; an even split (July–June) counts as the earlier year.
+ */
+export function yearCovered(end: string): number {
+  const middle = new Date(`${end}T00:00:00Z`);
+  middle.setUTCDate(middle.getUTCDate() - 183);
+  return middle.getUTCFullYear();
 }
 
 /** Number of year columns: this year and four more. */
