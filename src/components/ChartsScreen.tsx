@@ -20,6 +20,8 @@ import styles from "./Terminal.module.css";
 import { useApi } from "./useApi";
 
 type Open = (command: string) => void;
+const NO_PRICES = "Share prices couldn't be loaded, so this can't be worked out right now.";
+
 type Mode = "quarterly" | "ttm";
 
 // Validated to stay tellable apart, colour-blind included, on the dark panels.
@@ -165,6 +167,7 @@ function Charts({ data }: { data: ChartsData }) {
   // Only the last five years are drawn; the year before feeds the 12-month sums.
   const cut = (values: Series) => values.slice(-SHOWN_QUARTERS);
   const labels = data.labels.slice(-SHOWN_QUARTERS);
+  const hasPrices = data.prices.some((p) => p !== null);
   const pick = (mode: Mode, quarterly: Series, ttm: Series) => cut(mode === "ttm" ? ttm : quarterly);
   const toggle = (list: string[], set: (v: string[]) => void) => (v: string) =>
     set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -371,6 +374,7 @@ function Charts({ data }: { data: ChartsData }) {
             labels={labels}
             format={times}
             reference={d.peMedian !== null ? { value: d.peMedian, label: `4y MEDIAN ${d.peMedian.toFixed(2)}` } : null}
+            empty={hasPrices ? "Not shown: no 12-month profit in these years." : NO_PRICES}
             series={[{ name: "P/E", color: "#7a4fe0", kind: "bar", values: cut(d.pe) }]}
           />
         </ChartCard>
@@ -389,6 +393,7 @@ function Charts({ data }: { data: ChartsData }) {
             labels={labels}
             format={times}
             reference={d.pfcfMedian !== null ? { value: d.pfcfMedian, label: `4y MEDIAN ${d.pfcfMedian.toFixed(2)}` } : null}
+            empty={hasPrices ? "Not shown: no 12-month free cash flow above zero in these years." : NO_PRICES}
             series={[{ name: "P/FCF", color: "#b99af0", kind: "bar", values: cut(d.pfcf) }]}
           />
         </ChartCard>

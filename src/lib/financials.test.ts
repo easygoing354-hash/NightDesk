@@ -582,6 +582,14 @@ describe("debt, restated sales and stray values", () => {
     expect(s.revenue.at(-1)).toBe(228 - 177);
   });
 
+  it("doesn't take the full year's sales for the last quarter's (Oracle FY2022)", () => {
+    const s = build({
+      Revenues: usd([over("2026-10-01", "2026-12-31", 42.44), over("2026-01-01", "2026-12-31", 42.44)]),
+      RevenueFromContractWithCustomerExcludingAssessedTax: usd([over("2026-01-01", "2026-09-30", 30.6), over("2026-01-01", "2026-12-31", 42.44)]),
+    }).series;
+    expect(s.revenue.at(-1)).toBeCloseTo(11.84);
+  });
+
   it("ignores a stray value without a start date in capital spending (IREN)", () => {
     const s = build({
       PaymentsToAcquirePropertyPlantAndEquipment: usd([over("2026-01-01", "2026-09-30", 100), over("2026-01-01", "2026-12-31", 139), on("2027-01-02", 411)]),

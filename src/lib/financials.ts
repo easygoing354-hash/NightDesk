@@ -297,11 +297,16 @@ function quarterValue(reported: Reported[], end: string, additive: boolean, basi
   const balance = ending.find((r) => r.start === "");
   if (balance) return balance.val;
 
-  const direct = ending.find((r) => isQuarterLong(r.start, r.end));
+  // A quarter with exactly the full year's amount is the year filed under the wrong dates (Oracle FY2021 and FY2022).
+  const direct = ending.find(
+    (r) =>
+      isQuarterLong(r.start, r.end) &&
+      !(additive && r.val !== 0 && ending.some((y) => y.start !== "" && days(y.start, y.end) > 340 && y.val === r.val)),
+  );
   if (direct) return direct.val;
 
   const longer = ending
-    .filter((r) => r.start !== "")
+    .filter((r) => r.start !== "" && !(additive && isQuarterLong(r.start, r.end)))
     .sort((a, b) => days(a.start, a.end) - days(b.start, b.end));
   if (!additive) return averageOfQuarter(reported, longer[0], basic);
 
@@ -896,7 +901,9 @@ function changeAgainst(values: (number | null)[], lag: number): (number | null)[
     const before = i >= lag ? values[i - lag] : null;
     // From a loss to a profit (or back) has no meaningful percent.
     if (v === null || before === null || before === 0 || Math.sign(v) !== Math.sign(before)) return null;
-    return ((v - before) / Math.abs(before)) * 100;
+    const percent = ((v - before) / Math.abs(before)) * 100;
+    // Growth from next to nothing (Galaxy's first filing was an empty shell's $1,000) isn't a useful percent.
+    return percent > 100_000 ? null : percent;
   });
 }
 

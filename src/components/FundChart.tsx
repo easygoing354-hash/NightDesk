@@ -36,6 +36,7 @@ export function FundChart({
   reference,
   connect,
   legend = series.length > 1,
+  empty = "Not reported in this company's filings.",
 }: {
   /** "Q3 FY2026" for each quarter, oldest first. */
   labels: string[];
@@ -46,6 +47,8 @@ export function FundChart({
   connect?: boolean;
   /** A key under the chart; on by default for two or more series. */
   legend?: boolean;
+  /** Shown when there is nothing to draw. */
+  empty?: string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   // Drawn at the size it's shown, so text stays the same size in every card.
@@ -112,7 +115,7 @@ export function FundChart({
   return (
     <div ref={box} className={styles.fundChart} onMouseLeave={() => setHover(null)}>
       {!hasData ? (
-        <p className={styles.fundEmpty}>Not reported in this company&apos;s filings.</p>
+        <p className={styles.fundEmpty}>{empty}</p>
       ) : (
         <>
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={series.map((s) => s.name).join(", ")}>

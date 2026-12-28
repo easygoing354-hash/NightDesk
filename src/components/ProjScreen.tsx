@@ -59,6 +59,16 @@ function loadSaved(): SavedProjections {
   return parseSaved(localStorage.getItem(STORAGE_KEY));
 }
 
+/** True when something is stored for this stock but this page can't read it. */
+function cannotRead(raw: string | null, symbol: string): boolean {
+  if (!raw || parseSaved(raw)[symbol]) return false;
+  try {
+    return Object.hasOwn(JSON.parse(raw), symbol);
+  } catch {
+    return true;
+  }
+}
+
 /** Changes one stock's save and leaves the others alone. False when the browser refused. */
 function storeOne(symbol: string, saved: SavedProjection | null): boolean {
   try {
@@ -68,6 +78,8 @@ function storeOne(symbol: string, saved: SavedProjection | null): boolean {
       // The stored text is damaged: keep a copy before starting again.
       localStorage.setItem(`${STORAGE_KEY}.backup`, raw ?? "");
       next = withSaved(null, symbol, saved)!;
+    } else if (saved && cannotRead(raw, symbol)) {
+      localStorage.setItem(`${STORAGE_KEY}.backup`, raw!);
     }
     localStorage.setItem(STORAGE_KEY, next);
     return true;
@@ -513,6 +525,7 @@ function SaveMenu({
     const stored = loadSaved()[symbol];
     if (stored && stored.savedAt !== seen && !window.confirm(`${symbol} was saved in another tab after you opened this one. Replace that save with what's on this page?`)) return;
     if (stored && stored.firstYear > base.firstYear && !window.confirm(`Your saved ${symbol} projection starts in ${stored.firstYear}, but the page starts in ${base.firstYear} right now. Saving drops its last year. Save anyway?`)) return;
+    if (cannotRead(localStorage.getItem(STORAGE_KEY), symbol) && !window.confirm(`Something is already saved in this browser for ${symbol}, but it can't be read. Replace it? A copy of the old text is kept.`)) return;
     const next = toSaved(cases, base, new Date());
     const ok = storeOne(symbol, next);
     setFailed(!ok);
