@@ -45,7 +45,9 @@
     cached SEC quarters (`src/lib/quarter-cache.ts`, shared with CH) plus a Finnhub quote.
   - `PROJ` (`src/lib/projection.ts`, `/api/proj/[symbol]`): last-12-months revenue and net
     income from SEC (`trailingTwelveMonths` in `financials.ts`), price, market cap, shares and
-    logo from Finnhub. Projections save in the browser (`nightdesk.projections`).
+    logo from Finnhub. Projections save in the browser (`nightdesk.projections`);
+    LOAD / SAVE also backs them up to a file and restores it (`src/lib/projection-backup.ts`,
+    `ProjBackup.tsx`; a restore never deletes, the newer save of a ticker wins).
   - Earnings alerts (`src/lib/alerts.ts`, `/api/alerts`, `EarningsAlerts.tsx` under the command
     bar): Finnhub `/calendar/earnings` for the PORTFOLIO tickers; reports in the next 14 days
     or results from the last 3. Closed alerts are remembered in the browser
