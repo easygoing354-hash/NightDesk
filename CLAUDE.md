@@ -90,3 +90,16 @@
 
 Use them on your own judgment, one or several at once, whenever the work is worth it. Never
 wait for Shamos to ask, because he will forget. Skip them for tiny changes.
+
+## Done means it passed
+
+Before building, write down a short pass/fail list for the job: what it must do, plus these.
+- The "Before finishing" checks above all pass.
+- The changed screen was opened and used, not just compiled.
+- Numbers on screen match their data source.
+- Nothing that worked before is broken.
+
+Then loop: check the work against the list, fix what fails, check again. Use the tester or
+reviewer agent for the check, so the work isn't judged by the one who made it. Stop after
+three rounds. Show Shamos finished work that passed; if something still fails, say what and
+why. For tiny changes, a quick test is enough.
