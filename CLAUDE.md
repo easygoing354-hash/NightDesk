@@ -25,8 +25,8 @@
   - SEC EDGAR via `src/lib/sec.ts` (no key; optional `SEC_USER_AGENT`): FA statements
     (annual and quarterly), and the filings list for EXP deal notices.
   - Coinbase via `src/lib/coinbase.ts` (no key): BTC and ETH prices and candles.
-  - EXP's "beat" slide uses the stock page's EPS (`getEps` in `src/lib/eps-server.ts`: Alpha Vantage,
-    else Finnhub `/stock/earnings`), so the two screens always agree.
+  - EXP's "beat" slide uses the stock page's EPS (`getEps` in `src/lib/eps-server.ts`: Finnhub's
+    last four quarters over Alpha Vantage's history), so the two screens always agree.
   - Command-bar search (`/api/search`, `searchIndex` in `src/lib/search.ts`): tickers and
     company names from `src/data/search-index.json` (made with `sec-tickers.json` by
     `scripts/update-sec-tickers.mjs`); Finnhub `/search` only when that finds nothing.
@@ -34,7 +34,8 @@
     `buildQuarterSeries` in `financials.ts`, quarter-end prices via
     `src/lib/price-history.ts` (one cached five-year download shared with the price chart).
   - `DES` stock page (`src/lib/stock.ts`, `/api/stock/[symbol]` plus `/api/des` and `/api/gp`):
-    EPS vs estimate from Alpha Vantage `EARNINGS` (`src/lib/alphavantage.ts`, key in
+    EPS vs estimate, the last four quarters from Finnhub (they match company releases; Alpha Vantage's don't
+    always), older ones from Alpha Vantage `EARNINGS` (`src/lib/alphavantage.ts`, key in
     `ALPHAVANTAGE_API_KEY`, 25 calls/day, kept a day with `unstable_cache` so all server
     instances and deploys share it; 16 quarters, named by fiscal quarter), else Finnhub
     `/stock/earnings` (4 quarters); Finnhub `/stock/insider-transactions`; the income flow
@@ -48,7 +49,10 @@
     revenue (SEC), plus analysts' average estimates (Finnhub `/calendar/earnings`) for quarters still
     to come. If any is missing: the last four reported quarters; with no non-GAAP EPS,
     SEC net income after preferred shareholders' cut, labelled GAAP. Shares = diluted, latest filing.
-    The owner works in non-GAAP EPS. Projections save in the browser (`nightdesk.projections`).
+    The owner works in non-GAAP EPS. Projections save in the browser (`nightdesk.projections`): change
+    one stock with `withSaved`, never by writing back the parsed list (it would drop saves it can't read).
+    `src/data/starter-projections.json` (made 2026-12-28 from analysts' forecasts) is added once per browser,
+    only for stocks without a save. When the reported EPS is really the filings' (`isFiledEps`), it's labelled GAAP.
   - Earnings alerts (`src/lib/alerts.ts`, `/api/alerts`, `EarningsAlerts.tsx` under the command
     bar): Finnhub `/calendar/earnings` for the PORTFOLIO tickers; reports in the next 14 days
     or results from the last 3. Closed alerts are remembered in the browser

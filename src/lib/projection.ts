@@ -435,6 +435,21 @@ export function withSaved(raw: string | null, symbol: string, saved: SavedProjec
   return JSON.stringify(next);
 }
 
+/**
+ * The stored text with ready-made projections added for stocks that have no save yet:
+ * the owner's own are never changed. Null when the text can't be read.
+ */
+export function withStarters(raw: string | null, starters: SavedProjections): string | null {
+  let next = raw;
+  for (const [symbol, saved] of Object.entries(starters)) {
+    // An unreadable store fails here, before anything is added.
+    const same = withSaved(next, symbol, saved);
+    if (same === null) return null;
+    if (!Object.hasOwn(JSON.parse(next || "{}"), symbol)) next = same;
+  }
+  return next;
+}
+
 /** Reads saved projections; anything broken is skipped. */
 export function parseSaved(raw: string | null): SavedProjections {
   if (!raw) return {};

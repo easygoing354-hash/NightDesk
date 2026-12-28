@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import starters from "../data/starter-projections.json";
 import {
   cagr,
   dollarsAndCents,
@@ -17,6 +18,7 @@ import {
   shiftCases,
   toSaved,
   withSaved,
+  withStarters,
   wholeDollars,
   wholePercent,
   yearCovered,
@@ -147,6 +149,20 @@ describe("bearish, base and bullish cases", () => {
     expect(JSON.parse(withSaved(JSON.stringify(next), "AMD", null)!)).toEqual(JSON.parse(stored));
     expect(withSaved("{broken", "AMD", amd)).toBeNull();
     expect(JSON.parse(withSaved(null, "AMD", amd)!)).toEqual({ AMD: amd });
+  });
+
+  it("adds the ready-made projections without touching the owner's own", () => {
+    const mine = toSaved({ ...emptyCases(), base: grown("33") }, { firstYear: 2026, earnings: "nongaap" }, now);
+    const stored = JSON.stringify({ META: mine, PLTR: "not readable by this version" });
+    const next = JSON.parse(withStarters(stored, starters as Parameters<typeof withStarters>[1])!);
+    expect(next.META).toEqual(mine);
+    expect(next.PLTR).toBe("not readable by this version");
+    expect(next.MCD).toEqual(starters.MCD);
+    expect(withStarters("{broken", starters as Parameters<typeof withStarters>[1])).toBeNull();
+    // Every ready-made one reads back whole, with its three cases.
+    const read = parseSaved(withStarters(null, starters as Parameters<typeof withStarters>[1]));
+    expect(read).toEqual(starters);
+    expect(Object.values(read).every((s) => s.bear && s.bull)).toBe(true);
   });
 
   it("keeps entries with their years when the first year moves on while the page is open", () => {

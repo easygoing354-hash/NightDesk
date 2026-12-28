@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import starters from "@/data/starter-projections.json";
 import { isTicker } from "@/lib/commands";
 import { formatBig, formatPrice } from "@/lib/des";
 import {
@@ -19,6 +20,7 @@ import {
   wholeDollars,
   wholePercent,
   withSaved,
+  withStarters,
   type ProjectionBase,
   type ProjectionCase,
   type ProjectionCases,
@@ -35,8 +37,25 @@ type Open = (command: string) => void;
 
 const STORAGE_KEY = "nightdesk.projections";
 
+// Once per browser: add the projections made on 2026-12-28 for stocks without a save.
+const STARTERS_KEY = "nightdesk.projectionsAdded";
+const STARTERS_VERSION = "2026-12-28";
+
+function addStarters() {
+  try {
+    if (localStorage.getItem(STARTERS_KEY) === STARTERS_VERSION) return;
+    const next = withStarters(localStorage.getItem(STORAGE_KEY), starters as SavedProjections);
+    if (next === null) return;
+    localStorage.setItem(STORAGE_KEY, next);
+    localStorage.setItem(STARTERS_KEY, STARTERS_VERSION);
+  } catch {
+    // Storage full or blocked: the page works without them.
+  }
+}
+
 function loadSaved(): SavedProjections {
   if (typeof window === "undefined") return {};
+  addStarters();
   return parseSaved(localStorage.getItem(STORAGE_KEY));
 }
 
