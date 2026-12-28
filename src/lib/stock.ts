@@ -4,7 +4,7 @@
 
 import type { EarningsSurprise } from "./explainer";
 import type { QuarterSeries } from "./financials";
-import { calendarQuarter } from "./projection";
+import { calendarQuarter, isFiledEps } from "./projection";
 
 export interface EpsResult {
   /** Quarter end, "2026-09-30". */
@@ -108,11 +108,11 @@ export function withRecentEps(
   gaap: { end: string; eps: number | null }[],
 ): EpsResult[] {
   const reported = recent.filter((r) => r.period && r.actual !== null);
-  const isFiled = (r: (typeof reported)[number]) => {
-    const eps = gaap.find((g) => calendarQuarter(g.end) === calendarQuarter(r.period))?.eps;
-    return eps != null && Math.abs(eps - r.actual!) < 0.015;
-  };
-  if (reported.length === 0 || reported.every(isFiled)) return history;
+  const filed = reported.map((r) => ({
+    reported: r.actual!,
+    filed: gaap.find((g) => calendarQuarter(g.end) === calendarQuarter(r.period))?.eps,
+  }));
+  if (isFiledEps(filed)) return history;
   return history.map((h) => {
     const r = reported.find((x) => calendarQuarter(x.period) === calendarQuarter(h.period));
     return r ? { ...h, actual: r.actual, estimate: r.estimate ?? h.estimate } : h;

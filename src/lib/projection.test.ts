@@ -6,6 +6,7 @@ import {
   emptyInputs,
   nonGaapYear,
   isBlank,
+  isFiledEps,
   nextEntryIndex,
   parseNumber,
   outlook,
@@ -262,6 +263,16 @@ describe("the first year, non-GAAP", () => {
     expect(run(gaap)!.gaap).toEqual({ filedIncome: 600, estimatedEps: 2.9772 });
     expect(run({ ...gaap, filed: gaap.filed.map((q) => ({ ...q, eps: 0.9 })) })!.gaap).toBeNull();
     expect(run(amd)!.gaap).toBeNull();
+  });
+
+  it("tells adjusted EPS from the filings' own (figures of December 28, 2026)", () => {
+    const pairs = (reported: number[], filed: number[]) => reported.map((r, i) => ({ reported: r, filed: filed[i] }));
+    expect(isFiledEps(pairs([-1.06, -3.13, 0.47], [-1.06, -3.32, 0.47]))).toBe(true); // Core Scientific
+    expect(isFiledEps(pairs([-0.92, -1.92, -0.2], [-1.01, -1.94, -0.03]))).toBe(true); // TeraWulf
+    expect(isFiledEps(pairs([0.33, 0.41, 0.44], [0.34, 0.41, 0.44]))).toBe(false); // Palantir
+    expect(isFiledEps(pairs([-0.57, -0.46, -0.48], [-0.33, -0.63, -0.63]))).toBe(false); // Rivian
+    expect(isFiledEps(pairs([-1.12, -1.03, -0.95], [-1.4, -1.14, -1.27]))).toBe(false); // CoreWeave
+    expect(isFiledEps([{ reported: 1, filed: null }])).toBe(false);
   });
 
   it("keeps an estimate when the calendar lists the quarter again without one", () => {

@@ -99,6 +99,21 @@ function lastFour(quarters: QuarterEps[], today: Date): (QuarterEps & { actual: 
   return last as (QuarterEps & { actual: number; at: number })[];
 }
 
+/**
+ * Whether "reported" EPS is really the filings' GAAP EPS, not an adjusted one: the same
+ * to the cent in every quarter (IREN, Cipher); or, for a company losing money, the total and
+ * at least two quarters within 10% (TeraWulf, Core Scientific, where warrants swing the
+ * numbers a little). Rivian's and CoreWeave's adjusted losses are further off than that.
+ */
+export function isFiledEps(quarters: { reported: number; filed: number | null | undefined }[]): boolean {
+  if (quarters.length === 0 || quarters.some((q) => q.filed == null)) return false;
+  const pairs = quarters.map((q) => [q.reported, q.filed as number]);
+  if (pairs.every(([a, b]) => Math.abs(a - b) < 0.006)) return true;
+  const total = pairs.reduce(([x, y], [a, b]) => [x + a, y + b], [0, 0]);
+  const close = ([a, b]: number[]) => Math.abs(a - b) <= Math.abs(b) * 0.1;
+  return total[1] < 0 && close(total) && pairs.filter(close).length >= 2;
+}
+
 export interface FirstYear {
   year: number;
   eps: number;
@@ -144,14 +159,8 @@ export function nonGaapYear(
   }
   const filedFor = new Map(filed.map((q) => [calendarQuarter(q.end), q]));
 
-  // Same EPS as in the filings for every quarter: it isn't an adjusted number.
-  const sameAsFiled = (first: number) => {
-    const reported = last.filter((q) => q.at >= first);
-    return reported.every((q) => {
-      const eps = filedFor.get(q.at)?.eps;
-      return eps != null && Math.abs(eps - q.actual) < 0.015;
-    });
-  };
+  const sameAsFiled = (first: number) =>
+    isFiledEps(last.filter((q) => q.at >= first).map((q) => ({ reported: q.actual, filed: filedFor.get(q.at)?.eps })));
 
   const addUp = (first: number) => {
     let eps = 0;
