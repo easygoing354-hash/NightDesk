@@ -264,6 +264,56 @@ describe("trailingTwelveMonths", () => {
     expect(trailingTwelveMonths(q)).toEqual({ revenue: 11 + 12 + 13 + 14, netIncome: 2 + 3 + 4 + 5, through: "Q1 FY2026" });
   });
 
+  it("uses what's left for common shareholders when there's preferred stock", () => {
+    // Celsius's filed numbers, in thousands, for the year to September 30, 2026.
+    const quarters = (all: number[][]) => ({
+      units: {
+        USD: [
+          quarter("2025-01-01", "2025-09-30", all[0][0]),
+          quarter("2025-01-01", "2025-12-31", all[0][1], "10-K"),
+          quarter("2026-01-01", "2026-03-31", all[1][0]),
+          quarter("2026-04-01", "2026-06-30", all[1][1]),
+          quarter("2026-07-01", "2026-09-30", all[1][2]),
+        ],
+      },
+    });
+    const celsius: SecCompanyFacts = {
+      cik: 1,
+      entityName: "Celsius",
+      facts: {
+        "us-gaap": {
+          Revenues: quarters([[100, 200], [100, 100, 100]]),
+          NetIncomeLoss: quarters([[0, 24_739], [110_099, 55_293, 126_956]]),
+          NetIncomeLossAvailableToCommonStockholdersBasic: quarters([[54_699, 63_837], [85_080, 36_421, 99_534]]),
+        },
+      },
+    };
+    expect(trailingTwelveMonths(celsius)?.netIncome).toBe(9_138 + 85_080 + 36_421 + 99_534);
+  });
+
+  it("uses net income for quarters before the preferred stock existed, and ignores old filings", () => {
+    const usd = (...list: SecFact[]) => ({ units: { USD: list } });
+    const ends = [
+      ["2025-04-01", "2025-06-30"],
+      ["2025-07-01", "2025-09-30"],
+      ["2025-10-01", "2025-12-31"],
+      ["2026-01-01", "2026-03-31"],
+    ];
+    const company = (common: SecFact): SecCompanyFacts => ({
+      cik: 1,
+      entityName: "Co",
+      facts: {
+        "us-gaap": {
+          Revenues: usd(...ends.map(([a, b]) => quarter(a, b, 50))),
+          NetIncomeLoss: usd(...ends.map(([a, b]) => quarter(a, b, 10))),
+          NetIncomeLossAvailableToCommonStockholdersBasic: usd(common),
+        },
+      },
+    });
+    expect(trailingTwelveMonths(company(quarter("2026-01-01", "2026-03-31", 7)))?.netIncome).toBe(37);
+    expect(trailingTwelveMonths(company(quarter("2016-01-01", "2016-03-31", 7)))?.netIncome).toBe(40);
+  });
+
   it("falls back to the latest full year", () => {
     expect(trailingTwelveMonths(facts)).toEqual({ revenue: 150, netIncome: 16, through: "FY2024" });
   });

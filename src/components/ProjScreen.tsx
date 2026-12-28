@@ -122,6 +122,10 @@ const HELP = {
   revenue:
     "Money the company takes in from sales. The first year is the actual last 12 months from its SEC filings; each later year grows by the rate below.",
   revGrowth: "How much revenue grows that year, in percent. Type 15 for 15%.",
+  adjusted:
+    "Adjusted (non-GAAP) profit: the company's own version, leaving out costs it calls one-time or non-cash, such as stock pay at some companies. The first year is the last four quarters' adjusted EPS × shares outstanding.",
+  gaap:
+    "Profit under standard accounting (GAAP), from SEC filings, because no adjusted figure was found. Preferred shareholders' cut is taken out.",
   eps: "Earnings per share: net income ÷ shares outstanding. The share count stays at today's number in every year.",
   peLow:
     "Price-to-earnings: how many years of earnings investors pay for one share. Many stocks trade around 15–25; fast growers higher. Low share price = EPS × this.",
@@ -247,7 +251,7 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
             {years.map((y, i) => out(wholePercent(y.margin), i))}
           </Row>
 
-          <Row label="EPS" help={HELP.eps} gap>
+          <Row label={base.earnings === "adjusted" ? "ADJ. EPS" : "EPS"} help={HELP.eps} gap>
             {years.map((y, i) => out(dollarsAndCents(y.eps), i))}
           </Row>
 

@@ -43,8 +43,10 @@
     cached a day), else a note says when the filing is due.
   - `COMP` (`src/lib/compare.ts`, `/api/compare?symbols=A,B,C`): measures from the same
     cached SEC quarters (`src/lib/quarter-cache.ts`, shared with CH) plus a Finnhub quote.
-  - `PROJ` (`src/lib/projection.ts`, `/api/proj/[symbol]`): last-12-months revenue and net
-    income from SEC (`trailingTwelveMonths` in `financials.ts`), price, market cap, shares and
+  - `PROJ` (`src/lib/projection.ts`, `/api/proj/[symbol]`): last-12-months revenue from SEC
+    (`trailingTwelveMonths` in `financials.ts`); adjusted (non-GAAP) net income = Finnhub's last
+    four quarterly EPS × shares (`adjustedEps`), else SEC net income after preferred shareholders'
+    cut. The owner works in non-GAAP EPS. Price, market cap, shares and
     logo from Finnhub. Projections save in the browser (`nightdesk.projections`).
   - Earnings alerts (`src/lib/alerts.ts`, `/api/alerts`, `EarningsAlerts.tsx` under the command
     bar): Finnhub `/calendar/earnings` for the PORTFOLIO tickers; reports in the next 14 days

@@ -20,11 +20,37 @@ export interface ProjectionBase {
   shares: number | null;
   /** Last twelve months, in dollars. */
   revenue: number | null;
+  /** After preferred shareholders' cut, since `shares` counts common shares only. */
   netIncome: number | null;
+  /** "adjusted": non-GAAP EPS × shares. "gaap": net income from SEC filings, when there's no adjusted EPS. */
+  earnings: "adjusted" | "gaap";
   /** The last quarter included, e.g. "Q3 FY2026". */
   through: string;
   /** The first column's year: the current calendar year. */
   firstYear: number;
+}
+
+/** One quarter's EPS as Finnhub gives it: the figure analysts' estimates are compared with. */
+export interface QuarterEps {
+  period: string;
+  actual: number | null;
+}
+
+/**
+ * Adjusted (non-GAAP) EPS over the last four quarters. Null unless there are
+ * four quarters in a row, the newest one recent: a gap would give a wrong total.
+ */
+export function adjustedEps(quarters: QuarterEps[], today: Date): number | null {
+  const daysBetween = (a: string | Date, b: string | Date) =>
+    (new Date(b).getTime() - new Date(a).getTime()) / 86_400_000;
+  const last = [...quarters].sort((a, b) => a.period.localeCompare(b.period)).slice(-4);
+  if (last.length < 4 || last.some((q) => q.actual === null)) return null;
+  const inARow = last.slice(1).every((q, i) => {
+    const gap = daysBetween(last[i].period, q.period);
+    return gap >= 75 && gap <= 105;
+  });
+  if (!inARow || daysBetween(last[3].period, today) > 200) return null;
+  return last.reduce((sum, q) => sum + q.actual!, 0);
 }
 
 /** Number of year columns: this year and four more. */

@@ -1,14 +1,15 @@
 // GET /api/proj/ADBE → what the PROJ projection starts from: the last twelve
-// months of revenue and net income (SEC filings), and today's price, market
+// months of revenue (SEC filings) and adjusted (non-GAAP) earnings (Finnhub's
+// EPS × shares; SEC net income when it has none), and today's price, market
 // cap, shares outstanding and logo (Finnhub).
 
 import { isTicker } from "@/lib/commands";
 import { isCrypto } from "@/lib/crypto";
 import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
 import { trailingTwelveMonths, type TrailingTwelveMonths } from "@/lib/financials";
-import { getProfile, getQuote } from "@/lib/finnhub";
+import { getEarningsSurprises, getProfile, getQuote } from "@/lib/finnhub";
 import { newYorkClock } from "@/lib/market";
-import type { ProjectionBase } from "@/lib/projection";
+import { adjustedEps, type ProjectionBase } from "@/lib/projection";
 import { cikFor, getCompanyFacts } from "@/lib/sec";
 
 // Filings change a few times a year: kept for hours. Prices: a minute.
@@ -30,15 +31,18 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sym
   if (hit) return Response.json(hit);
 
   try {
-    const [reported, quote, profile] = await Promise.all([
+    const [reported, quote, profile, quarters] = await Promise.all([
       reportedNumbers(symbol),
       getQuote(symbol),
       getProfile(symbol),
+      getEarningsSurprises(symbol),
     ]);
     const price = quote.c || quote.pc;
     if (!price) throw new DataError(`No price found for ${symbol}.`, 404);
 
     const shares = profile.shareOutstanding ? profile.shareOutstanding * 1e6 : null;
+    const eps = Array.isArray(quarters) ? adjustedEps(quarters, new Date()) : null;
+    const adjusted = eps !== null && shares !== null ? eps * shares : null;
     const data: ProjectionBase = {
       symbol,
       name: profile.name || reported.name,
@@ -47,7 +51,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sym
       marketCap: profile.marketCapitalization ? profile.marketCapitalization * 1e6 : shares ? shares * price : null,
       shares,
       revenue: reported.ttm.revenue,
-      netIncome: reported.ttm.netIncome,
+      netIncome: adjusted ?? reported.ttm.netIncome,
+      earnings: adjusted === null ? "gaap" : "adjusted",
       through: reported.ttm.through,
       firstYear: Number(newYorkClock(new Date()).day.slice(0, 4)),
     };

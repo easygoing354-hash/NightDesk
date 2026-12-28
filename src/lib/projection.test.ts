@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  adjustedEps,
   cagr,
   dollarsAndCents,
   emptyCases,
@@ -140,5 +141,28 @@ describe("nextEntryIndex (Enter in the PROJ boxes)", () => {
     expect(nextEntryIndex(0, 10, true)).toBe(0);
     expect(nextEntryIndex(9, 10, false)).toBe(9);
     expect(nextEntryIndex(-1, 10, false)).toBe(-1);
+  });
+});
+
+describe("adjustedEps (the last four quarters, non-GAAP)", () => {
+  const today = new Date("2026-12-28T00:00:00Z");
+  // Celsius's adjusted EPS from its own reports.
+  const quarters = [
+    { period: "2026-09-30", actual: 0.41 },
+    { period: "2026-06-30", actual: 0.36 },
+    { period: "2026-03-31", actual: 0.41 },
+    { period: "2025-12-31", actual: 0.26 },
+  ];
+
+  it("adds up the last four quarters, in any order", () => {
+    expect(adjustedEps(quarters, today)).toBeCloseTo(1.44);
+    expect(adjustedEps([{ period: "2025-09-30", actual: 9 }, ...quarters], today)).toBeCloseTo(1.44);
+  });
+
+  it("gives nothing when a quarter is missing, skipped or old", () => {
+    expect(adjustedEps(quarters.slice(1), today)).toBeNull();
+    expect(adjustedEps([{ ...quarters[0], actual: null }, ...quarters.slice(1)], today)).toBeNull();
+    expect(adjustedEps([...quarters.slice(0, 3), { period: "2025-09-30", actual: 0.42 }], today)).toBeNull();
+    expect(adjustedEps(quarters, new Date("2027-08-01T00:00:00Z"))).toBeNull();
   });
 });
