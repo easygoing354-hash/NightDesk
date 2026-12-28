@@ -22,12 +22,26 @@ export interface ProjectionBase {
   netIncome: number | null;
   /** The last quarter included, e.g. "Q3 FY2026". */
   through: string;
-  /** The first column's year: the current calendar year. */
+  /** The first column's year: the one its twelve months belong to (see `yearCovered`), not today's. */
   firstYear: number;
 }
 
-/** Number of year columns: this year and four more. */
+/** Number of year columns: the last twelve months and four more. */
 export const YEARS = 5;
+
+/**
+ * The calendar year that most of the twelve months ending on `end`
+ * ("2026-09-26") fall in. The first column is labelled with this rather than
+ * today's year, so on January 1 it doesn't call last year's results the new
+ * year's, or drop a year of saved growth that hasn't happened yet. It moves on
+ * once filings cover more than half of the new year; an even split
+ * (July–June) still counts as the earlier year.
+ */
+export function yearCovered(end: string): number {
+  const middle = new Date(`${end}T00:00:00Z`);
+  middle.setUTCDate(middle.getUTCDate() - 183);
+  return middle.getUTCFullYear();
+}
 
 /** Defaults for the first year's P/E, as in the original tool. */
 export const DEFAULT_PE_LOW = "20";

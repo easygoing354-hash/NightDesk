@@ -7,8 +7,7 @@ import { isCrypto } from "@/lib/crypto";
 import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
 import { trailingTwelveMonths, type TrailingTwelveMonths } from "@/lib/financials";
 import { getProfile, getQuote } from "@/lib/finnhub";
-import { newYorkClock } from "@/lib/market";
-import type { ProjectionBase } from "@/lib/projection";
+import { yearCovered, type ProjectionBase } from "@/lib/projection";
 import { cikFor, getCompanyFacts } from "@/lib/sec";
 
 // Filings change a few times a year: kept for hours. Prices: a minute.
@@ -49,7 +48,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sym
       revenue: reported.ttm.revenue,
       netIncome: reported.ttm.netIncome,
       through: reported.ttm.through,
-      firstYear: Number(newYorkClock(new Date()).day.slice(0, 4)),
+      firstYear: yearCovered(reported.ttm.end),
     };
     answers.set(symbol, data);
     return Response.json(data);

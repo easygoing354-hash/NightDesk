@@ -10,6 +10,7 @@ import {
   shiftToYear,
   wholeDollars,
   wholePercent,
+  yearCovered,
 } from "./projection";
 
 // Adobe's numbers from the original tool's screenshot.
@@ -81,6 +82,30 @@ describe("projection", () => {
     expect(nextYear.revGrowth).toEqual(["25", "20", "15", ""]);
     expect(nextYear.peLow).toEqual(["21", "22", "23", "24", ""]);
     expect(shiftToYear(saved.CELH, 2026)).toEqual(saved.CELH.inputs);
+  });
+});
+
+describe("yearCovered (the first column's year)", () => {
+  // The last quarter each holding had reported on January 1, 2027, then the
+  // quarters after it. Their fiscal years end in May, December, March and December.
+  const holdings = {
+    ORCL: { onJan1: "2026-11-30", still2026: ["2027-02-28", "2027-05-31"], first2027: "2027-08-31" },
+    AMD: { onJan1: "2026-09-26", still2026: ["2026-12-26", "2027-03-27", "2027-06-26"], first2027: "2027-09-25" },
+    ELF: { onJan1: "2026-09-30", still2026: ["2026-12-31", "2027-03-31", "2027-06-30"], first2027: "2027-09-30" },
+    CELH: { onJan1: "2026-09-30", still2026: ["2026-12-31", "2027-03-31", "2027-06-30"], first2027: "2027-09-30" },
+  };
+
+  it.each(Object.entries(holdings))("%s moves to 2027 only once most of the results are 2027's", (_, h) => {
+    expect(yearCovered(h.onJan1)).toBe(2026);
+    for (const end of h.still2026) expect(yearCovered(end)).toBe(2026);
+    expect(yearCovered(h.first2027)).toBe(2027);
+  });
+
+  it("keeps a projection saved in 2026 whole until then, and moves it one year after", () => {
+    const inputs = { ...emptyInputs(), revGrowth: ["30", "25", "20", "15"] };
+    const saved = { inputs, savedAt: "2026-12-20T00:00:00Z", firstYear: 2026 };
+    expect(shiftToYear(saved, yearCovered("2026-09-26")).revGrowth).toEqual(["30", "25", "20", "15"]);
+    expect(shiftToYear(saved, yearCovered("2027-09-25")).revGrowth).toEqual(["25", "20", "15", ""]);
   });
 });
 

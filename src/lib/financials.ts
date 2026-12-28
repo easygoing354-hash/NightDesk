@@ -513,6 +513,8 @@ export interface TrailingTwelveMonths {
   netIncome: number | null;
   /** The last quarter included, e.g. "Q3 FY2026"; or "FY2025" when only a full year was available. */
   through: string;
+  /** The date the twelve months end, e.g. "2026-09-26". */
+  end: string;
 }
 
 /**
@@ -532,7 +534,7 @@ export function trailingTwelveMonths(facts: SecCompanyFacts): TrailingTwelveMont
     const revenue = sum(pick(quarters, "Revenue"));
     const netIncome = sum(pick(quarters, "Net income"));
     if (revenue !== null && netIncome !== null) {
-      return { revenue, netIncome, through: quarters.years[3].label };
+      return { revenue, netIncome, through: quarters.years[3].label, end: quarters.years[3].end };
     }
   }
 
@@ -541,7 +543,7 @@ export function trailingTwelveMonths(facts: SecCompanyFacts): TrailingTwelveMont
   const revenue = pick(year, "Revenue")[0] ?? null;
   const netIncome = pick(year, "Net income")[0] ?? null;
   if (revenue === null && netIncome === null) return null;
-  return { revenue, netIncome, through: year.years[0].label };
+  return { revenue, netIncome, through: year.years[0].label, end: year.years[0].end };
 }
 
 // ---------- Statements laid out for the FA screen ----------

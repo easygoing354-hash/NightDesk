@@ -261,11 +261,11 @@ describe("trailingTwelveMonths", () => {
       },
     };
     // Q2 + Q3 + Q4 (46 − 33) + Q1 of the next year.
-    expect(trailingTwelveMonths(q)).toEqual({ revenue: 11 + 12 + 13 + 14, netIncome: 2 + 3 + 4 + 5, through: "Q1 FY2026" });
+    expect(trailingTwelveMonths(q)).toEqual({ revenue: 11 + 12 + 13 + 14, netIncome: 2 + 3 + 4 + 5, through: "Q1 FY2026", end: "2026-03-31" });
   });
 
   it("falls back to the latest full year", () => {
-    expect(trailingTwelveMonths(facts)).toEqual({ revenue: 150, netIncome: 16, through: "FY2024" });
+    expect(trailingTwelveMonths(facts)).toEqual({ revenue: 150, netIncome: 16, through: "FY2024", end: "2024-09-30" });
   });
 });
 
