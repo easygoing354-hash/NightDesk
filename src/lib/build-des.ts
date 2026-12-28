@@ -2,6 +2,7 @@
 // Kept separate from the network code so it can be tested on its own.
 
 import type { DesData } from "./des";
+import { marketCapNow } from "./market-cap";
 import type { FinnhubMetrics, FinnhubProfile, FinnhubQuote } from "./finnhub";
 
 /** A number, or null when missing, not a number, or zero-as-"unknown". */
@@ -24,6 +25,8 @@ export function buildDes(
   quote: FinnhubQuote,
   profile: FinnhubProfile,
   metrics: FinnhubMetrics,
+  /** From SEC filings, when the company files them: they beat Finnhub's, which can be out of date. */
+  filed: { eps: number | null; paysDividend: boolean } | null = null,
 ): DesData | null {
   const hasProfile = Boolean(profile.name);
   const hasQuote = num(quote.c, true) !== null;
@@ -34,6 +37,12 @@ export function buildDes(
     const n = num(v, true);
     return n === null ? null : n * 1e6;
   };
+
+  // One EPS for both boxes, so P/E is always price ÷ EPS; a loss has no P/E.
+  const price = num(quote.c) ?? 0;
+  const eps = filed?.eps ?? num(m.epsTTM) ?? num(m.epsExclExtraItemsTTM);
+  // Finnhub counts preferred shareholders' dividends (Celsius) as common ones.
+  const dividend = filed && !filed.paysDividend ? null : num(m.dividendPerShareAnnual, true);
 
   return {
     symbol,
@@ -46,7 +55,7 @@ export function buildDes(
     website: text(profile.weburl),
     logo: text(profile.logo),
 
-    price: num(quote.c) ?? 0,
+    price,
     change: num(quote.d),
     changePercent: num(quote.dp),
     open: num(quote.o, true),
@@ -55,16 +64,16 @@ export function buildDes(
     previousClose: num(quote.pc, true),
     asOf: quote.t ? new Date(quote.t * 1000).toISOString() : null,
 
-    marketCap: millions(profile.marketCapitalization),
+    marketCap: marketCapNow(profile, quote),
     sharesOutstanding: millions(profile.shareOutstanding),
-    pe: num(m.peTTM) ?? num(m.peBasicExclExtraTTM),
+    pe: eps === null ? (num(m.peTTM) ?? num(m.peBasicExclExtraTTM)) : eps > 0 && price > 0 ? price / eps : null,
     week52High: num(m["52WeekHigh"], true),
     week52Low: num(m["52WeekLow"], true),
     beta: num(m.beta),
-    dividendYield: num(m.dividendYieldIndicatedAnnual),
+    dividendYield: dividend !== null && price > 0 ? (dividend / price) * 100 : null,
     avgVolume: millions(m["10DayAverageTradingVolume"]),
-    eps: num(m.epsTTM) ?? num(m.epsExclExtraItemsTTM),
-    dividendPerShare: num(m.dividendPerShareAnnual),
+    eps,
+    dividendPerShare: dividend,
     payoutRatio: num(m.payoutRatioTTM),
   };
 }

@@ -248,7 +248,8 @@ export function compareMetrics(q: QuarterSeries, price: number | null): Record<C
   const revenue = trailing(s.revenue);
   const netIncome = trailing(s.netIncome);
   const fcf = trailing(minus(s.operatingCashFlow, s.capex));
-  const dividends = trailing(s.dividends);
+  // A blank newest quarter means no dividend: an old one that stopped doesn't count.
+  const dividends = trailing(s.dividends).at(-1) ?? 0;
   const shares = last(s.shares);
   const marketCap = price !== null && shares !== null ? price * shares : null;
   const lastEps = last(eps);
@@ -265,19 +266,20 @@ export function compareMetrics(q: QuarterSeries, price: number | null): Record<C
     epsGrowth3y,
     revenueGrowthTtm: change(before(revenue, 4), last(revenue)),
     revenueGrowth3y: annualGrowth(before(revenue, 12), last(revenue), 3),
-    grossMargin: last(divide(trailing(s.grossProfit), revenue, true)),
+    // The newest quarter's or nothing: Kinder Morgan stopped filing gross profit in 2022.
+    grossMargin: divide(trailing(s.grossProfit), revenue, true).at(-1) ?? null,
     netMargin: last(divide(netIncome, revenue, true)),
     ps: ratio(marketCap, last(revenue)),
-    epsGrowthLastYear: lastYearGrowth(q.labels, s.eps),
+    epsGrowthLastYear: q.years ? change(q.years.eps[0], q.years.eps[1]) : lastYearGrowth(q.labels, s.eps),
     epsGrowthQuarter: change(before(s.eps, 4), last(s.eps)),
-    revenueGrowthLastYear: lastYearGrowth(q.labels, s.revenue),
+    revenueGrowthLastYear: q.years ? change(q.years.revenue[0], q.years.revenue[1]) : lastYearGrowth(q.labels, s.revenue),
     revenueGrowthQuarter: change(before(s.revenue, 4), last(s.revenue)),
     peg: pe !== null ? ratio(pe, positive(epsGrowth3y)) : null,
     roe: pct(last(netIncome), last(s.equity)),
     pb: ratio(marketCap, last(s.equity)),
     pfcf: ratio(marketCap, positive(last(fcf))),
     fcfYield: pct(last(fcf), marketCap),
-    dividendYield: pct(last(dividends) ?? 0, marketCap),
-    payoutRatio: pct(last(dividends) ?? 0, positive(last(netIncome))),
+    dividendYield: pct(dividends, marketCap),
+    payoutRatio: pct(dividends, positive(last(netIncome))),
   };
 }

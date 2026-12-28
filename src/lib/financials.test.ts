@@ -3,6 +3,7 @@ import {
   acquisitionsByYear,
   buildFinancials,
   buildStatements,
+  buildQuarterSeries,
   trailingTwelveMonths,
   type SecCompanyFacts,
   type SecFact,
@@ -265,10 +266,10 @@ describe("trailingTwelveMonths", () => {
       end: "2026-03-31",
       dilutedShares: null,
       quarters: [
-        { end: "2025-06-30", revenue: 11 },
-        { end: "2025-09-30", revenue: 12 },
-        { end: "2025-12-31", revenue: 13 },
-        { end: "2026-03-31", revenue: 14 },
+        { end: "2025-06-30", revenue: 11, eps: null, netIncome: 2 },
+        { end: "2025-09-30", revenue: 12, eps: null, netIncome: 3 },
+        { end: "2025-12-31", revenue: 13, eps: null, netIncome: 4 },
+        { end: "2026-03-31", revenue: 14, eps: null, netIncome: 5 },
       ],
     });
   });
@@ -321,6 +322,85 @@ describe("trailingTwelveMonths", () => {
     });
     expect(trailingTwelveMonths(company(quarter("2026-01-01", "2026-03-31", 7)))?.netIncome).toBe(37);
     expect(trailingTwelveMonths(company(quarter("2016-01-01", "2016-03-31", 7)))?.netIncome).toBe(40);
+  });
+
+  it("works out a quarter whose year and nine months are under different revenue tags", () => {
+    // Applied Digital's filed numbers, in thousands, for the year to August 31, 2026.
+    const q = (start: string, end: string, val: number, filed: string, form = "10-Q"): SecFact => ({ start, end, val, form, filed });
+    const applied: SecCompanyFacts = {
+      cik: 1,
+      entityName: "Applied Digital",
+      facts: {
+        "us-gaap": {
+          Revenues: {
+            units: {
+              USD: [
+                q("2025-06-01", "2026-05-31", 611_311, "2026-07-29", "10-K"),
+                q("2026-06-01", "2026-08-31", 341_875, "2026-10-07"),
+              ],
+            },
+          },
+          RevenueFromContractWithCustomerExcludingAssessedTax: {
+            units: {
+              USD: [
+                q("2025-09-01", "2025-11-30", 126_589, "2026-01-08"),
+                q("2025-12-01", "2026-02-28", 126_637, "2026-04-08"),
+                q("2025-06-01", "2026-02-28", 352_562, "2026-04-08"),
+                // Leaves out leases: the total under Revenues wins.
+                q("2026-06-01", "2026-08-31", 262_755, "2026-10-07"),
+              ],
+            },
+          },
+          NetIncomeLossAvailableToCommonStockholdersBasic: {
+            units: {
+              USD: [
+                q("2025-09-01", "2025-11-30", -19_082, "2026-01-08"),
+                q("2025-12-01", "2026-02-28", -100_861, "2026-04-08"),
+                q("2025-06-01", "2026-02-28", -138_547, "2026-04-08"),
+                q("2025-06-01", "2026-05-31", -250_263, "2026-07-29", "10-K"),
+                q("2026-06-01", "2026-08-31", -237_082, "2026-10-07"),
+              ],
+            },
+          },
+          NetIncomeLoss: { units: { USD: [q("2026-06-01", "2026-08-31", -184_055, "2026-10-07")] } },
+          ProfitLoss: {
+            units: {
+              USD: [
+                q("2025-06-01", "2026-02-28", -101_932, "2026-04-08"),
+                q("2025-06-01", "2026-05-31", -184_339, "2026-07-29", "10-K"),
+              ],
+            },
+          },
+        },
+      },
+    };
+    const ttm = trailingTwelveMonths(applied);
+    expect(ttm?.end).toBe("2026-08-31");
+    expect(ttm?.quarters.map((x) => x.revenue)).toEqual([126_589, 126_637, 611_311 - 352_562, 341_875]);
+    expect(ttm?.netIncome).toBe(-19_082 - 100_861 - (250_263 - 138_547) - 237_082);
+  });
+
+  it("reads share counts filed in millions, using the filing's cover page", () => {
+    // McDonald's: 708.3 (million) diluted, 705,784,744 outstanding on the cover.
+    const mcd = (cover: number): SecCompanyFacts => ({
+      cik: 1,
+      entityName: "McDonald's",
+      facts: {
+        dei: {
+          EntityCommonStockSharesOutstanding: {
+            units: { shares: [{ end: "2024-10-31", val: cover, form: "10-K", filed: "2024-11-01" }] },
+          },
+        },
+        "us-gaap": {
+          Revenues: { units: { USD: [year(2024, 150)] } },
+          NetIncomeLoss: { units: { USD: [year(2024, 16)] } },
+          WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: [year(2024, 708.3)] } },
+        },
+      },
+    });
+    expect(trailingTwelveMonths(mcd(705_784_744))?.dilutedShares).toBe(708_300_000);
+    // A cover count of the same size: nothing to correct.
+    expect(trailingTwelveMonths(mcd(705))?.dilutedShares).toBe(708.3);
   });
 
   it("falls back to the latest full year", () => {
@@ -402,5 +482,66 @@ describe("SG&A from its two parts", () => {
   it("doesn't count a relabelled total twice", () => {
     // G&A refiled as the whole 30 of operating cost: 10 + 30 would be more than the total.
     expect(sga(30)).toBeUndefined();
+  });
+});
+
+describe("a fourth quarter's share count and EPS", () => {
+  const row = (start: string, end: string, val: number) => ({ start, end, val, form: end.endsWith("06-30") ? "10-K" : "10-Q", filed: end });
+  // IREN's year to June 2026, in millions: a loss-making year with fast-growing shares.
+  const facts = {
+    cik: 1,
+    entityName: "Test",
+    facts: {
+      "us-gaap": {
+        NetIncomeLoss: { units: { USD: [row("2025-07-01", "2026-03-31", -20), row("2026-01-01", "2026-03-31", -10), row("2025-07-01", "2026-06-30", -704)] } },
+        EarningsPerShareDiluted: { units: { "USD/shares": [row("2025-07-01", "2026-03-31", -0.07), row("2026-01-01", "2026-03-31", -0.03), row("2025-07-01", "2026-06-30", -2.23)] } },
+        WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: [row("2025-07-01", "2026-03-31", 300), row("2026-01-01", "2026-03-31", 330), row("2025-07-01", "2026-06-30", 315)] } },
+      },
+    },
+  } as Parameters<typeof buildQuarterSeries>[0];
+
+  it("divides the quarter's loss by the quarter's shares when the count moved", () => {
+    const q = buildQuarterSeries(facts)!;
+    expect(q.series.shares.at(-1)).toBe(4 * 315 - 3 * 300);
+    expect(q.series.eps.at(-1)).toBeCloseTo(-684 / 360);
+  });
+});
+
+describe("debt, restated sales and stray values", () => {
+  const over = (start: string, end: string, val: number, filed = end) => ({ start, end, val, form: end.endsWith("12-31") ? "10-K" : "10-Q", filed });
+  const on = (end: string, val: number) => ({ end, val, form: end.endsWith("12-31") ? "10-K" : "10-Q", filed: end });
+  const usd = (list: object[]) => ({ units: { USD: list } });
+  const build = (tags: Record<string, unknown>) =>
+    buildQuarterSeries({
+      cik: 1,
+      entityName: "Test",
+      facts: {
+        "us-gaap": {
+          NetIncomeLoss: usd([over("2026-07-01", "2026-09-30", 5), over("2026-01-01", "2026-09-30", 12), over("2026-01-01", "2026-12-31", 20)]),
+          ...tags,
+        },
+      },
+    } as unknown as Parameters<typeof buildQuarterSeries>[0])!;
+
+  it("reads Oracle's notes as debt, and a filed total without counting the short-term part twice", () => {
+    const oracle = build({ LongTermNotesAndLoans: usd([on("2026-12-31", 125)]), NotesPayableCurrent: usd([on("2026-12-31", 10)]) }).series;
+    expect([oracle.debtLong.at(-1), oracle.debtCurrent.at(-1)]).toEqual([125, 10]);
+    const total = build({ DebtInstrumentCarryingAmount: usd([on("2026-12-31", 47)]), DebtCurrent: usd([on("2026-12-31", 7)]) }).series;
+    expect([total.debtLong.at(-1), total.debtCurrent.at(-1)]).toEqual([47, null]);
+  });
+
+  it("never shows negative sales when only the full year was restated", () => {
+    const s = build({
+      RevenueFromContractWithCustomerExcludingAssessedTax: usd([over("2026-01-01", "2026-09-30", 177), over("2026-01-01", "2026-12-31", 144, "2027-02-01")]),
+      Revenues: usd([over("2026-01-01", "2026-12-31", 228, "2028-02-01")]),
+    }).series;
+    expect(s.revenue.at(-1)).toBe(228 - 177);
+  });
+
+  it("ignores a stray value without a start date in capital spending (IREN)", () => {
+    const s = build({
+      PaymentsToAcquirePropertyPlantAndEquipment: usd([over("2026-01-01", "2026-09-30", 100), over("2026-01-01", "2026-12-31", 139), on("2027-01-02", 411)]),
+    }).series;
+    expect(s.capex.at(-1)).toBe(39);
   });
 });

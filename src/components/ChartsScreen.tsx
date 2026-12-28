@@ -177,10 +177,11 @@ function Charts({ data }: { data: ChartsData }) {
       : s.operatingCashFlow;
   const lastFcf = last(d.ttm.fcf);
   const lastOcf = last(d.ttm.operatingCashFlow);
-  const liquidity = last(d.liquidity);
-  const debt = last(d.debt);
+  // The newest quarter only: an old figure would pass for today's.
+  const liquidity = d.liquidity.at(-1) ?? null;
+  const debt = d.debt.at(-1) ?? null;
   const shares = last(s.shares);
-  const netCash = liquidity !== null || debt !== null ? (liquidity ?? 0) - (debt ?? 0) : null;
+  const netCash = !d.debtUnknown && (liquidity !== null || debt !== null) ? (liquidity ?? 0) - (debt ?? 0) : null;
   const versus = (now: number | null, med: number | null) => change(med, now);
   const capexTtm = last(d.ttm.capex);
   const revenueTtm = last(d.ttm.revenue);
@@ -422,7 +423,7 @@ function Charts({ data }: { data: ChartsData }) {
           help="12-month profit as a % of: shareholders' equity (ROE), total assets (ROA), and the money invested by owners and lenders less cash (ROIC, using operating profit after a 21% tax). Higher means each dollar works harder."
           stats={[
             ["ROE (TTM)", show(last(d.roe), pct)],
-            ["ROIC (TTM)", show(last(d.roic), pct)],
+            ["ROIC (TTM)", show(d.roic.at(-1) ?? null, pct)],
             ["ROA (TTM)", show(last(d.roa), pct)],
           ]}
         >

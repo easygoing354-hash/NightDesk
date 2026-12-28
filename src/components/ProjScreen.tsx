@@ -5,7 +5,6 @@ import { isTicker } from "@/lib/commands";
 import { formatBig, formatPrice } from "@/lib/des";
 import {
   CASES,
-  FIRST_CAGR_COLUMN,
   dollarsAndCents,
   emptyCases,
   emptyInputs,
@@ -14,15 +13,18 @@ import {
   outlook,
   parseSaved,
   project,
+  shiftCases,
   shiftToYear,
   toSaved,
   wholeDollars,
   wholePercent,
+  withSaved,
   type ProjectionBase,
   type ProjectionCase,
   type ProjectionCases,
   type ProjectionInputs,
   type ProjectionYear,
+  type SavedProjection,
   type SavedProjections,
 } from "@/lib/projection";
 import { ErrorPanel, LoadingPanel } from "./ScreenParts";
@@ -38,8 +40,21 @@ function loadSaved(): SavedProjections {
   return parseSaved(localStorage.getItem(STORAGE_KEY));
 }
 
-function storeSaved(all: SavedProjections) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+/** Changes one stock's save and leaves the others alone. False when the browser refused. */
+function storeOne(symbol: string, saved: SavedProjection | null): boolean {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    let next = withSaved(raw, symbol, saved);
+    if (next === null) {
+      // The stored text is damaged: keep a copy before starting again.
+      localStorage.setItem(`${STORAGE_KEY}.backup`, raw ?? "");
+      next = withSaved(null, symbol, saved)!;
+    }
+    localStorage.setItem(STORAGE_KEY, next);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** PROJ: a five-year share price projection for one stock, in three cases. */
@@ -121,10 +136,12 @@ const HELP = {
   revenue:
     "Money the company takes in from sales. The first year adds the quarters already reported to analysts' average estimates for the rest; each later year grows by the rate below.",
   revGrowth: "How much revenue grows that year, in percent. Type 15 for 15%.",
+  niGrowth:
+    "How much profit grows that year, in percent. For a company losing money, growth shrinks the loss: 50 halves it, 150 turns a $100 loss into a $50 profit. Avoid exactly 100: it lands on $0, and nothing grows from zero.",
   nongaap:
     "Adjusted (non-GAAP) profit, the kind analysts' estimates are compared with: it leaves out items such as stock pay, deal costs and one-time gains. The first year is non-GAAP EPS × diluted shares: quarters already reported, plus analysts' average estimates for the rest.",
   gaap:
-    "Profit under standard accounting (GAAP), from SEC filings, because no non-GAAP figure was found. Preferred shareholders' cut is taken out.",
+    "Profit under standard accounting (GAAP), from SEC filings, because no non-GAAP figure was found. It can include big one-time gains and losses. Preferred shareholders' cut is taken out. Quarters still to come use analysts' average estimates.",
   eps: "Earnings per share: net income ÷ shares. The share count stays at the latest number in every year, so buybacks and new shares aren't included.",
   peLow:
     "Price-to-earnings: how many years of earnings investors pay for one share. Many stocks trade around 15–25; fast growers higher. Low share price = EPS × this.",
@@ -155,10 +172,18 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
     const saved = loadSaved()[base.symbol];
     return saved ? shiftToYear(saved, base.firstYear) : emptyCases();
   });
-  const [otherBasis, setOtherBasis] = useState(() => {
+  // The earnings the entries were typed against; null with nothing saved.
+  const [savedBasis, setSavedBasis] = useState(() => {
     const saved = loadSaved()[base.symbol];
-    return !!saved && (saved.earnings ?? "gaap") !== base.earnings;
+    return saved ? (saved.earnings ?? "gaap") : null;
   });
+  const otherBasis = savedBasis !== null && savedBasis !== base.earnings;
+  // The page refreshes every minute: if its first year changes, the entries move with their years.
+  const [entriesFrom, setEntriesFrom] = useState(base.firstYear);
+  if (entriesFrom !== base.firstYear) {
+    setEntriesFrom(base.firstYear);
+    setCases(shiftCases(cases, base.firstYear - entriesFrom));
+  }
   const [active, setActive] = useState<ProjectionCase>("base");
   const [changed, setChanged] = useState(false);
   const inputs = cases[active];
@@ -223,7 +248,7 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
           changed={changed}
           onSaved={() => {
             setChanged(false);
-            setOtherBasis(false);
+            setSavedBasis(base.earnings);
           }}
           onClear={() => setInputs(emptyInputs())}
           onOpen={onOpen}
@@ -242,7 +267,7 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
           <CaseButton
             key={name}
             name={name}
-            end={outlook(project(base, cases[name], base.price))}
+            end={outlook(project(base, cases[name], base.price), cases[name])}
             active={name === active}
             onClick={() => setActive(name)}
           />
@@ -273,7 +298,7 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
           <Row label={base.earnings === "nongaap" ? "NON-GAAP NET INC." : "GAAP NET INCOME"} help={HELP[base.earnings]} gap>
             {years.map((y, i) => out(wholeDollars(y.netIncome), i))}
           </Row>
-          <Row label="NET INC. GROWTH">{growthCells("niGrowth", "Net income growth")}</Row>
+          <Row label="NET INC. GROWTH" help={HELP.niGrowth}>{growthCells("niGrowth", "Net income growth")}</Row>
 
           <Row label="NET INC. MARGINS" gap>
             {years.map((y, i) => out(wholePercent(y.margin), i))}
@@ -291,15 +316,15 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
           </Row>
 
           <Row label="SHARE PRICE LOW" gap>
-            {years.map((y, i) => gold(wholeDollars(y.priceLow), i))}
+            {years.map((y, i) => gold(sharePrice(y.priceLow), i))}
           </Row>
-          <Row label="SHARE PRICE HIGH">{years.map((y, i) => gold(wholeDollars(y.priceHigh), i))}</Row>
+          <Row label="SHARE PRICE HIGH">{years.map((y, i) => gold(sharePrice(y.priceHigh), i))}</Row>
 
           <Row label="CAGR LOW" help={HELP.cagr} gap>
-            {years.map((y, i) => gold(i < FIRST_CAGR_COLUMN ? null : wholePercent(y.cagrLow ?? 0), i))}
+            {years.map((y, i) => gold(cagrText(y.cagrLow, y.priceLow), i))}
           </Row>
           <Row label="CAGR HIGH">
-            {years.map((y, i) => gold(i < FIRST_CAGR_COLUMN ? null : wholePercent(y.cagrHigh ?? 0), i))}
+            {years.map((y, i) => gold(cagrText(y.cagrHigh, y.priceHigh), i))}
           </Row>
         </div>
       </div>
@@ -310,6 +335,15 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
       </p>
     </section>
   );
+}
+
+/** Cents matter for a stock that costs a few dollars. */
+const sharePrice = (price: number) => (price > 0 && price < 20 ? dollarsAndCents(price) : wholeDollars(price));
+
+/** A $0 price has no yearly return: "—", not 0%, which would read as breaking even. */
+function cagrText(cagr: number | null, price: number): string | null {
+  if (cagr === null) return null;
+  return price > 0 ? wholePercent(cagr) : "—";
 }
 
 /** Picks a case, and shows where it ends up so the three can be compared. */
@@ -327,16 +361,18 @@ function CaseButton({
   return (
     <button type="button" className={styles.projCase} data-case={name} aria-pressed={active} onClick={onClick}>
       <span className={styles.projCaseName}>{CASE_NAMES[name]}</span>
-      {end ? (
+      {end && end.priceHigh <= 0 && end.priceLow <= 0 ? (
+        <span className={styles.dim}>{end.eps < 0 ? `Still losing money in ${end.year}` : `$0 in ${end.year}`}</span>
+      ) : end ? (
         <>
           <b>
-            {wholeDollars(end.priceLow)} to {wholeDollars(end.priceHigh)}
+            {sharePrice(end.priceLow)} to {sharePrice(end.priceHigh)}
           </b>
           <span className={styles.dim}>
             in {end.year}
             {end.cagrLow !== null &&
               end.cagrHigh !== null &&
-              ` · ${wholePercent(end.cagrLow)} to ${wholePercent(end.cagrHigh)} a year`}
+              ` · ${cagrText(end.cagrLow, end.priceLow)} to ${cagrText(end.cagrHigh, end.priceHigh)} a year`}
           </span>
         </>
       ) : (
@@ -451,19 +487,27 @@ function SaveMenu({
 }) {
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState<SavedProjections>(loadSaved);
+  const [failed, setFailed] = useState(false);
+  // This stock's save as this tab last saw it, to notice one made in another tab.
+  const [seen, setSeen] = useState(() => loadSaved()[symbol]?.savedAt);
 
   function save() {
-    const all = { ...loadSaved(), [symbol]: toSaved(cases, base, new Date()) };
-    storeSaved(all);
-    setSaved(all);
+    const stored = loadSaved()[symbol];
+    if (stored && stored.savedAt !== seen && !window.confirm(`${symbol} was saved in another tab after you opened this one. Replace that save with what's on this page?`)) return;
+    if (stored && stored.firstYear > base.firstYear && !window.confirm(`Your saved ${symbol} projection starts in ${stored.firstYear}, but the page starts in ${base.firstYear} right now. Saving drops its last year. Save anyway?`)) return;
+    const next = toSaved(cases, base, new Date());
+    const ok = storeOne(symbol, next);
+    setFailed(!ok);
+    if (!ok) return;
+    setSeen(next.savedAt);
+    setSaved(loadSaved());
     onSaved();
   }
 
   function remove(name: string) {
-    const all = { ...loadSaved() };
-    delete all[name];
-    storeSaved(all);
-    setSaved(all);
+    if (!window.confirm(`Delete your saved ${name} projection?`)) return;
+    setFailed(!storeOne(name, null));
+    setSaved(loadSaved());
   }
 
   const names = Object.keys(saved).sort();
@@ -491,6 +535,7 @@ function SaveMenu({
             SAVE {symbol}
             {!changed && saved[symbol] && <span className={styles.dim}> · saved</span>}
           </button>
+          {failed && <p role="alert">Couldn&apos;t save: this browser&apos;s storage is full or blocked.</p>}
           <button type="button" className={styles.projMenuItem} onClick={onClear}>
             Clear {caseName.toLowerCase()} entries
           </button>

@@ -8,7 +8,8 @@ import { isCrypto } from "@/lib/crypto";
 import { DataError, TimedCache, errorResponse } from "@/lib/data-error";
 import { trailingTwelveMonths, type TrailingTwelveMonths } from "@/lib/financials";
 import { getEarningsCalendar, getEarningsSurprises, getProfile, getQuote } from "@/lib/finnhub";
-import { nonGaapYear, yearCovered, type ProjectionBase } from "@/lib/projection";
+import { marketCapNow } from "@/lib/market-cap";
+import { nonGaapYear, pickShares, yearCovered, type ProjectionBase } from "@/lib/projection";
 import { cikFor, getCompanyFacts } from "@/lib/sec";
 
 // Filings change a few times a year: kept for hours. Prices: a minute.
@@ -44,11 +45,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sym
     const { ttm } = reported;
     const now = new Date();
     const outstanding = profile.shareOutstanding ? profile.shareOutstanding * 1e6 : null;
-    // Diluted shares count stock awards and convertibles, as the companies' own EPS does. A figure far
-    // from the shares outstanding is out of date (a stock split) or covers one share class only.
-    const near = ttm.dilutedShares && outstanding ? ttm.dilutedShares / outstanding : 0;
-    const diluted = near > 0.8 && near < 1.25;
-    const shares = diluted ? ttm.dilutedShares : outstanding;
+    const marketCap = marketCapNow(profile, quote);
+    const { shares, sharesAre } = pickShares(ttm.dilutedShares, outstanding, marketCap, price);
 
     const nonGaap = shares ? nonGaapYear(eps.quarters, eps.forecasts, ttm.quarters, now) : null;
     const data: ProjectionBase = {
@@ -56,16 +54,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sym
       name: profile.name || reported.name,
       logo: profile.logo || null,
       price,
-      marketCap: profile.marketCapitalization
-        ? profile.marketCapitalization * 1e6
-        : outstanding
-          ? outstanding * price
-          : null,
+      marketCap: marketCap ?? (outstanding ? outstanding * price : null),
       shares,
-      sharesAre: diluted ? "diluted" : "outstanding",
+      sharesAre,
       revenue: nonGaap ? nonGaap.revenue : ttm.revenue,
-      netIncome: nonGaap && shares ? nonGaap.eps * shares : ttm.netIncome,
-      earnings: nonGaap ? "nongaap" : "gaap",
+      netIncome:
+        nonGaap?.gaap && shares
+          ? nonGaap.gaap.filedIncome + nonGaap.gaap.estimatedEps * shares
+          : nonGaap && shares
+            ? nonGaap.eps * shares
+            : ttm.netIncome,
+      earnings: nonGaap && !nonGaap.gaap ? "nongaap" : "gaap",
       covers: nonGaap?.covers ?? { kind: "trailing", through: ttm.end },
       firstYear: nonGaap?.year ?? yearCovered(ttm.end),
     };
@@ -88,7 +87,7 @@ async function reportedNumbers(symbol: string) {
   }
   const facts = await getCompanyFacts(cik);
   const ttm = trailingTwelveMonths(facts);
-  if (!ttm) throw new DataError(`${symbol} has no revenue or net income at the SEC.`, 404);
+  if (!ttm) throw new DataError(`${symbol} can't be projected: it files foreign annual reports with the SEC, not the US statements NightDesk reads.`, 404);
   const value = { name: facts.entityName, ttm };
   filings.set(symbol, value);
   return value;
@@ -102,12 +101,15 @@ async function earningsNumbers(symbol: string) {
   return value;
 }
 
-/** Reported quarters, and the calendar from the newest reports to a year ahead. */
+/**
+ * Reported quarters, and the calendar from four months back (a 10-K can come well
+ * after the results) to a year ahead.
+ */
 async function fetchEarnings(symbol: string) {
   const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
   const [quarters, calendar] = await Promise.all([
     getEarningsSurprises(symbol),
-    getEarningsCalendar(symbol, day(-30), day(400)),
+    getEarningsCalendar(symbol, day(-120), day(400)),
   ]);
   return {
     quarters: Array.isArray(quarters) ? quarters : [],

@@ -10,9 +10,12 @@ import {
   parseNumber,
   outlook,
   parseSaved,
+  pickShares,
   project,
   shiftToYear,
+  shiftCases,
   toSaved,
+  withSaved,
   wholeDollars,
   wholePercent,
   yearCovered,
@@ -119,10 +122,35 @@ describe("bearish, base and bullish cases", () => {
     expect(read.bull).toEqual(grown("40"));
   });
 
-  it("sums a case up by its last priced year", () => {
-    expect(outlook(project(adobe, emptyInputs(), 202.45))).toBeNull();
+  it("sums a case up by its last filled-in year", () => {
+    expect(outlook(project(adobe, emptyInputs(), 202.45), emptyInputs())).toBeNull();
     const inputs = { ...grown("10"), peLow: ["20", "20", "20", "20", ""], peHigh: ["30", "30", "30", "30", ""] };
-    expect(outlook(project(adobe, inputs, 202.45))?.year).toBe(2029);
+    expect(outlook(project(adobe, inputs, 202.45), inputs)?.year).toBe(2029);
+  });
+
+  it("shows where a case that ends in a loss ends, not its last good year", () => {
+    const pe = { peLow: ["20", "20", "20", "20", "20"], peHigh: ["30", "30", "30", "30", "30"] };
+    const falls = { ...emptyInputs(), ...pe, niGrowth: ["10", "10", "-150", "-10"] };
+    expect(outlook(project(adobe, falls, 202.45), falls)).toMatchObject({ year: 2030, priceHigh: 0 });
+    const loser = { ...adobe, netIncome: -1e9 };
+    expect(outlook(project(loser, { ...falls, niGrowth: ["10", "10", "10", "10"] }, 5), { ...falls, niGrowth: ["10", "10", "10", "10"] })).toMatchObject({ year: 2030, priceHigh: 0 });
+    // A negative P/E doesn't turn a loss into a price.
+    expect(project(loser, { ...falls, peLow: ["-20", "", "", "", ""] }, 5)[0].priceLow).toBe(0);
+  });
+
+  it("saving one stock never touches another, even one it can't read", () => {
+    const amd = toSaved({ ...emptyCases(), base: grown("20") }, { firstYear: 2026, earnings: "nongaap" }, now);
+    const stored = JSON.stringify({ PLTR: { inputs: "from another version" }, META: { ...amd, bear: { peLow: [] } } });
+    const next = JSON.parse(withSaved(stored, "AMD", amd)!);
+    expect(next).toEqual({ ...JSON.parse(stored), AMD: amd });
+    expect(JSON.parse(withSaved(JSON.stringify(next), "AMD", null)!)).toEqual(JSON.parse(stored));
+    expect(withSaved("{broken", "AMD", amd)).toBeNull();
+    expect(JSON.parse(withSaved(null, "AMD", amd)!)).toEqual({ AMD: amd });
+  });
+
+  it("keeps entries with their years when the first year moves on while the page is open", () => {
+    const cases = { ...emptyCases(), base: { ...emptyInputs(), revGrowth: ["11", "12", "13", "14"] } };
+    expect(shiftCases(cases, 1).base.revGrowth).toEqual(["12", "13", "14", ""]);
   });
 });
 
@@ -228,6 +256,19 @@ describe("the first year, non-GAAP", () => {
     expect(run(amd, new Date("2027-08-01T00:00:00Z"))).toBeNull();
   });
 
+  it("knows when the reported EPS is only the filings' GAAP EPS, and adds up the filed dollars", () => {
+    const eps = [1.53, 1.37, 1.66, 2.09];
+    const gaap = { ...amd, filed: amd.filed.map((q, i) => ({ ...q, eps: eps[i], netIncome: 100 * i })) };
+    expect(run(gaap)!.gaap).toEqual({ filedIncome: 600, estimatedEps: 2.9772 });
+    expect(run({ ...gaap, filed: gaap.filed.map((q) => ({ ...q, eps: 0.9 })) })!.gaap).toBeNull();
+    expect(run(amd)!.gaap).toBeNull();
+  });
+
+  it("keeps an estimate when the calendar lists the quarter again without one", () => {
+    const twice = { ...amd, forecasts: [...amd.forecasts, { year: 2026, quarter: 4 }] };
+    expect(run(twice as typeof amd)).toEqual(run(amd));
+  });
+
   it("skips a newest quarter listed without its result yet", () => {
     const listed = { year: 2026, quarter: 4, period: "2026-12-31", actual: null };
     expect(nonGaapYear([listed, ...amd.quarters], amd.forecasts, amd.filed, today)).toEqual(run(amd));
@@ -258,5 +299,23 @@ describe("the first year, non-GAAP", () => {
     expect(yearCovered("2026-09-26")).toBe(2026);
     expect(yearCovered("2027-06-26")).toBe(2026);
     expect(yearCovered("2027-09-25")).toBe(2027);
+  });
+});
+
+describe("pickShares", () => {
+  it("uses diluted shares when they're near the shares outstanding", () => {
+    expect(pickShares(2_573e6, 2_584e6, null, 729)).toEqual({ shares: 2_573e6, sharesAre: "diluted" });
+  });
+
+  it("checks market cap ÷ price too, because Finnhub's outstanding count can be old", () => {
+    // Hut 8: 93.51M from Finnhub, but 120.6M behind its market cap (120.0M on the 10-Q cover).
+    expect(pickShares(134_004_577, 93.51e6, 7_070_211_989, 58.62)).toEqual({ shares: 134_004_577, sharesAre: "diluted" });
+  });
+
+  it("falls back to shares outstanding when diluted is far from both, or missing", () => {
+    // Galaxy: the diluted count covers one share class only.
+    expect(pickShares(255_698_332, 389.1e6, 4_127_385_038, 10.65)).toEqual({ shares: 389.1e6, sharesAre: "outstanding" });
+    expect(pickShares(null, 100, 1_000, 10)).toEqual({ shares: 100, sharesAre: "outstanding" });
+    expect(pickShares(100, null, null, 10)).toEqual({ shares: null, sharesAre: "outstanding" });
   });
 });

@@ -58,6 +58,25 @@ export interface QuarterForecast {
   revenueActual?: number | null;
 }
 
+/**
+ * The share count to divide by. Diluted shares count stock awards and convertibles, as the
+ * companies' own EPS does. A figure far from the shares outstanding is out of date (a stock
+ * split) or covers one share class only. Finnhub's outstanding count can itself be old
+ * (Hut 8), so its market cap ÷ price is a second check.
+ */
+export function pickShares(
+  diluted: number | null,
+  outstanding: number | null,
+  marketCap: number | null,
+  price: number,
+): Pick<ProjectionBase, "shares" | "sharesAre"> {
+  const near = (count: number | null) =>
+    !!diluted && !!count && diluted / count > 0.8 && diluted / count < 1.25;
+  return near(outstanding) || near(marketCap && marketCap / price)
+    ? { shares: diluted, sharesAre: "diluted" }
+    : { shares: outstanding, sharesAre: "outstanding" };
+}
+
 const DAY = 86_400_000;
 /** Quarters counted from year 0, so the next quarter is always one more. */
 const quarterNumber = (year: number, quarter: number) => year * 4 + quarter - 1;
@@ -85,6 +104,11 @@ export interface FirstYear {
   eps: number;
   revenue: number;
   covers: Covers;
+  /**
+   * Set when the reported EPS is just the filings' GAAP EPS (TeraWulf,
+   * Core Scientific): the net income filed so far, and the estimates' EPS.
+   */
+  gaap: { filedIncome: number; estimatedEps: number } | null;
 }
 
 /**
@@ -97,7 +121,7 @@ export interface FirstYear {
 export function nonGaapYear(
   quarters: QuarterEps[],
   forecasts: QuarterForecast[],
-  filed: { end: string; revenue: number | null }[],
+  filed: { end: string; revenue: number | null; eps?: number | null; netIncome?: number | null }[],
   today: Date,
 ): FirstYear | null {
   const last = lastFour(quarters, today);
@@ -108,13 +132,33 @@ export function nonGaapYear(
   const offset = newest.at - quarterNumber(newest.year, newest.quarter);
   const forecastFor = new Map<number, QuarterForecast>();
   for (const f of forecasts) {
-    if (f.year && f.quarter) forecastFor.set(quarterNumber(f.year, f.quarter) + offset, f);
+    if (!f.year || !f.quarter) continue;
+    // The calendar can list a quarter twice: a row with numbers beats an empty one.
+    const at = quarterNumber(f.year, f.quarter) + offset;
+    const seen = forecastFor.get(at);
+    forecastFor.set(at, {
+      epsEstimate: f.epsEstimate ?? seen?.epsEstimate,
+      revenueEstimate: f.revenueEstimate ?? seen?.revenueEstimate,
+      revenueActual: f.revenueActual ?? seen?.revenueActual,
+    });
   }
   const filedFor = new Map(filed.map((q) => [calendarQuarter(q.end), q]));
+
+  // Same EPS as in the filings for every quarter: it isn't an adjusted number.
+  const sameAsFiled = (first: number) => {
+    const reported = last.filter((q) => q.at >= first);
+    return reported.every((q) => {
+      const eps = filedFor.get(q.at)?.eps;
+      return eps != null && Math.abs(eps - q.actual) < 0.015;
+    });
+  };
 
   const addUp = (first: number) => {
     let eps = 0;
     let revenue = 0;
+    // GAAP quarters add up in dollars: the share count behind each EPS can differ a lot.
+    let filedIncome: number | null = 0;
+    let estimatedEps = 0;
     for (let at = first; at < first + 4; at++) {
       const forecast = forecastFor.get(at);
       const isReported = at <= newest.at;
@@ -125,8 +169,12 @@ export function nonGaapYear(
       if (quarterEps == null || quarterRevenue == null) return null;
       eps += quarterEps;
       revenue += quarterRevenue;
+      const income = filedFor.get(at)?.netIncome;
+      if (!isReported) estimatedEps += quarterEps;
+      else filedIncome = filedIncome === null || income == null ? null : filedIncome + income;
     }
-    return { eps, revenue };
+    const gaap = sameAsFiled(first) && filedIncome !== null ? { filedIncome, estimatedEps } : null;
+    return { eps, revenue, gaap };
   };
 
   const through = filedFor.get(newest.at)?.end ?? newest.period;
@@ -251,8 +299,9 @@ export function project(
     const netIncome =
       i === 0 ? (base.netIncome ?? 0) : grow(previous.netIncome, parseNumber(inputs.niGrowth[i - 1]));
     const eps = shares > 0 ? netIncome / shares : 0;
-    const priceLow = eps * (parseNumber(inputs.peLow[i]) ?? 0);
-    const priceHigh = eps * (parseNumber(inputs.peHigh[i]) ?? 0);
+    // A P/E below zero means nothing (and would turn a loss into a price).
+    const priceLow = eps * Math.max(0, parseNumber(inputs.peLow[i]) ?? 0);
+    const priceHigh = eps * Math.max(0, parseNumber(inputs.peHigh[i]) ?? 0);
     columns.push({
       year: base.firstYear + i,
       revenue,
@@ -279,12 +328,18 @@ function grow(last: number, percent: number | null): number {
 }
 
 /**
- * Where a case ends up: the last year with a share price. Null until a year
- * after the first is filled in (the first is only today's results at the
- * default P/E).
+ * Where a case ends up: the last year that's filled in (net income growth for
+ * every year up to it, and a P/E). Its price can be $0: still losing money.
+ * Null until a year after the first is filled in (the first is only today's
+ * results at the default P/E).
  */
-export function outlook(years: ProjectionYear[]): ProjectionYear | null {
-  return years.slice(1).findLast((y) => y.priceLow > 0 || y.priceHigh > 0) ?? null;
+export function outlook(years: ProjectionYear[], inputs: ProjectionInputs): ProjectionYear | null {
+  let end: ProjectionYear | null = null;
+  for (let i = 1; i < years.length; i++) {
+    if (parseNumber(inputs.niGrowth[i - 1]) === null) break;
+    if (parseNumber(inputs.peLow[i]) !== null || parseNumber(inputs.peHigh[i]) !== null) end = years[i];
+  }
+  return end;
 }
 
 /** "$26,642,000,000" */
@@ -352,6 +407,25 @@ export function toSaved(
   };
 }
 
+/**
+ * The stored text with one stock's save changed (or removed, with null). Every
+ * other stock is kept exactly as stored, even one this version can't read.
+ * Null when the text can't be read at all, so it isn't overwritten unnoticed.
+ */
+export function withSaved(raw: string | null, symbol: string, saved: SavedProjection | null): string | null {
+  let all: unknown = {};
+  try {
+    all = JSON.parse(raw || "{}");
+  } catch {
+    return null;
+  }
+  if (!all || typeof all !== "object" || Array.isArray(all)) return null;
+  const next = { ...(all as Record<string, unknown>) };
+  if (saved) next[symbol] = saved;
+  else delete next[symbol];
+  return JSON.stringify(next);
+}
+
 /** Reads saved projections; anything broken is skipped. */
 export function parseSaved(raw: string | null): SavedProjections {
   if (!raw) return {};
@@ -385,11 +459,16 @@ export function parseSaved(raw: string | null): SavedProjections {
  * If the first column has moved back a year, the reverse, so entries keep their years.
  */
 export function shiftToYear(saved: SavedProjection, firstYear: number): ProjectionCases {
-  const by = firstYear - saved.firstYear;
+  const cases = { bear: saved.bear ?? emptyInputs(), base: saved.inputs, bull: saved.bull ?? emptyInputs() };
+  return shiftCases(cases, firstYear - saved.firstYear);
+}
+
+/** All three cases moved `by` years, so each entry stays with its year. */
+export function shiftCases(cases: ProjectionCases, by: number): ProjectionCases {
   return {
-    bear: shiftInputs(saved.bear ?? emptyInputs(), by),
-    base: shiftInputs(saved.inputs, by),
-    bull: shiftInputs(saved.bull ?? emptyInputs(), by),
+    bear: shiftInputs(cases.bear, by),
+    base: shiftInputs(cases.base, by),
+    bull: shiftInputs(cases.bull, by),
   };
 }
 

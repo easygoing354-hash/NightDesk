@@ -12,6 +12,7 @@ import {
   shortMoney,
   waitingNote,
   type EpsResult,
+  withRecentEps,
 } from "./stock";
 
 describe("buildEpsResults", () => {
@@ -205,5 +206,23 @@ describe("buildIncomeFlows without gross profit", () => {
       otherOpex: 7.9e9,
       interestAndOther: 0.6e9,
     });
+  });
+});
+
+describe("withRecentEps", () => {
+  const history = [
+    { period: "2026-08-31", label: "Q1 '27", actual: 1.63, estimate: 1.39 },
+    { period: "2026-11-30", label: "Q2 '27", actual: 1.68, estimate: 1.56 },
+  ];
+  // Finnhub dates Oracle's November quarter December 31.
+  const recent = [{ period: "2026-12-31", actual: 2.04, estimate: 1.93 }, { period: "2026-09-30", actual: 1.92, estimate: 1.6 }];
+
+  it("uses the companies' own adjusted EPS for the last quarters", () => {
+    expect(withRecentEps(history, recent, []).map((r) => [r.period, r.actual])).toEqual([["2026-08-31", 1.92], ["2026-11-30", 2.04]]);
+  });
+
+  it("keeps the long history when Finnhub only has the filings' GAAP numbers", () => {
+    const gaap = [{ end: "2026-08-31", eps: 1.92 }, { end: "2026-11-30", eps: 2.04 }];
+    expect(withRecentEps(history, recent, gaap)).toEqual(history);
   });
 });
