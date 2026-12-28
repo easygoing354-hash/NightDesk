@@ -90,6 +90,15 @@ const INCOME: RowSpec[] = [
   { label: "Diluted shares", tags: ["WeightedAverageNumberOfDilutedSharesOutstanding"], format: "shares", unit: "shares" },
 ];
 
+/**
+ * Profit left for common shareholders, after preferred shareholders' cut (Celsius,
+ * Oracle). Companies without preferred stock usually don't file it: then it's net income.
+ */
+const COMMON_NET_INCOME: RowSpec = {
+  label: "Net income to common",
+  tags: ["NetIncomeLossAvailableToCommonStockholdersBasic", "NetIncomeLoss", "ProfitLoss"],
+};
+
 const BALANCE: RowSpec[] = [
   {
     label: "Cash & equivalents",
@@ -510,9 +519,16 @@ export function acquisitionsByYear(facts: SecCompanyFacts, count = 3): YearTotal
 /** Revenue and net income over the last twelve months, for the projection's first year. */
 export interface TrailingTwelveMonths {
   revenue: number | null;
+  /** What's left for common shareholders, so dividing it by common shares gives EPS. */
   netIncome: number | null;
   /** The last quarter included, e.g. "Q3 FY2026"; or "FY2025" when only a full year was available. */
   through: string;
+  /** The date the twelve months end, e.g. "2026-09-26". */
+  end: string;
+  /** Each quarter's revenue, oldest first; empty when only a full year was available. */
+  quarters: { end: string; revenue: number | null }[];
+  /** Diluted shares (average over the newest period; after a 10-K that's the full year). */
+  dilutedShares: number | null;
 }
 
 /**
@@ -522,6 +538,8 @@ export interface TrailingTwelveMonths {
 export function trailingTwelveMonths(facts: SecCompanyFacts): TrailingTwelveMonths | null {
   const pick = (data: FinancialsData | null, label: string) =>
     data?.sections[0].rows.find((r) => r.label === label)?.values ?? [];
+  const commonNetIncome = (data: FinancialsData, period: Period) =>
+    buildRow(facts, data.years.map((y) => y.end), COMMON_NET_INCOME, period).values;
   const sum = (values: (number | null)[]) =>
     values.length === 4 && values.every((v) => v !== null)
       ? values.reduce((a, b) => a! + b!, 0)
@@ -529,19 +547,34 @@ export function trailingTwelveMonths(facts: SecCompanyFacts): TrailingTwelveMont
 
   const quarters = buildFinancials("", facts, "quarterly", 4);
   if (quarters && quarters.years.length === 4) {
-    const revenue = sum(pick(quarters, "Revenue"));
-    const netIncome = sum(pick(quarters, "Net income"));
+    const revenues = pick(quarters, "Revenue");
+    const revenue = sum(revenues);
+    const netIncome = sum(commonNetIncome(quarters, "quarterly"));
     if (revenue !== null && netIncome !== null) {
-      return { revenue, netIncome, through: quarters.years[3].label };
+      return {
+        revenue,
+        netIncome,
+        through: quarters.years[3].label,
+        end: quarters.years[3].end,
+        quarters: quarters.years.map((y, i) => ({ end: y.end, revenue: revenues[i] })),
+        dilutedShares: pick(quarters, "Diluted shares").findLast((v) => v !== null) ?? null,
+      };
     }
   }
 
   const year = buildFinancials("", facts, "annual", 1);
   if (!year) return null;
   const revenue = pick(year, "Revenue")[0] ?? null;
-  const netIncome = pick(year, "Net income")[0] ?? null;
+  const netIncome = commonNetIncome(year, "annual")[0] ?? null;
   if (revenue === null && netIncome === null) return null;
-  return { revenue, netIncome, through: year.years[0].label };
+  return {
+    revenue,
+    netIncome,
+    through: year.years[0].label,
+    end: year.years[0].end,
+    quarters: [],
+    dilutedShares: pick(year, "Diluted shares")[0] ?? null,
+  };
 }
 
 // ---------- Statements laid out for the FA screen ----------

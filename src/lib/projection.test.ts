@@ -4,6 +4,7 @@ import {
   dollarsAndCents,
   emptyCases,
   emptyInputs,
+  nonGaapYear,
   isBlank,
   nextEntryIndex,
   parseNumber,
@@ -14,6 +15,7 @@ import {
   toSaved,
   wholeDollars,
   wholePercent,
+  yearCovered,
 } from "./projection";
 
 // Adobe's numbers from the original tool's screenshot.
@@ -102,14 +104,14 @@ describe("bearish, base and bullish cases", () => {
 
   it("saves and reads back all three, and moves them all to a new year", () => {
     const cases = { bear: grown("-5"), base: grown("20"), bull: grown("40") };
-    const saved = parseSaved(JSON.stringify({ AMD: toSaved(cases, 2026, now) })).AMD;
+    const saved = parseSaved(JSON.stringify({ AMD: toSaved(cases, { firstYear: 2026, earnings: "nongaap" }, now) })).AMD;
     expect(shiftToYear(saved, 2026)).toEqual(cases);
     expect(shiftToYear(saved, 2027).bear.revGrowth).toEqual(["-5", "-5", "-5", ""]);
     expect(shiftToYear(saved, 2027).bull.revGrowth).toEqual(["40", "40", "40", ""]);
   });
 
   it("leaves blank cases out of the save, and a broken one doesn't lose the rest", () => {
-    const saved = toSaved({ ...emptyCases(), base: grown("20") }, 2026, now);
+    const saved = toSaved({ ...emptyCases(), base: grown("20") }, { firstYear: 2026, earnings: "nongaap" }, now);
     expect(saved).not.toHaveProperty("bear");
     const read = parseSaved(JSON.stringify({ AMD: { ...saved, bear: { peLow: [] }, bull: grown("40") } })).AMD;
     expect(read.inputs).toEqual(grown("20"));
@@ -140,5 +142,121 @@ describe("nextEntryIndex (Enter in the PROJ boxes)", () => {
     expect(nextEntryIndex(0, 10, true)).toBe(0);
     expect(nextEntryIndex(9, 10, false)).toBe(9);
     expect(nextEntryIndex(-1, 10, false)).toBe(-1);
+  });
+});
+
+describe("the first year, non-GAAP", () => {
+  const today = new Date("2026-12-28T00:00:00Z");
+  type Row = [fiscalYear: number, quarter: number, eps: number, period: string];
+  const reported = (rows: Row[]) => rows.map(([year, quarter, actual, period]) => ({ year, quarter, actual, period }));
+  const filed = (rows: [string, number][]) => rows.map(([end, revenue]) => ({ end, revenue }));
+
+  // Finnhub's answers on December 28, 2026, and revenue (millions) from the SEC filings.
+  const amd = {
+    quarters: reported([
+      [2026, 3, 2.09, "2026-09-30"],
+      [2026, 2, 1.66, "2026-06-30"],
+      [2026, 1, 1.37, "2026-03-31"],
+      [2025, 4, 1.53, "2025-12-31"],
+    ]),
+    forecasts: [
+      { year: 2027, quarter: 1, epsEstimate: 3.3374, revenueEstimate: 19_220 },
+      { year: 2026, quarter: 4, epsEstimate: 2.9772, revenueEstimate: 17_224 },
+    ],
+    filed: filed([["2025-12-27", 10_270], ["2026-03-28", 10_253], ["2026-06-27", 11_536], ["2026-09-26", 13_377]]),
+  };
+  const oracle = {
+    quarters: reported([
+      [2027, 2, 2.04, "2026-12-31"],
+      [2027, 1, 1.92, "2026-09-30"],
+      [2026, 4, 2.03, "2026-06-30"],
+      [2026, 3, 1.79, "2026-03-31"],
+    ]),
+    forecasts: [{ year: 2027, quarter: 3, epsEstimate: 2.1148, revenueEstimate: 24_322 }],
+    filed: filed([["2026-02-28", 17_190], ["2026-05-31", 19_184], ["2026-08-31", 19_345], ["2026-11-30", 22_089]]),
+  };
+  const elf = {
+    quarters: reported([
+      [2027, 2, 1.21, "2026-09-30"],
+      [2027, 1, 1.75, "2026-06-30"],
+      [2026, 4, 0.32, "2026-03-31"],
+      [2026, 3, 1.24, "2025-12-31"],
+    ]),
+    forecasts: [{ year: 2027, quarter: 3, epsEstimate: 0.7838, revenueEstimate: 551.7 }],
+    filed: filed([["2025-12-31", 489.5], ["2026-03-31", 449.3], ["2026-06-30", 479.4], ["2026-09-30", 520.8]]),
+  };
+  const run = (c: typeof amd, date = today) => nonGaapYear(c.quarters, c.forecasts, c.filed, date);
+
+  it("adds the estimate for the quarter not reported yet", () => {
+    const year = run(amd)!;
+    expect(year).toMatchObject({ year: 2026, covers: { reported: 3, estimated: 1, through: "2026-09-26" } });
+    expect(year.eps).toBeCloseTo(1.37 + 1.66 + 2.09 + 2.9772);
+    expect(year.revenue).toBe(10_253 + 11_536 + 13_377 + 17_224);
+  });
+
+  it("matches fiscal quarters to the calendar year (Oracle ends in May, e.l.f. in March)", () => {
+    const orcl = run(oracle)!;
+    expect(orcl).toMatchObject({ year: 2026, revenue: 77_808, covers: { reported: 4, estimated: 0, through: "2026-11-30" } });
+    expect(orcl.eps).toBeCloseTo(7.78);
+    const beauty = run(elf)!;
+    expect(beauty).toMatchObject({ year: 2026, covers: { reported: 3, estimated: 1, through: "2026-09-30" } });
+    expect(beauty.eps).toBeCloseTo(0.32 + 1.75 + 1.21 + 0.7838);
+    expect(beauty.revenue).toBeCloseTo(2001.2);
+  });
+
+  it("uses announced revenue until the filing is out", () => {
+    const justReported = {
+      ...oracle,
+      filed: oracle.filed.slice(0, 3),
+      forecasts: [{ year: 2027, quarter: 2, epsEstimate: 1.93, revenueEstimate: 21_742, revenueActual: 22_089 }],
+    };
+    expect(run(justReported)!.revenue).toBe(77_808);
+  });
+
+  it("uses the last four reported quarters when an estimate is missing", () => {
+    const trailing = run({ ...amd, forecasts: [] })!;
+    expect(trailing).toMatchObject({ year: 2026, covers: { kind: "trailing", through: "2026-09-26" } });
+    expect(trailing.eps).toBeCloseTo(6.65);
+    expect(trailing.revenue).toBe(10_270 + 10_253 + 11_536 + 13_377);
+  });
+
+  it("gives nothing rather than a guess, or EPS and revenue for different quarters", () => {
+    expect(run({ ...amd, filed: amd.filed.slice(0, 3) })).toBeNull();
+    expect(run({ ...amd, quarters: amd.quarters.slice(1) })).toBeNull();
+    const skipped = { year: 2025, quarter: 3, period: "2025-09-30", actual: 1.2 };
+    expect(run({ ...amd, quarters: [...amd.quarters.slice(0, 3), skipped] })).toBeNull();
+    expect(run(amd, new Date("2027-08-01T00:00:00Z"))).toBeNull();
+  });
+
+  it("skips a newest quarter listed without its result yet", () => {
+    const listed = { year: 2026, quarter: 4, period: "2026-12-31", actual: null };
+    expect(nonGaapYear([listed, ...amd.quarters], amd.forecasts, amd.filed, today)).toEqual(run(amd));
+  });
+
+  it("stays on 2026 on January 1, and moves on when a 2027 quarter is reported", () => {
+    expect(run(amd, new Date("2027-01-01T00:00:00Z"))!.year).toBe(2026);
+    const spring = {
+      quarters: reported([
+        [2027, 1, 3.4, "2027-03-31"],
+        [2026, 4, 3, "2026-12-31"],
+        [2026, 3, 2.09, "2026-09-30"],
+        [2026, 2, 1.66, "2026-06-30"],
+      ]),
+      forecasts: [2, 3, 4].map((quarter) => ({ year: 2027, quarter, epsEstimate: 4, revenueEstimate: 20_000 })),
+      filed: filed([["2027-03-27", 19_000]]),
+    };
+    expect(run(spring, new Date("2027-05-10T00:00:00Z"))).toMatchObject({ year: 2027, covers: { reported: 1, estimated: 3 } });
+  });
+
+  it("keeps entries on their own years if the first column moves back", () => {
+    const inputs = { ...emptyInputs(), revGrowth: ["28", "29", "30", "31"] };
+    const saved = { inputs, firstYear: 2027, savedAt: "2027-03-20T00:00:00Z" };
+    expect(shiftToYear(saved, 2026).base.revGrowth).toEqual(["", "28", "29", "30"]);
+  });
+
+  it("labels trailing results with the year they mostly fall in", () => {
+    expect(yearCovered("2026-09-26")).toBe(2026);
+    expect(yearCovered("2027-06-26")).toBe(2026);
+    expect(yearCovered("2027-09-25")).toBe(2027);
   });
 });

@@ -1,7 +1,7 @@
 // PROJ: a five-year share price projection, laid out like a spreadsheet.
 //
-// The first year is the company's actual last twelve months (from SEC
-// filings). For each later year you type how much revenue and net income
+// The first year is the current calendar year on a non-GAAP basis: the quarters
+// already reported plus analysts' average estimates for the rest. For each later year you type how much revenue and net income
 // grow; for every year you type a low and a high P/E. The table works out
 // the rest: net margin, EPS, a low and high share price, and the yearly
 // return (CAGR) from today's price. Each stock has three of these tables:
@@ -9,22 +9,145 @@
 //
 // Pure functions shared by the server and the browser, so they can be tested.
 
-/** What the server sends: the company's actual numbers to start from. */
+/** What the server sends: the numbers to start from. */
 export interface ProjectionBase {
   symbol: string;
   name: string;
   logo: string | null;
   price: number;
   marketCap: number | null;
-  /** Shares outstanding (kept the same in every year, like the original tool). */
+  /** Diluted shares from the latest filing (kept the same in every year), else shares outstanding. */
   shares: number | null;
-  /** Last twelve months, in dollars. */
+  sharesAre: "diluted" | "outstanding";
+  /** The first column, in dollars. */
   revenue: number | null;
+  /** EPS × shares when non-GAAP; else SEC net income after preferred shareholders' cut. */
   netIncome: number | null;
-  /** The last quarter included, e.g. "Q3 FY2026". */
-  through: string;
-  /** The first column's year: the current calendar year. */
+  /** "nongaap": the companies' own adjusted EPS. "gaap": SEC net income, when there's no non-GAAP EPS. */
+  earnings: "nongaap" | "gaap";
+  /** What the first column adds up. */
+  covers: Covers;
+  /** The first column's year. */
   firstYear: number;
+}
+
+/**
+ * "year": a full calendar year, quarters already reported plus analysts'
+ * average estimates for the rest. "trailing": the last four reported quarters.
+ */
+export type Covers =
+  | { kind: "year"; reported: number; estimated: number; through: string }
+  | { kind: "trailing"; through: string };
+
+/** One reported quarter's EPS as Finnhub gives it: the figure analysts' estimates are compared with. */
+export interface QuarterEps {
+  /** The calendar quarter's end, even for a quarter that ends a month earlier (Oracle's November is 12-31). */
+  period: string;
+  actual: number | null;
+  /** The company's own fiscal quarter. */
+  year?: number;
+  quarter?: number;
+}
+
+/** One row of Finnhub's earnings calendar, by fiscal quarter. */
+export interface QuarterForecast {
+  year?: number;
+  quarter?: number;
+  epsEstimate?: number | null;
+  revenueEstimate?: number | null;
+  revenueActual?: number | null;
+}
+
+const DAY = 86_400_000;
+/** Quarters counted from year 0, so the next quarter is always one more. */
+const quarterNumber = (year: number, quarter: number) => year * 4 + quarter - 1;
+
+/** The calendar quarter a period ends in. A week's slack: a quarter ending January 2 is Q4's. */
+export function calendarQuarter(end: string): number {
+  const date = new Date(new Date(end).getTime() - 7 * DAY);
+  return quarterNumber(date.getUTCFullYear(), Math.floor(date.getUTCMonth() / 3) + 1);
+}
+
+/** The last four reported quarters, oldest first. Null unless they're in a row and the newest is recent. */
+function lastFour(quarters: QuarterEps[], today: Date): (QuarterEps & { actual: number; at: number })[] | null {
+  const last = quarters
+    .filter((q) => q.actual !== null)
+    .map((q) => ({ ...q, at: calendarQuarter(q.period) }))
+    .sort((a, b) => a.at - b.at)
+    .slice(-4);
+  if (last.length < 4 || !last.every((q, i) => q.at === last[0].at + i)) return null;
+  if (today.getTime() - new Date(last[3].period).getTime() > 200 * DAY) return null;
+  return last as (QuarterEps & { actual: number; at: number })[];
+}
+
+export interface FirstYear {
+  year: number;
+  eps: number;
+  revenue: number;
+  covers: Covers;
+}
+
+/**
+ * The first column on a non-GAAP basis: the calendar year of the newest reported
+ * quarter (reported quarters plus analysts' average estimates for the ones still
+ * to come), else the last four reported quarters. EPS and revenue always cover
+ * the same quarters. Null when a number is missing, so nothing is filled in with
+ * a guess.
+ */
+export function nonGaapYear(
+  quarters: QuarterEps[],
+  forecasts: QuarterForecast[],
+  filed: { end: string; revenue: number | null }[],
+  today: Date,
+): FirstYear | null {
+  const last = lastFour(quarters, today);
+  const newest = last?.[3];
+  if (!last || !newest?.year || !newest.quarter) return null;
+
+  // Forecasts carry only the company's fiscal quarter: count from the newest reported one.
+  const offset = newest.at - quarterNumber(newest.year, newest.quarter);
+  const forecastFor = new Map<number, QuarterForecast>();
+  for (const f of forecasts) {
+    if (f.year && f.quarter) forecastFor.set(quarterNumber(f.year, f.quarter) + offset, f);
+  }
+  const filedFor = new Map(filed.map((q) => [calendarQuarter(q.end), q]));
+
+  const addUp = (first: number) => {
+    let eps = 0;
+    let revenue = 0;
+    for (let at = first; at < first + 4; at++) {
+      const forecast = forecastFor.get(at);
+      const isReported = at <= newest.at;
+      const quarterEps = isReported ? last.find((q) => q.at === at)?.actual : forecast?.epsEstimate;
+      const quarterRevenue = isReported
+        ? (filedFor.get(at)?.revenue ?? forecast?.revenueActual)
+        : forecast?.revenueEstimate;
+      if (quarterEps == null || quarterRevenue == null) return null;
+      eps += quarterEps;
+      revenue += quarterRevenue;
+    }
+    return { eps, revenue };
+  };
+
+  const through = filedFor.get(newest.at)?.end ?? newest.period;
+  const year = Math.floor(newest.at / 4);
+  const full = addUp(year * 4);
+  if (full) {
+    const reported = newest.at - year * 4 + 1;
+    return { year, ...full, covers: { kind: "year", reported, estimated: 4 - reported, through } };
+  }
+  const trailing = addUp(newest.at - 3);
+  return trailing && { year: yearCovered(through), ...trailing, covers: { kind: "trailing", through } };
+}
+
+/**
+ * The calendar year that most of the twelve months ending on `end`
+ * ("2026-09-26") fall in; an even split (July–June) counts as the earlier year.
+ */
+export function yearCovered(end: string): number {
+  const middle = new Date(`${end}T00:00:00Z`);
+  middle.setUTCDate(middle.getUTCDate() - 183);
+  return middle.getUTCFullYear();
 }
 
 /** Number of year columns: this year and four more. */
@@ -193,6 +316,8 @@ export interface SavedProjection {
   savedAt: string;
   /** The first column's year when saved: a projection saved in 2026 starts at 2026. */
   firstYear: number;
+  /** What the growth and P/E entries were typed against. Saves from before this was kept: GAAP. */
+  earnings?: ProjectionBase["earnings"];
 }
 
 export type SavedProjections = Record<string, SavedProjection>;
@@ -212,12 +337,17 @@ function isInputs(value: unknown): value is ProjectionInputs {
 }
 
 /** What to save for a stock's three cases. */
-export function toSaved(cases: ProjectionCases, firstYear: number, now: Date): SavedProjection {
+export function toSaved(
+  cases: ProjectionCases,
+  { firstYear, earnings }: Pick<ProjectionBase, "firstYear" | "earnings">,
+  now: Date,
+): SavedProjection {
   return {
     inputs: cases.base,
     ...(!isBlank(cases.bear) && { bear: cases.bear }),
     ...(!isBlank(cases.bull) && { bull: cases.bull }),
     firstYear,
+    earnings,
     savedAt: now.toISOString(),
   };
 }
@@ -242,6 +372,7 @@ export function parseSaved(raw: string | null): SavedProjections {
         ...(isInputs(v.bull) && { bull: v.bull }),
         savedAt: v.savedAt,
         firstYear: v.firstYear,
+        ...((v.earnings === "gaap" || v.earnings === "nongaap") && { earnings: v.earnings }),
       };
     }
   }
@@ -251,6 +382,7 @@ export function parseSaved(raw: string | null): SavedProjections {
 /**
  * A projection saved in an earlier year, moved to start at `firstYear`:
  * years that have passed drop off the left and empty years appear on the right.
+ * If the first column has moved back a year, the reverse, so entries keep their years.
  */
 export function shiftToYear(saved: SavedProjection, firstYear: number): ProjectionCases {
   const by = firstYear - saved.firstYear;
@@ -262,8 +394,9 @@ export function shiftToYear(saved: SavedProjection, firstYear: number): Projecti
 }
 
 function shiftInputs(inputs: ProjectionInputs, by: number): ProjectionInputs {
-  if (by <= 0) return inputs;
-  const shift = (list: string[]) => [...list.slice(by), ...Array(Math.min(by, list.length)).fill("")].slice(0, list.length);
+  if (by === 0) return inputs;
+  const shift = (list: string[]) =>
+    by < 0 ? [...Array(Math.min(-by, list.length)).fill(""), ...list].slice(0, list.length) : [...list.slice(by), ...Array(Math.min(by, list.length)).fill("")].slice(0, list.length);
   const peLow = shift(inputs.peLow);
   const peHigh = shift(inputs.peHigh);
   return {

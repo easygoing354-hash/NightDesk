@@ -6,7 +6,6 @@ import { formatBig, formatPrice } from "@/lib/des";
 import {
   CASES,
   FIRST_CAGR_COLUMN,
-  YEARS,
   dollarsAndCents,
   emptyCases,
   emptyInputs,
@@ -110,7 +109,7 @@ function ProjHeader({ ticker, base, onOpen }: { ticker: string; base?: Projectio
             MKT.CAP: <b>{formatBig(base.marketCap)}</b>
           </span>
           <span>
-            SHARES OUTSTANDING: <b>{base.shares ? Math.round(base.shares).toLocaleString("en-US") : "—"}</b>
+            {base.sharesAre === "diluted" ? "DILUTED SHARES" : "SHARES OUTSTANDING"}: <b>{base.shares ? Math.round(base.shares).toLocaleString("en-US") : "—"}</b>
           </span>
         </div>
       )}
@@ -120,9 +119,13 @@ function ProjHeader({ ticker, base, onOpen }: { ticker: string; base?: Projectio
 
 const HELP = {
   revenue:
-    "Money the company takes in from sales. The first year is the actual last 12 months from its SEC filings; each later year grows by the rate below.",
+    "Money the company takes in from sales. The first year adds the quarters already reported to analysts' average estimates for the rest; each later year grows by the rate below.",
   revGrowth: "How much revenue grows that year, in percent. Type 15 for 15%.",
-  eps: "Earnings per share: net income ÷ shares outstanding. The share count stays at today's number in every year.",
+  nongaap:
+    "Adjusted (non-GAAP) profit, the kind analysts' estimates are compared with: it leaves out items such as stock pay, deal costs and one-time gains. The first year is non-GAAP EPS × diluted shares: quarters already reported, plus analysts' average estimates for the rest.",
+  gaap:
+    "Profit under standard accounting (GAAP), from SEC filings, because no non-GAAP figure was found. Preferred shareholders' cut is taken out.",
+  eps: "Earnings per share: net income ÷ shares. The share count stays at the latest number in every year, so buybacks and new shares aren't included.",
   peLow:
     "Price-to-earnings: how many years of earnings investors pay for one share. Many stocks trade around 15–25; fast growers higher. Low share price = EPS × this.",
   peHigh: "The optimistic P/E. High share price = EPS × this.",
@@ -130,12 +133,31 @@ const HELP = {
     "Compound annual growth rate: the yearly return from today's price to that year's share price. Shown from the third year on.",
 };
 
+/** "2026 = 3 reported quarters (through September 2026) + analysts' average estimate for the other 1". */
+function firstYearText({ firstYear, covers }: ProjectionBase): string {
+  // A quarter that ends in the first days of January is December's.
+  const through = new Date(Date.parse(covers.through) - 7 * 86_400_000).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  if (covers.kind === "trailing") return `${firstYear} = last 4 quarters reported (through ${through})`;
+  const reported = `${firstYear} = ${covers.reported} reported quarter${covers.reported === 1 ? "" : "s"} (through ${through})`;
+  return covers.estimated === 0
+    ? reported
+    : `${reported} + analysts' average estimate for the other ${covers.estimated}`;
+}
+
 const CASE_NAMES: Record<ProjectionCase, string> = { bear: "Bearish", base: "Base", bull: "Bullish" };
 
 function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
   const [cases, setCases] = useState<ProjectionCases>(() => {
     const saved = loadSaved()[base.symbol];
     return saved ? shiftToYear(saved, base.firstYear) : emptyCases();
+  });
+  const [otherBasis, setOtherBasis] = useState(() => {
+    const saved = loadSaved()[base.symbol];
+    return !!saved && (saved.earnings ?? "gaap") !== base.earnings;
   });
   const [active, setActive] = useState<ProjectionCase>("base");
   const [changed, setChanged] = useState(false);
@@ -197,14 +219,24 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
           symbol={base.symbol}
           cases={cases}
           caseName={CASE_NAMES[active]}
-          firstYear={base.firstYear}
+          base={base}
           changed={changed}
-          onSaved={() => setChanged(false)}
+          onSaved={() => {
+            setChanged(false);
+            setOtherBasis(false);
+          }}
           onClear={() => setInputs(emptyInputs())}
           onOpen={onOpen}
         />
       </div>
 
+      {otherBasis && (
+        <p className={styles.asOf} role="status">
+          Your saved growth and P/E numbers were entered for {base.earnings === "nongaap" ? "GAAP" : "non-GAAP"}{" "}
+          earnings. This page now starts from {base.earnings === "nongaap" ? "non-GAAP" : "GAAP"} earnings, so check
+          them, then save again.
+        </p>
+      )}
       <div className={styles.projCases} role="group" aria-label="Projection case">
         {CASES.map((name) => (
           <CaseButton
@@ -238,7 +270,7 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
             {growthCells("revGrowth", "Revenue growth")}
           </Row>
 
-          <Row label="NET INCOME" gap>
+          <Row label={base.earnings === "nongaap" ? "NON-GAAP NET INC." : "GAAP NET INCOME"} help={HELP[base.earnings]} gap>
             {years.map((y, i) => out(wholeDollars(y.netIncome), i))}
           </Row>
           <Row label="NET INC. GROWTH">{growthCells("niGrowth", "Net income growth")}</Row>
@@ -247,7 +279,7 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
             {years.map((y, i) => out(wholePercent(y.margin), i))}
           </Row>
 
-          <Row label="EPS" help={HELP.eps} gap>
+          <Row label={base.earnings === "nongaap" ? "NON-GAAP EPS" : "GAAP EPS"} help={HELP.eps} gap>
             {years.map((y, i) => out(dollarsAndCents(y.eps), i))}
           </Row>
 
@@ -273,8 +305,8 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
       </div>
 
       <p className={styles.asOf}>
-        {base.firstYear}: {base.name}&apos;s last 12 months (through {base.through}) from SEC filings ·
-        shares kept at today&apos;s count · returns from today&apos;s price · {YEARS} years
+        {firstYearText(base)} · {base.earnings === "nongaap" ? "non-GAAP" : "GAAP"} earnings · share count kept the
+        same · returns from today&apos;s price
       </p>
     </section>
   );
@@ -401,7 +433,7 @@ function SaveMenu({
   symbol,
   cases,
   caseName,
-  firstYear,
+  base,
   changed,
   onSaved,
   onClear,
@@ -411,7 +443,7 @@ function SaveMenu({
   cases: ProjectionCases;
   /** The case on screen, which is the one "Clear" empties. */
   caseName: string;
-  firstYear: number;
+  base: ProjectionBase;
   changed: boolean;
   onSaved: () => void;
   onClear: () => void;
@@ -421,7 +453,7 @@ function SaveMenu({
   const [saved, setSaved] = useState<SavedProjections>(loadSaved);
 
   function save() {
-    const all = { ...loadSaved(), [symbol]: toSaved(cases, firstYear, new Date()) };
+    const all = { ...loadSaved(), [symbol]: toSaved(cases, base, new Date()) };
     storeSaved(all);
     setSaved(all);
     onSaved();

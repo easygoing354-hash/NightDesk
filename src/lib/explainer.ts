@@ -73,6 +73,9 @@ export interface EarningsSurprise {
   period: string;
   actual: number | null;
   estimate: number | null;
+  /** The company's own fiscal year and quarter. */
+  year?: number;
+  quarter?: number;
 }
 
 const money = (v: number) => `${v < 0 ? "−" : ""}$${formatBig(Math.abs(v))}`;
