@@ -242,7 +242,7 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
             {growthCells("revGrowth", "Revenue growth")}
           </Row>
 
-          <Row label="NET INCOME" gap>
+          <Row label={base.earnings === "adjusted" ? "ADJ. NET INCOME" : "NET INCOME"} help={HELP[base.earnings]} gap>
             {years.map((y, i) => out(wholeDollars(y.netIncome), i))}
           </Row>
           <Row label="NET INC. GROWTH">{growthCells("niGrowth", "Net income growth")}</Row>
