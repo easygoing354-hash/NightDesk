@@ -33,6 +33,7 @@ Built in ~30-minute sessions. Each session ends with something working.
   - [x] `EXP`: Earnings Presentation, a click-through slideshow of the latest earnings report, with acquisitions.
   - [x] `PROJ`: five-year share price projection (one case). First year is the last 12
         months from SEC filings; you enter growth and P/E for later years. Saves per browser.
+  - [x] `NOTES`: your own grades and written notes for each holding. Saves per browser.
 
 ## Design
 
@@ -124,3 +125,4 @@ Fonts: Michroma (titles) and IBM Plex Mono (text). The earlier look, "Monolith +
 | 2026-12-21 | Accuracy check of the live site. FA (AMD, ORCL, ELF, CELH, annual and quarterly), the stock page's income flow, CH, COMP, PROJ and EXP checked against the SEC's own figures; prices, day ranges and 52-week ranges against Yahoo Finance; BTC against Coinbase; every screen loads with no errors. One fix: FA SG&A for Celsius FY2021 showed $207.0M instead of $132.3M, because a later filing relabelled the year's whole operating cost as "general and administrative" and the old selling cost was added on top; a sum bigger than the total operating cost is no longer used. Open: the EPS beat on EXP (Finnhub) and on the stock page (Alpha Vantage) use different adjusted-EPS numbers. |
 | 2026-12-21 | EXP's "beat" slide and the stock page's EPS chart now use one source (`getEps` in `src/lib/eps-server.ts`: Alpha Vantage, else Finnhub), so they always show the same reported and expected EPS. Before, EXP used Finnhub and the stock page Alpha Vantage, which gave different adjusted EPS (AMD Q3 FY2026: $2.09 vs $1.97 on EXP, $1.84 vs $1.68 on the stock page). Alpha Vantage answers are already kept a day and shared, so this uses no extra calls. |
 | 2026-12-26 | Free usage tracking: Vercel Web Analytics counts page views, and each screen now has its own address (`/AMD/DES`, `/MKT`) that works with back, forward and bookmarks. |
+| 2026-12-28 | `NOTES`, a grades and notes screen: a tile per holding with its latest grade, a box to write a new entry (grade A++ to F, what it is about, the note) and the saved entries below, with Edit and Delete (two clicks). Works for any other stock too. Unsaved typing survives changing screens and reloading. Saved only in this browser: clearing browser data erases it. Adding, editing and reading back checked for AMD, ORCL, ELF and CELH at 1366×768. |

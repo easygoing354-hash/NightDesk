@@ -85,6 +85,11 @@ describe("parseCommand", () => {
     expect(parseCommand("BTC CN", null)).toMatchObject({ fn: "DES", ticker: "BTC" });
   });
 
+  it("opens NOTES on the loaded stock, or the first holding when none is loaded", () => {
+    expect(parseCommand("NOTES", null)).toMatchObject({ fn: "NOTES", ticker: "AMD" });
+    expect(parseCommand("grades", "ORCL")).toMatchObject({ fn: "NOTES", ticker: "ORCL" });
+  });
+
   it("rejects unknown functions and junk", () => {
     expect(parseCommand("AAPL XYZ", null)).toMatchObject({ kind: "error" });
     expect(parseCommand("", null)).toMatchObject({ kind: "error" });
@@ -94,7 +99,7 @@ describe("parseCommand", () => {
 
   describe("a ticker typed alone", () => {
     it("keeps the stock screen you are on", () => {
-      for (const fn of ["DES", "FA", "CH", "EXP", "PROJ"] as const) {
+      for (const fn of ["DES", "FA", "CH", "EXP", "PROJ", "NOTES"] as const) {
         expect(parseCommand("msft", "AAPL", fn)).toEqual({
           kind: "function",
           fn,
