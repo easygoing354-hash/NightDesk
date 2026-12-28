@@ -28,6 +28,7 @@ import { PortScreen } from "./PortScreen";
 import { ProjScreen } from "./ProjScreen";
 import { ChartsScreen } from "./ChartsScreen";
 import { CompareScreen } from "./CompareScreen";
+import { NotesScreen } from "./NotesScreen";
 import { HomeScreen } from "./Screens";
 import styles from "./Terminal.module.css";
 import { TickerTape } from "./TickerTape";
@@ -420,6 +421,7 @@ function PanelScreen({
       {view.fn === "CH" && view.ticker && <ChartsScreen ticker={view.ticker} onOpen={onOpen} />}
       {view.fn === "COMP" && <CompareScreen key={view.ticker ?? ""} ticker={view.ticker} />}
       {view.fn === "PROJ" && view.ticker && <ProjScreen ticker={view.ticker} onOpen={onOpen} />}
+      {view.fn === "NOTES" && view.ticker && <NotesScreen ticker={view.ticker} onOpen={onOpen} />}
       {view.fn === "W" && <WatchlistScreen onOpen={onOpen} />}
       {view.fn === "PORT" && <PortScreen onOpen={onOpen} />}
       {view.fn === "MKT" && <MktScreen onOpen={onOpen} />}

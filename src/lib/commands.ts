@@ -4,8 +4,9 @@
 // This file turns that text into a structured command the screen can act on.
 
 import { isCrypto } from "./crypto";
+import { HOLDING_SYMBOLS } from "./portfolio";
 
-export type FunctionCode = "DES" | "FA" | "W" | "PORT" | "MKT" | "EXP" | "PROJ" | "CH" | "COMP";
+export type FunctionCode = "DES" | "FA" | "W" | "PORT" | "MKT" | "EXP" | "PROJ" | "CH" | "COMP" | "NOTES";
 
 export interface FunctionInfo {
   code: FunctionCode;
@@ -50,6 +51,12 @@ export const FUNCTIONS: Record<FunctionCode, FunctionInfo> = {
     code: "PROJ",
     name: "Projection",
     description: "Project the share price to five years out from your own growth and P/E guesses",
+    needsTicker: true,
+  },
+  NOTES: {
+    code: "NOTES",
+    name: "Grades",
+    description: "Your own grades and written notes for each holding",
     needsTicker: true,
   },
   W: {
@@ -99,6 +106,7 @@ const ALIASES: Record<string, FunctionCode> = {
   CHARTS: "CH",
   COMPARE: "COMP",
   STOCK: "DES",
+  GRADES: "NOTES",
   // Company news was removed: its old command opens the stock page.
   CN: "DES",
 };
@@ -200,6 +208,10 @@ function withTicker(fn: FunctionCode, ticker: string | null, typedTicker: boolea
   const info = FUNCTIONS[fn];
   if (!info.needsTicker) {
     return { kind: "function", fn, ticker, typedTicker };
+  }
+  if (!ticker && fn === "NOTES") {
+    // NOTES lists every holding, so it opens without a ticker too, on the first one.
+    return { kind: "function", fn, ticker: HOLDING_SYMBOLS[0], typedTicker };
   }
   if (!ticker) {
     return {

@@ -9,6 +9,7 @@ const EXAMPLES = [
   ["AMD CH", "AMD: five years of quarterly charts"],
   ["AMD COMP", "Compare AMD with two other stocks"],
   ["CELH PROJ", "Celsius: your own five-year price projection"],
+  ["ORCL NOTES", "Oracle: your own grades and notes"],
   ["W", "Your watchlist (TSLA W adds Tesla)"],
   ["BTC", "Bitcoin (ETH for Ethereum)"],
   ["FA", "A function alone uses the current ticker"],

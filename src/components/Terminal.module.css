@@ -3445,3 +3445,183 @@
   background: rgba(232, 71, 143, 0.14);
 }
 
+
+/* ---- Grades and notes (NOTES) ------------------------------------------- */
+
+.gradeA {
+  color: var(--up);
+}
+
+.gradeB {
+  color: var(--neon);
+}
+
+.gradeC {
+  color: var(--amber);
+}
+
+.gradeD {
+  color: var(--down);
+}
+
+.noteTiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.7rem;
+  margin: 1rem 0;
+}
+
+.noteTile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--line);
+  background: rgba(10, 6, 20, 0.85);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.noteTile:hover,
+.noteTile:focus-visible {
+  border-color: var(--gold-deep);
+}
+
+.noteTileOpen,
+.noteTileOpen:hover {
+  border-color: var(--gold);
+  box-shadow: 0 0 16px rgba(255, 138, 216, 0.25);
+}
+
+.noteTile b {
+  color: var(--gold);
+}
+
+.noteTileSub {
+  display: block;
+  color: var(--dim);
+  font-size: 0.75rem;
+}
+
+.noteTileGrade {
+  font-size: 1.6rem;
+}
+
+.noteForm,
+.noteEntry {
+  margin-bottom: 0.8rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--line);
+  background: rgba(10, 6, 20, 0.85);
+}
+
+.noteForm {
+  border-color: rgba(95, 230, 240, 0.45);
+}
+
+.noteFormTop {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  color: var(--dim);
+  font-size: 0.8rem;
+}
+
+.noteFormTitle {
+  color: var(--neon);
+}
+
+.noteFormTop input {
+  flex: 1;
+}
+
+.noteForm select,
+.noteForm input,
+.noteForm textarea {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--line);
+  background: #0c0818;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.noteForm select:focus,
+.noteForm input:focus,
+.noteForm textarea:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.noteForm textarea {
+  display: block;
+  width: 100%;
+  margin: 0.7rem 0;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.noteActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.noteSave {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.noteSave:disabled {
+  color: var(--dim);
+  border-color: var(--line);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.noteEntry {
+  display: grid;
+  grid-template-columns: 4rem 1fr auto;
+  gap: 1rem;
+  align-items: start;
+}
+
+.noteGrade {
+  font-size: 1.8rem;
+  line-height: 1.1;
+}
+
+.noteBody {
+  min-width: 0;
+}
+
+.noteAbout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  font-size: 0.85rem;
+}
+
+.noteAbout b {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.noteAbout b,
+.noteText {
+  overflow-wrap: anywhere;
+}
+
+/* Line breaks show as you typed them. */
+.noteText {
+  white-space: pre-wrap;
+}
+
+.noteDelete,
+.noteDelete:hover {
+  color: var(--down);
+  border-color: var(--down);
+}

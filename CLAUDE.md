@@ -46,6 +46,9 @@
   - `PROJ` (`src/lib/projection.ts`, `/api/proj/[symbol]`): last-12-months revenue and net
     income from SEC (`trailingTwelveMonths` in `financials.ts`), price, market cap, shares and
     logo from Finnhub. Projections save in the browser (`nightdesk.projections`).
+  - `NOTES` (`src/lib/notes.ts`, `notesStore.ts`, `NotesScreen.tsx`; no server or API): the owner's own
+    grades (A++ to F) and notes, many entries per stock, saved in the browser (`nightdesk.notes`:
+    `entries` plus unsaved `drafts`). Without a ticker it opens the first holding.
   - Earnings alerts (`src/lib/alerts.ts`, `/api/alerts`, `EarningsAlerts.tsx` under the command
     bar): Finnhub `/calendar/earnings` for the PORTFOLIO tickers; reports in the next 14 days
     or results from the last 3. Closed alerts are remembered in the browser
