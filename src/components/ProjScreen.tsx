@@ -187,29 +187,28 @@ function firstYearText({ firstYear, covers }: ProjectionBase): string {
 const CASE_NAMES: Record<ProjectionCase, string> = { bear: "Bearish", base: "Base", bull: "Bullish" };
 
 function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
-  const [cases, setCases] = useState<ProjectionCases>(() => {
+  // The entries with the year they start from. The page refreshes every minute: if its first
+  // year changes, they're only shown moved, so nothing is lost when it changes back.
+  const [entries, setEntries] = useState<{ cases: ProjectionCases; firstYear: number }>(() => {
     const saved = loadSaved()[base.symbol];
-    return saved ? shiftToYear(saved, base.firstYear) : emptyCases();
+    return saved
+      ? { cases: shiftToYear(saved, saved.firstYear), firstYear: saved.firstYear }
+      : { cases: emptyCases(), firstYear: base.firstYear };
   });
+  const cases = shiftCases(entries.cases, base.firstYear - entries.firstYear);
   // The earnings the entries were typed against; null with nothing saved.
   const [savedBasis, setSavedBasis] = useState(() => {
     const saved = loadSaved()[base.symbol];
     return saved ? (saved.earnings ?? "gaap") : null;
   });
   const otherBasis = savedBasis !== null && savedBasis !== base.earnings;
-  // The page refreshes every minute: if its first year changes, the entries move with their years.
-  const [entriesFrom, setEntriesFrom] = useState(base.firstYear);
-  if (entriesFrom !== base.firstYear) {
-    setEntriesFrom(base.firstYear);
-    setCases(shiftCases(cases, base.firstYear - entriesFrom));
-  }
   const [active, setActive] = useState<ProjectionCase>("base");
   const [changed, setChanged] = useState(false);
   const inputs = cases[active];
   const years = project(base, inputs, base.price);
 
   function setInputs(next: ProjectionInputs) {
-    setCases({ ...cases, [active]: next });
+    setEntries({ cases: { ...cases, [active]: next }, firstYear: base.firstYear });
     setChanged(true);
   }
 

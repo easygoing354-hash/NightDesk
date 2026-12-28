@@ -505,6 +505,50 @@ describe("a fourth quarter's share count and EPS", () => {
     expect(q.series.shares.at(-1)).toBe(4 * 315 - 3 * 300);
     expect(q.series.eps.at(-1)).toBeCloseTo(-684 / 360);
   });
+
+  /** The last quarter from [nine months, third quarter, full year] of each figure, in millions. */
+  const lastQuarter = (tags: Record<string, [number, number, number]>) => {
+    const units: Record<string, string> = { EarningsPerShareDiluted: "USD/shares", NetIncomeLoss: "USD", NetIncomeLossAvailableToCommonStockholdersBasic: "USD" };
+    const gaap = Object.entries(tags).map(([tag, [nine, third, year]]) => [
+      tag,
+      { units: { [units[tag] ?? "shares"]: [row("2025-07-01", "2026-03-31", nine), row("2026-01-01", "2026-03-31", third), row("2025-07-01", "2026-06-30", year)] } },
+    ]);
+    const { series } = buildQuarterSeries({ cik: 1, entityName: "Test", facts: { "us-gaap": Object.fromEntries(gaap) } } as Parameters<typeof buildQuarterSeries>[0])!;
+    return { eps: series.eps.at(-1)!, shares: series.shares.at(-1)! };
+  };
+
+  it("believes a jump in shares that the basic count shows too (Rivian's IPO)", () => {
+    const q = lastQuarter({
+      NetIncomeLoss: [-2227, -1233, -4688],
+      EarningsPerShareDiluted: [-22.05, -12.21, -22.98],
+      WeightedAverageNumberOfSharesOutstandingBasic: [101, 101, 204],
+      WeightedAverageNumberOfDilutedSharesOutstanding: [101, 101, 204],
+    });
+    expect(q.shares).toBe(513);
+    expect(q.eps).toBeCloseTo(-2461 / 513);
+  });
+
+  it("never works out EPS from diluted shares below the basic count (Broadcom FY2022)", () => {
+    const q = lastQuarter({
+      NetIncomeLoss: [8136, 3074, 11495],
+      EarningsPerShareDiluted: [1.87, 0.715, 2.653],
+      WeightedAverageNumberOfSharesOutstandingBasic: [4060, 4040, 4074],
+      WeightedAverageNumberOfDilutedSharesOutstanding: [4350, 4300, 4232],
+    });
+    expect(q.shares).toBe(4300);
+    expect(q.eps).toBeCloseTo(2.653 - 1.87);
+  });
+
+  it("keeps an EPS the whole net income agrees with when the common figure is misfiled (Ondas)", () => {
+    const q = lastQuarter({
+      NetIncomeLoss: [-10.874, -4.2, -15.024],
+      NetIncomeLossAvailableToCommonStockholdersBasic: [10.874, -4.2, -15.024],
+      EarningsPerShareDiluted: [-0.34, -0.11, -0.44],
+      WeightedAverageNumberOfSharesOutstandingBasic: [32, 37, 34],
+      WeightedAverageNumberOfDilutedSharesOutstanding: [32, 37, 34],
+    });
+    expect(q.eps).toBeCloseTo(-0.1);
+  });
 });
 
 describe("debt, restated sales and stray values", () => {

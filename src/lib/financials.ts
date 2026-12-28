@@ -62,6 +62,9 @@ interface RowSpec {
   negate?: boolean;
 }
 
+const BASIC_SHARES = "WeightedAverageNumberOfSharesOutstandingBasic";
+const DILUTED_SHARES = "WeightedAverageNumberOfDilutedSharesOutstanding";
+
 const REVENUE = [
   "Revenues",
   "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -289,7 +292,7 @@ function parseKeys(values: Map<string, number>): Reported[] {
  * Balances are simply the number on that date. Share counts are averages
  * and can't be subtracted: the shortest period ending there is used.
  */
-function quarterValue(reported: Reported[], end: string, additive: boolean): number | null {
+function quarterValue(reported: Reported[], end: string, additive: boolean, basic?: Reported[]): number | null {
   const ending = reported.filter((r) => near(r.end, end));
   const balance = ending.find((r) => r.start === "");
   if (balance) return balance.val;
@@ -300,7 +303,7 @@ function quarterValue(reported: Reported[], end: string, additive: boolean): num
   const longer = ending
     .filter((r) => r.start !== "")
     .sort((a, b) => days(a.start, a.end) - days(b.start, b.end));
-  if (!additive) return averageOfQuarter(reported, longer[0]);
+  if (!additive) return averageOfQuarter(reported, longer[0], basic);
 
   for (const whole of longer) {
     const part = reported.find(
@@ -312,20 +315,36 @@ function quarterValue(reported: Reported[], end: string, additive: boolean): num
 }
 
 /**
- * The last quarter's average share count from the full year's: four times the
- * year less three times the nine months. When that isn't believable (diluted
- * counts change with profit or loss), the quarter before's count.
+ * The last quarter's average share count from the full year's. When that can't
+ * be worked out, the quarter before's count.
  */
-function averageOfQuarter(reported: Reported[], whole: Reported | undefined): number | null {
+function averageOfQuarter(reported: Reported[], whole: Reported | undefined, basic?: Reported[]): number | null {
   if (!whole) return null;
+  const worked = workedOutAverage(reported, whole, basic);
+  if (worked !== null) return worked;
+  const before = reported.find((r) => isQuarterLong(r.start, r.end) && isQuarterLong(r.end, whole.end));
+  return (before ?? whole).val;
+}
+
+/**
+ * Four times the year's average less three times the nine months'. Null when it
+ * isn't believable: a diluted count can leave out in the year what it included in
+ * the nine months (Broadcom FY2022), so it's held against the basic count, which
+ * is also what shows a real jump in shares (Rivian's IPO).
+ */
+function workedOutAverage(reported: Reported[], whole: Reported, basic?: Reported[]): number | null {
+  if (days(whole.start, whole.end) <= 340) return null;
   const before = reported.find((r) => isQuarterLong(r.start, r.end) && isQuarterLong(r.end, whole.end));
   const part = reported.find((r) => near(r.start, whole.start) && isQuarterLong(r.end, whole.end));
-  if (!before) return whole.val;
-  if (part && days(whole.start, whole.end) > 340) {
-    const quarter = 4 * whole.val - 3 * part.val;
-    if (quarter / before.val > 0.8 && quarter / before.val < 1.25) return quarter;
-  }
-  return before.val;
+  if (!before || !part) return null;
+  const quarter = 4 * whole.val - 3 * part.val;
+  const basicWhole = basic?.find((r) => near(r.start, whole.start) && near(r.end, whole.end));
+  const basicQuarter = basic && basicWhole ? workedOutAverage(basic, basicWhole) : null;
+  if (basicQuarter !== null && quarter < basicQuarter * 0.995) return null;
+  if (basicQuarter !== null && quarter < basicQuarter * 1.25) return quarter;
+  const change = quarter / before.val;
+  // A basic count is a plain average, so it may jump; a diluted one alone may not.
+  return change > 0.8 && change < (basic ? 1.25 : 10) ? quarter : null;
 }
 
 /** Every number one tag has for the chosen period. */
@@ -352,7 +371,8 @@ function series(
 ): (number | null)[] {
   const reported = reportedFor(facts, tag, unit, format, period);
   if (period === "quarterly") {
-    return ends.map((end) => quarterValue(reported, end, format !== "shares"));
+    const basic = tag === DILUTED_SHARES ? reportedFor(facts, BASIC_SHARES, unit, format, period) : undefined;
+    return ends.map((end) => quarterValue(reported, end, format !== "shares", basic));
   }
   return ends.map((end) => reported.find((r) => near(r.end, end))?.val ?? null);
 }
@@ -402,7 +422,8 @@ function buildRow(
 /**
  * A quarter's EPS that was never filed on its own (the fourth) is the year's less
  * the nine months', which is wrong when the share count moved in between (IREN,
- * WhiteFiber). When it's clearly off, net income ÷ that quarter's shares instead.
+ * WhiteFiber). When it's clearly off, net income ÷ that quarter's shares instead,
+ * but only with a share count worked out from the filings, never a guessed one.
  */
 function checkedEps(facts: SecCompanyFacts, ends: string[], spec: RowSpec, values: (number | null)[]): (number | null)[] {
   const filed = spec.tags.flatMap((tag) => reportedFor(facts, tag, spec.unit ?? "USD", "perShare", "quarterly"));
@@ -412,24 +433,18 @@ function checkedEps(facts: SecCompanyFacts, ends: string[], spec: RowSpec, value
   const income = buildRow(facts, ends, COMMON_NET_INCOME, "quarterly").values.map((v, i) =>
     v === null || whole[i] === null ? v : Math.min(v, whole[i]!),
   );
-  const shares = buildRow(
-    facts,
-    ends,
-    {
-      label: "",
-      tags: [`WeightedAverageNumberOf${basic ? "SharesOutstandingBasic" : "DilutedSharesOutstanding"}`],
-      format: "shares",
-      unit: "shares",
-    },
-    "quarterly",
-  ).values;
+  const counts = (tag: string) => reportedFor(facts, tag, "shares", "shares", "quarterly");
+  const basicCounts = counts(BASIC_SHARES);
+  const shares = basic ? basicCounts : counts(DILUTED_SHARES);
   return values.map((v, i) => {
     if (v === null || filed.some((r) => near(r.end, ends[i]) && isQuarterLong(r.start, r.end))) return v;
     const net = income[i];
-    const count = shares[i];
+    const year = shares.find((r) => near(r.end, ends[i]) && days(r.start, r.end) > 340);
+    const count = year && workedOutAverage(shares, year, basic ? undefined : basicCounts);
     if (net === null || !count) return v;
-    const eps = net / count;
-    return Math.abs(eps - v) <= Math.max(0.025, Math.abs(v) * 0.03) ? v : eps;
+    const agrees = (income: number) => Math.abs(income / count - v) <= Math.max(0.025, Math.abs(v) * 0.03);
+    // Ondas filed nine months' loss to common shareholders as a profit: the whole net income shows v was right.
+    return agrees(net) || (whole[i] !== null && agrees(whole[i]!)) ? v : net / count;
   });
 }
 
@@ -941,11 +956,12 @@ export function buildStatements(
   });
   // With outside owners' share of subsidiaries when filed: that isn't owed to anyone (Oracle).
   const allEquity = read({ label: "", tags: ["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"] });
-  fill("liabilities", (i) =>
-    has("liabilitiesAndEquity", i) && has("equity", i)
-      ? zero("liabilitiesAndEquity", i) - (allEquity[i] ?? zero("equity", i))
-      : null,
-  );
+  fill("liabilities", (i) => {
+    if (!has("liabilitiesAndEquity", i) || !has("equity", i)) return null;
+    const owed = zero("liabilitiesAndEquity", i) - (allEquity[i] ?? zero("equity", i));
+    // Below zero, the two came from different filings (Galaxy's first one was an empty shell's).
+    return owed < 0 ? null : owed;
+  });
   // Capital spending is shown as negative; free cash flow adds it back.
   found.set("capexSpent", found.get("capex")!.map((v) => (v === null ? null : -v)));
 

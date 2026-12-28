@@ -22,13 +22,14 @@ export async function getEps(symbol: string): Promise<EpsResult[]> {
     try {
       const [long, recent, quarters] = await Promise.all([
         getEarningsHistory(symbol),
-        getEarningsSurprises(symbol),
+        getEarningsSurprises(symbol).catch(() => null),
         getQuarterSeries(symbol).catch(() => null),
       ]);
       const gaap = quarters ? quarters.ends.map((end, i) => ({ end, eps: quarters.series.eps[i] })) : [];
       const history = withRecentEps(buildEpsHistory(long), Array.isArray(recent) ? recent : [], gaap);
       if (history.length > 0) {
-        epsHistory.set(symbol, history);
+        // Without Finnhub's check, try again next time rather than keep it an hour.
+        if (recent) epsHistory.set(symbol, history);
         return history;
       }
     } catch (err) {

@@ -34,12 +34,17 @@ describe("buildDes", () => {
     expect(d.name).toBe("Apple Inc");
     expect(d.price).toBe(251.34);
     expect(d.changePercent).toBeCloseTo(1.2569);
-    // Finnhub's figure is at the last close: moved to today's price.
-    expect(d.marketCap).toBeCloseTo((3.73e12 * 251.34) / d.previousClose!, -9);
+    // Finnhub's figure already uses today's price here, so it's left alone.
+    expect(d.marketCap).toBeCloseTo(3.7300005e12);
     expect(d.avgVolume).toBeCloseTo(48.2e6);
     expect(d.pe).toBe(33.8);
     expect(d.logo).toBeNull(); // empty string counts as missing
     expect(d.asOf).toBe(new Date(1797537600 * 1000).toISOString());
+  });
+
+  it("moves a market cap worked out at the last close to today's price", () => {
+    const atClose = { ...profile, marketCapitalization: 14840.39 * quote.pc! };
+    expect(buildDes("AAPL", quote, atClose, metrics)!.marketCap).toBeCloseTo(14840.39e6 * 251.34, -3);
   });
 
   it("falls back to another P/E when peTTM is missing", () => {
