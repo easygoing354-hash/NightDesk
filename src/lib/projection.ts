@@ -4,7 +4,8 @@
 // filings). For each later year you type how much revenue and net income
 // grow; for every year you type a low and a high P/E. The table works out
 // the rest: net margin, EPS, a low and high share price, and the yearly
-// return (CAGR) from today's price.
+// return (CAGR) from today's price. Each stock has three of these tables:
+// a bearish, a base and a bullish case.
 //
 // Pure functions shared by the server and the browser, so they can be tested.
 
@@ -51,6 +52,23 @@ export function emptyInputs(): ProjectionInputs {
     peLow: [DEFAULT_PE_LOW, ...Array(YEARS - 1).fill("")],
     peHigh: [DEFAULT_PE_HIGH, ...Array(YEARS - 1).fill("")],
   };
+}
+
+/** The three versions of a projection, in the order they're shown. */
+export const CASES = ["bear", "base", "bull"] as const;
+export type ProjectionCase = (typeof CASES)[number];
+export type ProjectionCases = Record<ProjectionCase, ProjectionInputs>;
+
+export function emptyCases(): ProjectionCases {
+  return { bear: emptyInputs(), base: emptyInputs(), bull: emptyInputs() };
+}
+
+/** True when nothing has been typed: every box is empty or still at its default P/E. */
+export function isBlank(inputs: ProjectionInputs): boolean {
+  const empty = emptyInputs();
+  return (Object.keys(empty) as (keyof ProjectionInputs)[]).every((field) =>
+    empty[field].every((value, i) => value === inputs[field][i]),
+  );
 }
 
 /** "35", "35%", " 1,000 " → number; anything else (including empty) → null. */
@@ -137,6 +155,15 @@ function grow(last: number, percent: number | null): number {
   return last + Math.abs(last) * (percent / 100);
 }
 
+/**
+ * Where a case ends up: the last year with a share price. Null until a year
+ * after the first is filled in (the first is only today's results at the
+ * default P/E).
+ */
+export function outlook(years: ProjectionYear[]): ProjectionYear | null {
+  return years.slice(1).findLast((y) => y.priceLow > 0 || y.priceHigh > 0) ?? null;
+}
+
 /** "$26,642,000,000" */
 export function wholeDollars(value: number): string {
   const sign = value < 0 ? "-" : "";
@@ -157,7 +184,11 @@ export function wholePercent(value: number): string {
 // ---- Saving (in this browser) -------------------------------------------
 
 export interface SavedProjection {
+  /** The base case. Saves from before there were three cases have only this one. */
   inputs: ProjectionInputs;
+  /** The other two cases, left out while nothing is typed in them. */
+  bear?: ProjectionInputs;
+  bull?: ProjectionInputs;
   /** ISO time of the save. */
   savedAt: string;
   /** The first column's year when saved: a projection saved in 2026 starts at 2026. */
@@ -168,6 +199,28 @@ export type SavedProjections = Record<string, SavedProjection>;
 
 const isStringList = (v: unknown, length: number) =>
   Array.isArray(v) && v.length === length && v.every((x) => typeof x === "string");
+
+function isInputs(value: unknown): value is ProjectionInputs {
+  const i = value as Partial<ProjectionInputs> | null | undefined;
+  return (
+    !!i &&
+    isStringList(i.revGrowth, YEARS - 1) &&
+    isStringList(i.niGrowth, YEARS - 1) &&
+    isStringList(i.peLow, YEARS) &&
+    isStringList(i.peHigh, YEARS)
+  );
+}
+
+/** What to save for a stock's three cases. */
+export function toSaved(cases: ProjectionCases, firstYear: number, now: Date): SavedProjection {
+  return {
+    inputs: cases.base,
+    ...(!isBlank(cases.bear) && { bear: cases.bear }),
+    ...(!isBlank(cases.bull) && { bull: cases.bull }),
+    firstYear,
+    savedAt: now.toISOString(),
+  };
+}
 
 /** Reads saved projections; anything broken is skipped. */
 export function parseSaved(raw: string | null): SavedProjections {
@@ -182,17 +235,14 @@ export function parseSaved(raw: string | null): SavedProjections {
   const out: SavedProjections = {};
   for (const [symbol, value] of Object.entries(data as Record<string, unknown>)) {
     const v = value as Partial<SavedProjection> | null;
-    const i = v?.inputs as Partial<ProjectionInputs> | undefined;
-    if (
-      i &&
-      isStringList(i.revGrowth, YEARS - 1) &&
-      isStringList(i.niGrowth, YEARS - 1) &&
-      isStringList(i.peLow, YEARS) &&
-      isStringList(i.peHigh, YEARS) &&
-      typeof v?.savedAt === "string" &&
-      typeof v?.firstYear === "number"
-    ) {
-      out[symbol] = { inputs: i as ProjectionInputs, savedAt: v.savedAt, firstYear: v.firstYear };
+    if (v && isInputs(v.inputs) && typeof v.savedAt === "string" && typeof v.firstYear === "number") {
+      out[symbol] = {
+        inputs: v.inputs,
+        ...(isInputs(v.bear) && { bear: v.bear }),
+        ...(isInputs(v.bull) && { bull: v.bull }),
+        savedAt: v.savedAt,
+        firstYear: v.firstYear,
+      };
     }
   }
   return out;
@@ -202,15 +252,23 @@ export function parseSaved(raw: string | null): SavedProjections {
  * A projection saved in an earlier year, moved to start at `firstYear`:
  * years that have passed drop off the left and empty years appear on the right.
  */
-export function shiftToYear(saved: SavedProjection, firstYear: number): ProjectionInputs {
+export function shiftToYear(saved: SavedProjection, firstYear: number): ProjectionCases {
   const by = firstYear - saved.firstYear;
-  if (by <= 0) return saved.inputs;
-  const shift = (list: string[]) => [...list.slice(by), ...Array(Math.min(by, list.length)).fill("")].slice(0, list.length);
-  const peLow = shift(saved.inputs.peLow);
-  const peHigh = shift(saved.inputs.peHigh);
   return {
-    revGrowth: shift(saved.inputs.revGrowth),
-    niGrowth: shift(saved.inputs.niGrowth),
+    bear: shiftInputs(saved.bear ?? emptyInputs(), by),
+    base: shiftInputs(saved.inputs, by),
+    bull: shiftInputs(saved.bull ?? emptyInputs(), by),
+  };
+}
+
+function shiftInputs(inputs: ProjectionInputs, by: number): ProjectionInputs {
+  if (by <= 0) return inputs;
+  const shift = (list: string[]) => [...list.slice(by), ...Array(Math.min(by, list.length)).fill("")].slice(0, list.length);
+  const peLow = shift(inputs.peLow);
+  const peHigh = shift(inputs.peHigh);
+  return {
+    revGrowth: shift(inputs.revGrowth),
+    niGrowth: shift(inputs.niGrowth),
     peLow: [peLow[0] || DEFAULT_PE_LOW, ...peLow.slice(1)],
     peHigh: [peHigh[0] || DEFAULT_PE_HIGH, ...peHigh.slice(1)],
   };

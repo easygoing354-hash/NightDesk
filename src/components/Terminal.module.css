@@ -2238,6 +2238,72 @@
   color: var(--down);
 }
 
+/* The three cases: each button carries its own color. */
+.projCases {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  margin-bottom: 1.1rem;
+}
+
+.projCase {
+  --case: var(--neon);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--case);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+
+.projCase[data-case="bear"] {
+  --case: var(--down);
+}
+
+.projCase[data-case="bull"] {
+  --case: var(--up);
+}
+
+.projCase:hover,
+.projCase:focus-visible {
+  border-color: var(--case);
+}
+
+.projCase[aria-pressed="true"] {
+  border-color: var(--case);
+  background: color-mix(in srgb, var(--case) 14%, transparent);
+}
+
+.projCaseName {
+  color: var(--case);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.projCopy {
+  margin-bottom: 1.1rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.projCopy:hover,
+.projCopy:focus-visible {
+  border-color: var(--gold-deep);
+}
+
 .projScroll {
   overflow-x: auto;
 }
