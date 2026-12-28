@@ -2238,6 +2238,10 @@
   color: var(--down);
 }
 
+.projBackupNote {
+  overflow-wrap: anywhere;
+}
+
 .projScroll {
   overflow-x: auto;
 }

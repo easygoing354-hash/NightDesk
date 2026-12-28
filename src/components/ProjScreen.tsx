@@ -16,8 +16,10 @@ import {
   wholePercent,
   type ProjectionBase,
   type ProjectionInputs,
+  type SavedProjection,
   type SavedProjections,
 } from "@/lib/projection";
+import { ProjBackup } from "./ProjBackup";
 import { ErrorPanel, LoadingPanel } from "./ScreenParts";
 import styles from "./Terminal.module.css";
 import { useApi } from "./useApi";
@@ -187,6 +189,10 @@ function ProjTable({ base, onOpen }: { base: ProjectionBase; onOpen: Open }) {
             setInputs(emptyInputs());
             setChanged(true);
           }}
+          onRestored={(saved) => {
+            // Show the restored numbers, unless you typed something you haven't saved.
+            if (!changed) setInputs(shiftToYear(saved, base.firstYear));
+          }}
           onOpen={onOpen}
         />
       </div>
@@ -339,6 +345,7 @@ function SaveMenu({
   changed,
   onSaved,
   onClear,
+  onRestored,
   onOpen,
 }: {
   symbol: string;
@@ -347,6 +354,8 @@ function SaveMenu({
   changed: boolean;
   onSaved: () => void;
   onClear: () => void;
+  /** This stock's projection came back from a backup file. */
+  onRestored: (saved: SavedProjection) => void;
   onOpen: Open;
 }) {
   const [open, setOpen] = useState(false);
@@ -421,6 +430,14 @@ function SaveMenu({
               </button>
             </div>
           ))}
+          <ProjBackup
+            load={loadSaved}
+            store={storeSaved}
+            onRestored={(all, restored) => {
+              setSaved(all);
+              if (restored.includes(symbol)) onRestored(all[symbol]);
+            }}
+          />
         </div>
       )}
     </div>
