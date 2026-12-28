@@ -72,3 +72,21 @@
 - Removed functions: `GP` (price chart is on DES; `PriceChart` lives in
   `src/components/PriceChart.tsx`) and `HELP` (the home screen lists commands).
 - Before finishing: `npm test`, `npm run lint`, `npm run build`.
+
+## Agents (`.claude/agents/`)
+
+- `researcher`: looks up official docs and current best practice before building something,
+  adding a library or using an unfamiliar API. Read-only.
+- `tester`: runs the tests and the app, tries the main features, reports what works and what's
+  broken. Doesn't fix anything.
+- `debugger`: when something breaks, reproduces it, finds the root cause, makes the smallest
+  fix and proves it works.
+- `simplifier`: after a feature works, cleans up the recently changed code without changing
+  what it does.
+- `reviewer`: reviews anything (code, plans, writing, reports) and gives a verdict plus ranked
+  fixes. Doesn't change what it reviews.
+- `comparer`: compares two or more things of any kind and lays out the differences and
+  trade-offs.
+
+Use them on your own judgment, one or several at once, whenever the work is worth it. Never
+wait for Shamos to ask, because he will forget. Skip them for tiny changes.
