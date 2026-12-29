@@ -4,7 +4,7 @@
 
 import type { EarningsSurprise } from "./explainer";
 import type { QuarterSeries } from "./financials";
-import { calendarQuarter, isFiledEps } from "./projection";
+import { calendarQuarter } from "./projection";
 
 export interface EpsResult {
   /** Quarter end, "2026-09-30". */
@@ -97,26 +97,41 @@ export function buildEpsHistory(
 }
 
 /**
- * Alpha Vantage's long history with the last quarters' numbers from Finnhub, which match
- * the companies' own adjusted EPS (AMD Q3 2026: $2.09, where Alpha Vantage has $1.84) and
- * are what PROJ adds up. Not when Finnhub only has the filings' GAAP EPS (`gaap`) and
- * Alpha Vantage has something else.
+ * The EPS chart's quarters, only with numbers that can be trusted: the last four from
+ * Finnhub (they match the companies' own adjusted EPS), older ones only from `checked`,
+ * the list checked by hand against the company's releases (src/data/checked-eps.json).
+ * Alpha Vantage's history gives the older estimates and the announcement days, never the
+ * EPS itself: it had Celsius's at −$0.30 where the company reported $0.42.
+ * A stock without a checked list shows only Finnhub's quarters; with one, an older quarter
+ * missing from the list stays in place with an empty result.
  */
-export function withRecentEps(
+export function trustedEps(
   history: EpsResult[],
-  recent: { period: string; actual: number | null; estimate: number | null }[],
-  gaap: { end: string; eps: number | null }[],
+  recent: EpsResult[],
+  checked: Record<string, number> | undefined,
+  count = 16,
 ): EpsResult[] {
-  const reported = recent.filter((r) => r.period && r.actual !== null);
-  const filed = reported.map((r) => ({
-    reported: r.actual!,
-    filed: gaap.find((g) => calendarQuarter(g.end) === calendarQuarter(r.period))?.eps,
-  }));
-  if (isFiledEps(filed)) return history;
-  return history.map((h) => {
-    const r = reported.find((x) => calendarQuarter(x.period) === calendarQuarter(h.period));
-    return r ? { ...h, actual: r.actual, estimate: r.estimate ?? h.estimate } : h;
-  });
+  const quarter = (r: { period: string }) => calendarQuarter(r.period);
+  const newest = recent
+    .filter((r) => r.actual !== null)
+    .map((r) => {
+      // Alpha Vantage has the company's real quarter end (Oracle: Nov 30, not Dec 31).
+      const h = history.find((x) => quarter(x) === quarter(r));
+      return h ? { ...h, actual: r.actual, estimate: r.estimate ?? h.estimate } : r;
+    });
+  if (!checked) return newest.slice(-count);
+
+  const checkedFor = new Map(Object.entries(checked).map(([end, eps]) => [calendarQuarter(end), eps]));
+  // After a stock split Finnhub's numbers all change and the list is out of date: don't mix them.
+  const both = newest.filter((r) => checkedFor.has(quarter(r)));
+  const differ = both.filter((r) => Math.abs(r.actual! - checkedFor.get(quarter(r))!) > 0.015);
+  if (differ.length > both.length / 2) return newest.slice(-count);
+
+  const first = newest[0] ? quarter(newest[0]) : Infinity;
+  const older = history
+    .filter((h) => quarter(h) < first)
+    .map((h) => ({ ...h, actual: checkedFor.get(quarter(h)) ?? null }));
+  return [...older, ...newest].slice(-count);
 }
 
 /** Alpha Vantage's numbers come as text, "None" when missing. */

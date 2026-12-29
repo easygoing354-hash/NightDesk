@@ -25,10 +25,12 @@
   - SEC EDGAR via `src/lib/sec.ts` (no key; optional `SEC_USER_AGENT`): FA statements
     (annual and quarterly), and the filings list for EXP deal notices.
   - Coinbase via `src/lib/coinbase.ts` (no key): BTC and ETH prices and candles.
-  - EXP's "beat" slide uses the stock page's EPS (`getEps` in `src/lib/eps-server.ts`: Finnhub's
-    last four quarters over Alpha Vantage's history), so the two screens always agree. Quarters found
-    wrong against a company's own release are listed in `src/lib/eps-corrections.ts` (also used by PROJ);
-    the four PORTFOLIO stocks were checked 2026-12-29. Alpha Vantage sometimes mixes GAAP into its history.
+  - EPS on DES and EXP's "beat" slide come from `getEps` (`src/lib/eps-server.ts`, `trustedEps` in
+    `stock.ts`), so they always agree. The owner wants a blank rather than a doubtful number: every stock
+    shows Finnhub's last four quarters; older ones show only from `src/data/checked-eps.json`, EPS checked by
+    hand against the company's own releases (the four PORTFOLIO stocks, 2026-12-29). Keep that list up to date
+    for new quarters, and restate it after a stock split. Alpha Vantage's EPS is never shown (it mixes in GAAP).
+    A wrong Finnhub quarter goes in `src/lib/eps-corrections.ts` (also used by PROJ).
   - Command-bar search (`/api/search`, `searchIndex` in `src/lib/search.ts`): tickers and
     company names from `src/data/search-index.json` (made with `sec-tickers.json` by
     `scripts/update-sec-tickers.mjs`); Finnhub `/search` only when that finds nothing.
@@ -36,11 +38,9 @@
     `buildQuarterSeries` in `financials.ts`, quarter-end prices via
     `src/lib/price-history.ts` (one cached five-year download shared with the price chart).
   - `DES` stock page (`src/lib/stock.ts`, `/api/stock/[symbol]` plus `/api/des` and `/api/gp`):
-    EPS vs estimate, the last four quarters from Finnhub (they match company releases; Alpha Vantage's don't
-    always), older ones from Alpha Vantage `EARNINGS` (`src/lib/alphavantage.ts`, key in
-    `ALPHAVANTAGE_API_KEY`, 25 calls/day, kept a day with `unstable_cache` so all server
-    instances and deploys share it; 16 quarters, named by fiscal quarter), else Finnhub
-    `/stock/earnings` (4 quarters); Finnhub `/stock/insider-transactions`; the income flow
+    EPS vs estimate (see above; Alpha Vantage `EARNINGS`, `src/lib/alphavantage.ts`, key in
+    `ALPHAVANTAGE_API_KEY`, 25 calls/day, kept a day with `unstable_cache`, gives only older estimates and
+    announcement days); Finnhub `/stock/insider-transactions`; the income flow
     from the cached SEC quarters. When the newest EPS quarter is announced but not yet in the
     SEC filings, that quarter's flow comes from Alpha Vantage `INCOME_STATEMENT` (only then,
     cached a day), else a note says when the filing is due.
