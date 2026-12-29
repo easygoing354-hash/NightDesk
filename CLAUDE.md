@@ -26,7 +26,9 @@
     (annual and quarterly), and the filings list for EXP deal notices.
   - Coinbase via `src/lib/coinbase.ts` (no key): BTC and ETH prices and candles.
   - EXP's "beat" slide uses the stock page's EPS (`getEps` in `src/lib/eps-server.ts`: Finnhub's
-    last four quarters over Alpha Vantage's history), so the two screens always agree.
+    last four quarters over Alpha Vantage's history), so the two screens always agree. Quarters found
+    wrong against a company's own release are listed in `src/lib/eps-corrections.ts` (also used by PROJ);
+    the four PORTFOLIO stocks were checked 2026-12-29. Alpha Vantage sometimes mixes GAAP into its history.
   - Command-bar search (`/api/search`, `searchIndex` in `src/lib/search.ts`): tickers and
     company names from `src/data/search-index.json` (made with `sec-tickers.json` by
     `scripts/update-sec-tickers.mjs`); Finnhub `/search` only when that finds nothing.
@@ -51,7 +53,7 @@
     SEC net income after preferred shareholders' cut, labelled GAAP. Shares = diluted, latest filing.
     The owner works in non-GAAP EPS. Projections save in the browser (`nightdesk.projections`): change
     one stock with `withSaved`, never by writing back the parsed list (it would drop saves it can't read).
-    `src/data/starter-projections.json` (made 2026-12-28 from analysts' forecasts) is added once per browser,
+    `src/data/starter-projections.json` (made 2026-12-28 from analysts' forecasts; five taken out on 12-29) is added once per browser,
     only for stocks without a save. When the reported EPS is really the filings' (`isFiledEps`), it's labelled GAAP.
   - Earnings alerts (`src/lib/alerts.ts`, `/api/alerts`, `EarningsAlerts.tsx` under the command
     bar): Finnhub `/calendar/earnings` for the PORTFOLIO tickers; reports in the next 14 days

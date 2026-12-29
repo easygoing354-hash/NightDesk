@@ -6,6 +6,7 @@
 import "server-only";
 import type { EarningsSurprise } from "./explainer";
 import { DataError } from "./data-error";
+import { correctEps } from "./eps-corrections";
 
 export { DataError };
 
@@ -123,8 +124,9 @@ export function searchSymbols(q: string) {
 }
 
 /** Earnings per share, reported vs analysts' average estimate, for recent quarters. */
-export function getEarningsSurprises(symbol: string) {
-  return call<EarningsSurprise[]>("/stock/earnings", { symbol });
+export async function getEarningsSurprises(symbol: string) {
+  const quarters = await call<EarningsSurprise[]>("/stock/earnings", { symbol });
+  return Array.isArray(quarters) ? correctEps(symbol, quarters) : quarters;
 }
 
 /** One insider trade from /stock/insider-transactions (Form 4 filings). */

@@ -18,6 +18,7 @@ import {
   shiftCases,
   toSaved,
   withSaved,
+  withoutRemovedStarters,
   withStarters,
   wholeDollars,
   wholePercent,
@@ -163,6 +164,16 @@ describe("bearish, base and bullish cases", () => {
     const read = parseSaved(withStarters(null, starters as Parameters<typeof withStarters>[1]));
     expect(read).toEqual(starters);
     expect(Object.values(read).every((s) => s.bear && s.bull)).toBe(true);
+  });
+
+  it("takes out the five removed ready-made ones, but never the owner's own version", () => {
+    const readyMade = starters.IREN;
+    const mine = toSaved({ ...emptyCases(), base: grown("33") }, { firstYear: 2026, earnings: "gaap" }, now);
+    const stored = JSON.stringify({ META: starters.META, IREN: readyMade, APLD: readyMade, HUT: mine, WULF: "not readable", CORZ: readyMade });
+    expect(JSON.parse(withoutRemovedStarters(stored)!)).toEqual({ META: starters.META, IREN: readyMade, HUT: mine, WULF: "not readable" });
+    expect(withoutRemovedStarters("{broken")).toBeNull();
+    expect(withoutRemovedStarters(null)).toBe("{}");
+    expect(Object.keys(starters).sort()).toEqual(["AVGO", "CRWV", "IREN", "MCD", "META", "ONDS", "PLTR"]);
   });
 
   it("keeps entries with their years when the first year moves on while the page is open", () => {

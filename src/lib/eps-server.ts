@@ -3,6 +3,7 @@
 
 import { getEarningsHistory, hasAlphaVantageKey } from "./alphavantage";
 import { TimedCache } from "./data-error";
+import { correctEps } from "./eps-corrections";
 import { getEarningsSurprises } from "./finnhub";
 import { getQuarterSeries } from "./quarter-cache";
 import { buildEpsHistory, buildEpsResults, withRecentEps, type EpsResult } from "./stock";
@@ -26,7 +27,7 @@ export async function getEps(symbol: string): Promise<EpsResult[]> {
         getQuarterSeries(symbol).catch(() => null),
       ]);
       const gaap = quarters ? quarters.ends.map((end, i) => ({ end, eps: quarters.series.eps[i] })) : [];
-      const history = withRecentEps(buildEpsHistory(long), Array.isArray(recent) ? recent : [], gaap);
+      const history = correctEps(symbol, withRecentEps(buildEpsHistory(long), Array.isArray(recent) ? recent : [], gaap));
       if (history.length > 0) {
         // Without Finnhub's check, try again next time rather than keep it an hour.
         if (recent) epsHistory.set(symbol, history);
