@@ -46,7 +46,7 @@ export function StockScreen({ ticker, onOpen }: { ticker: string; onOpen: (comma
       <div className={styles.chartGrid}>
         <ChartCard
           title="Historical EPS results"
-          help="Earnings per share each quarter (profit divided by shares), next to what analysts expected on average. A green diamond beat the estimate, a pink one missed it. These are the adjusted figures analysts follow, which can differ from the official ones in FA."
+          help="Earnings per share each quarter (profit divided by shares), next to what analysts expected on average. A green diamond beat the estimate, a pink one missed it. These are the adjusted figures analysts follow, which can differ from the official ones in FA. Older than the last four quarters, only numbers checked against the company's own releases are shown; the rest is left out."
           controls={<EpsLegend />}
         >
           <Part state={page.status} items={extra?.eps} note={extra?.notes.eps} empty="No EPS results found.">
@@ -79,7 +79,7 @@ export function StockScreen({ ticker, onOpen }: { ticker: string; onOpen: (comma
       </div>
 
       <p className={styles.asOf}>
-        Data: Finnhub (price, stats, insiders) · Alpha Vantage, else Finnhub (EPS) · SEC filings, else Alpha Vantage for a
+        Data: Finnhub (price, stats, insiders) · Finnhub, older quarters checked against company releases (EPS) · SEC filings, else Alpha Vantage for a
         just-announced quarter (income statement) · Twelve Data (chart). Ownership, analyst estimates and price targets are
         left out: they need paid data.
       </p>
