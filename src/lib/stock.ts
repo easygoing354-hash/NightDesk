@@ -4,6 +4,7 @@
 
 import type { EarningsSurprise } from "./explainer";
 import type { QuarterSeries } from "./financials";
+import { calendarQuarter, isFiledEps } from "./projection";
 
 export interface EpsResult {
   /** Quarter end, "2026-09-30". */
@@ -93,6 +94,29 @@ export function buildEpsHistory(
       const day = reported.get(r.period);
       return day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? { ...r, reported: day } : r;
     });
+}
+
+/**
+ * Alpha Vantage's long history with the last quarters' numbers from Finnhub, which match
+ * the companies' own adjusted EPS (AMD Q3 2026: $2.09, where Alpha Vantage has $1.84) and
+ * are what PROJ adds up. Not when Finnhub only has the filings' GAAP EPS (`gaap`) and
+ * Alpha Vantage has something else.
+ */
+export function withRecentEps(
+  history: EpsResult[],
+  recent: { period: string; actual: number | null; estimate: number | null }[],
+  gaap: { end: string; eps: number | null }[],
+): EpsResult[] {
+  const reported = recent.filter((r) => r.period && r.actual !== null);
+  const filed = reported.map((r) => ({
+    reported: r.actual!,
+    filed: gaap.find((g) => calendarQuarter(g.end) === calendarQuarter(r.period))?.eps,
+  }));
+  if (isFiledEps(filed)) return history;
+  return history.map((h) => {
+    const r = reported.find((x) => calendarQuarter(x.period) === calendarQuarter(h.period));
+    return r ? { ...h, actual: r.actual, estimate: r.estimate ?? h.estimate } : h;
+  });
 }
 
 /** Alpha Vantage's numbers come as text, "None" when missing. */

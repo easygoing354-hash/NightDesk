@@ -3447,7 +3447,6 @@
 .sankey {
   display: block;
   width: 100%;
-  min-width: 540px;
   height: auto;
 }
 

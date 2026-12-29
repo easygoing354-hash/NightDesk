@@ -595,7 +595,8 @@ function IncomeSankey({ flow }: { flow: IncomeFlow }) {
 
   return (
     <div className={styles.sankeyScroll}>
-      <svg viewBox={`0 0 ${SK_W} ${SK_H}`} className={styles.sankey} role="img" aria-label={`${flow.label} income statement flow`}>
+      {/* Nothing is drawn in the first 20 units: left out, so the labels fit without scrolling. */}
+      <svg viewBox={`20 0 ${SK_W - 20} ${SK_H}`} className={styles.sankey} role="img" aria-label={`${flow.label} income statement flow`}>
         {bands.map((b) => (
           <path key={b.key} d={b.d} fill={b.color} opacity={0.5} />
         ))}

@@ -149,8 +149,10 @@ export function deriveCharts(d: ChartsData) {
   const currentPfcf = d.price !== null && lastFcfPerShare !== null && lastFcfPerShare > 0 ? d.price / lastFcfPerShare : null;
   // Return on invested capital: operating profit after a 21% tax, over the
   // money shareholders and lenders have put in, less the cash held.
+  // Debt that was there in the last two years but isn't in this quarter's filing is unknown, not zero.
+  const debtUnknown = debt.map((v, i) => v === null && debt.slice(Math.max(0, i - 8), i).some((x) => x !== null && x > 0));
   const investedCapital = s.equity.map((e, i) =>
-    e === null ? null : e + (debt[i] ?? 0) - (s.cash[i] ?? 0),
+    e === null || debtUnknown[i] ? null : e + (debt[i] ?? 0) - (s.cash[i] ?? 0),
   );
   const yieldOf = (value: number | null) =>
     value === null || marketCap === null || marketCap === 0 ? null : (value / marketCap) * 100;
@@ -158,6 +160,7 @@ export function deriveCharts(d: ChartsData) {
   return {
     fcf,
     debt,
+    debtUnknown: debtUnknown.at(-1) ?? false,
     liquidity,
     ttm,
     fcfPerShare,

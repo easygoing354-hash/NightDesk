@@ -34,11 +34,17 @@ describe("buildDes", () => {
     expect(d.name).toBe("Apple Inc");
     expect(d.price).toBe(251.34);
     expect(d.changePercent).toBeCloseTo(1.2569);
-    expect(d.marketCap).toBeCloseTo(3.73e12, -9);
+    // Finnhub's figure already uses today's price here, so it's left alone.
+    expect(d.marketCap).toBeCloseTo(3.7300005e12);
     expect(d.avgVolume).toBeCloseTo(48.2e6);
     expect(d.pe).toBe(33.8);
     expect(d.logo).toBeNull(); // empty string counts as missing
     expect(d.asOf).toBe(new Date(1797537600 * 1000).toISOString());
+  });
+
+  it("moves a market cap worked out at the last close to today's price", () => {
+    const atClose = { ...profile, marketCapitalization: 14840.39 * quote.pc! };
+    expect(buildDes("AAPL", quote, atClose, metrics)!.marketCap).toBeCloseTo(14840.39e6 * 251.34, -3);
   });
 
   it("falls back to another P/E when peTTM is missing", () => {
@@ -56,6 +62,23 @@ describe("buildDes", () => {
     expect(d.name).toBe("SPY");
     expect(d.marketCap).toBeNull();
     expect(d.week52High).toBeNull();
+  });
+});
+
+describe("the key stats agree with each other", () => {
+  const paid = { metric: { peTTM: 223.9, epsTTM: 1.23, dividendYieldIndicatedAnnual: 1.88, dividendPerShareAnnual: 2.5134 } };
+
+  it("works out P/E and yield from the price, EPS and dividend shown next to them", () => {
+    const d = buildDes("X", quote, profile, paid, { eps: 5, paysDividend: true })!;
+    expect(d.eps).toBe(5);
+    expect(d.pe).toBeCloseTo(251.34 / 5);
+    expect(d.dividendYield).toBeCloseTo(1);
+  });
+
+  it("shows no P/E on a loss, and no common dividend when only preferred shareholders get one", () => {
+    const d = buildDes("X", quote, profile, paid, { eps: -0.05, paysDividend: false })!;
+    expect(d.pe).toBeNull();
+    expect([d.dividendPerShare, d.dividendYield]).toEqual([null, null]);
   });
 });
 

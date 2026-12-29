@@ -18,6 +18,8 @@ export interface SecCompanyFacts {
   cik: number;
   entityName: string;
   facts: {
+    /** The filings' cover pages, e.g. shares outstanding. */
+    dei?: Record<string, { units: Record<string, SecFact[]> }>;
     "us-gaap"?: Record<string, { units: Record<string, SecFact[]> }>;
   };
 }
@@ -60,6 +62,9 @@ interface RowSpec {
   negate?: boolean;
 }
 
+const BASIC_SHARES = "WeightedAverageNumberOfSharesOutstandingBasic";
+const DILUTED_SHARES = "WeightedAverageNumberOfDilutedSharesOutstanding";
+
 const REVENUE = [
   "Revenues",
   "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -69,6 +74,15 @@ const REVENUE = [
 
 // Software companies such as Adobe file R&D under its own name.
 const RND = ["ResearchAndDevelopmentExpense", "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost", "ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost"];
+
+// Meta, IREN, Cipher and Hut 8 count finance leases in.
+const PPE_WITH_LEASES =
+  "PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulatedDepreciationAndAmortization";
+const DEBT_CURRENT = ["LongTermDebtCurrent", "DebtCurrent", "NotesPayableCurrent"];
+// Oracle, Applied Digital and Galaxy call it notes.
+const DEBT_LONG = ["LongTermDebtNoncurrent", "LongTermNotesAndLoans", "LongTermNotesPayable"];
+/** All borrowing, short and long together, for companies that file no long-term part (CoreWeave, Hut 8). */
+const DEBT_TOTAL = ["LongTermDebt", "DebtLongtermAndShorttermCombinedAmount", "DebtInstrumentCarryingAmount"];
 
 const INCOME: RowSpec[] = [
   { label: "Revenue", tags: REVENUE, total: true },
@@ -125,7 +139,11 @@ const CASH_FLOW: RowSpec[] = [
   },
   {
     label: "Capital spending",
-    tags: ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"],
+    tags: [
+      "PaymentsToAcquirePropertyPlantAndEquipment",
+      "PaymentsToAcquireProductiveAssets",
+      "PaymentsToAcquireMachineryAndEquipment",
+    ],
     negate: true,
   },
   {
@@ -165,7 +183,10 @@ const keyOf = (f: { start?: string; end: string }) => `${f.start ?? ""}|${f.end}
 
 /** The facts for one tag that suit the chosen period. */
 function factsFor(facts: SecCompanyFacts, tag: string, unit: string, period: Period): SecFact[] {
-  const list = facts.facts["us-gaap"]?.[tag]?.units[unit] ?? [];
+  const all = facts.facts["us-gaap"]?.[tag]?.units[unit] ?? [];
+  // A stray value without a start date among amounts over a period isn't a balance (IREN's capital spending).
+  const overTime = all.filter((f) => f.start);
+  const list = overTime.length > all.length / 2 ? overTime : all;
   return period === "annual"
     ? list.filter((f) => ANNUAL_FORMS.has(f.form) && isYearLong(f))
     : list.filter((f) => QUARTERLY_FORMS.has(f.form) && (!f.start || days(f.start, f.end) <= 380));
@@ -179,6 +200,21 @@ function latestValues(list: SecFact[]): Map<string, number> {
     if (!seen || f.filed > seen.filed) best.set(keyOf(f), f);
   }
   return new Map([...best].map(([key, f]) => [key, f.val]));
+}
+
+/**
+ * Share counts in single shares. Some companies file them in thousands or
+ * millions by mistake (McDonald's: 708.3); the shares outstanding on the same
+ * filing's cover page show which.
+ */
+function wholeShares(facts: SecCompanyFacts, list: SecFact[]): SecFact[] {
+  const covers = facts.facts.dei?.EntityCommonStockSharesOutstanding?.units.shares ?? [];
+  const coverOf = new Map(covers.map((f) => [f.filed, f.val]));
+  return list.map((f) => {
+    const times = (coverOf.get(f.filed) ?? 0) / f.val;
+    const scale = [1e3, 1e6].find((s) => times > s / 5 && times < s * 5);
+    return scale ? { ...f, val: Math.round(f.val * scale) } : f;
+  });
 }
 
 /**
@@ -256,18 +292,23 @@ function parseKeys(values: Map<string, number>): Reported[] {
  * Balances are simply the number on that date. Share counts are averages
  * and can't be subtracted: the shortest period ending there is used.
  */
-function quarterValue(reported: Reported[], end: string, additive: boolean): number | null {
+function quarterValue(reported: Reported[], end: string, additive: boolean, basic?: Reported[]): number | null {
   const ending = reported.filter((r) => near(r.end, end));
   const balance = ending.find((r) => r.start === "");
   if (balance) return balance.val;
 
-  const direct = ending.find((r) => isQuarterLong(r.start, r.end));
+  // A quarter with exactly the full year's amount is the year filed under the wrong dates (Oracle FY2021 and FY2022).
+  const direct = ending.find(
+    (r) =>
+      isQuarterLong(r.start, r.end) &&
+      !(additive && r.val !== 0 && ending.some((y) => y.start !== "" && days(y.start, y.end) > 340 && y.val === r.val)),
+  );
   if (direct) return direct.val;
 
   const longer = ending
-    .filter((r) => r.start !== "")
+    .filter((r) => r.start !== "" && !(additive && isQuarterLong(r.start, r.end)))
     .sort((a, b) => days(a.start, a.end) - days(b.start, b.end));
-  if (!additive) return longer[0]?.val ?? null;
+  if (!additive) return averageOfQuarter(reported, longer[0], basic);
 
   for (const whole of longer) {
     const part = reported.find(
@@ -276,6 +317,52 @@ function quarterValue(reported: Reported[], end: string, additive: boolean): num
     if (part) return whole.val - part.val;
   }
   return null;
+}
+
+/**
+ * The last quarter's average share count from the full year's. When that can't
+ * be worked out, the quarter before's count.
+ */
+function averageOfQuarter(reported: Reported[], whole: Reported | undefined, basic?: Reported[]): number | null {
+  if (!whole) return null;
+  const worked = workedOutAverage(reported, whole, basic);
+  if (worked !== null) return worked;
+  const before = reported.find((r) => isQuarterLong(r.start, r.end) && isQuarterLong(r.end, whole.end));
+  return (before ?? whole).val;
+}
+
+/**
+ * Four times the year's average less three times the nine months'. Null when it
+ * isn't believable: a diluted count can leave out in the year what it included in
+ * the nine months (Broadcom FY2022), so it's held against the basic count, which
+ * is also what shows a real jump in shares (Rivian's IPO).
+ */
+function workedOutAverage(reported: Reported[], whole: Reported, basic?: Reported[]): number | null {
+  if (days(whole.start, whole.end) <= 340) return null;
+  const before = reported.find((r) => isQuarterLong(r.start, r.end) && isQuarterLong(r.end, whole.end));
+  const part = reported.find((r) => near(r.start, whole.start) && isQuarterLong(r.end, whole.end));
+  if (!before || !part) return null;
+  const quarter = 4 * whole.val - 3 * part.val;
+  const basicWhole = basic?.find((r) => near(r.start, whole.start) && near(r.end, whole.end));
+  const basicQuarter = basic && basicWhole ? workedOutAverage(basic, basicWhole) : null;
+  if (basicQuarter !== null && quarter < basicQuarter * 0.995) return null;
+  if (basicQuarter !== null && quarter < basicQuarter * 1.25) return quarter;
+  const change = quarter / before.val;
+  // A basic count is a plain average, so it may jump; a diluted one alone may not.
+  return change > 0.8 && change < (basic ? 1.25 : 10) ? quarter : null;
+}
+
+/** Every number one tag has for the chosen period. */
+function reportedFor(
+  facts: SecCompanyFacts,
+  tag: string,
+  unit: string,
+  format: RowFormat,
+  period: Period,
+): Reported[] {
+  const list = factsFor(facts, tag, unit, period);
+  if (format === "shares") return parseKeys(splitAdjustedValues(wholeShares(facts, list)));
+  return parseKeys(format === "perShare" ? splitAdjustedValues(list) : latestValues(list));
 }
 
 /** One row's numbers, one per period end in `ends`. */
@@ -287,12 +374,10 @@ function series(
   period: Period,
   ends: string[],
 ): (number | null)[] {
-  const list = factsFor(facts, tag, unit, period);
-  const values =
-    format === "perShare" || format === "shares" ? splitAdjustedValues(list) : latestValues(list);
-  const reported = parseKeys(values);
+  const reported = reportedFor(facts, tag, unit, format, period);
   if (period === "quarterly") {
-    return ends.map((end) => quarterValue(reported, end, format !== "shares"));
+    const basic = tag === DILUTED_SHARES ? reportedFor(facts, BASIC_SHARES, unit, format, period) : undefined;
+    return ends.map((end) => quarterValue(reported, end, format !== "shares", basic));
   }
   return ends.map((end) => reported.find((r) => near(r.end, end))?.val ?? null);
 }
@@ -304,23 +389,68 @@ function buildRow(
   period: Period,
 ): FinancialRow {
   const format = spec.format ?? "money";
-  const byTag = spec.tags.map((tag) =>
-    series(facts, tag, spec.unit ?? "USD", format, period, ends),
-  );
+  const unit = spec.unit ?? "USD";
+  const byTag = spec.tags.map((tag) => series(facts, tag, unit, format, period, ends));
+  // Sales can't be below zero: the year was restated, the nine months weren't (Applied Digital FY2025).
+  if (period === "quarterly" && spec.tags === REVENUE) {
+    byTag.forEach((values) => values.forEach((v, i) => v !== null && v < 0 && (values[i] = null)));
+  }
+  // Revenue for a quarter no single tag has: the full year can be under one tag and
+  // the nine months under another (Applied Digital, Keel), so subtract across tags.
+  // Only for revenue, whose tags all name the same line.
+  if (period === "quarterly" && spec.tags === REVENUE) {
+    const all = new Map<string, Reported>();
+    for (const tag of spec.tags) {
+      for (const r of reportedFor(facts, tag, unit, format, period)) {
+        if (!all.has(keyOf(r))) all.set(keyOf(r), r);
+      }
+    }
+    byTag.push(ends.map((end) => quarterValue([...all.values()], end, true)));
+  }
+  // For each period, the first tag that has a number wins: companies
+  // sometimes switch tags between years.
+  const values = ends.map((_, i) => {
+    for (const tagValues of byTag) {
+      const v = tagValues[i];
+      if (v !== null) return spec.negate ? -v : v;
+    }
+    return null;
+  });
   return {
     label: spec.label,
     format,
     total: spec.total,
-    // For each period, the first tag that has a number wins: companies
-    // sometimes switch tags between years.
-    values: ends.map((_, i) => {
-      for (const values of byTag) {
-        const v = values[i];
-        if (v !== null) return spec.negate ? -v : v;
-      }
-      return null;
-    }),
+    values: format === "perShare" && period === "quarterly" ? checkedEps(facts, ends, spec, values) : values,
   };
+}
+
+/**
+ * A quarter's EPS that was never filed on its own (the fourth) is the year's less
+ * the nine months', which is wrong when the share count moved in between (IREN,
+ * WhiteFiber). When it's clearly off, net income ÷ that quarter's shares instead,
+ * but only with a share count worked out from the filings, never a guessed one.
+ */
+function checkedEps(facts: SecCompanyFacts, ends: string[], spec: RowSpec, values: (number | null)[]): (number | null)[] {
+  const filed = spec.tags.flatMap((tag) => reportedFor(facts, tag, spec.unit ?? "USD", "perShare", "quarterly"));
+  const basic = spec.tags[0] === "EarningsPerShareBasic";
+  // Common shareholders never get more than the whole net income: a bigger number is a mismatched filing.
+  const whole = buildRow(facts, ends, { label: "", tags: ["NetIncomeLoss", "ProfitLoss"] }, "quarterly").values;
+  const income = buildRow(facts, ends, COMMON_NET_INCOME, "quarterly").values.map((v, i) =>
+    v === null || whole[i] === null ? v : Math.min(v, whole[i]!),
+  );
+  const counts = (tag: string) => reportedFor(facts, tag, "shares", "shares", "quarterly");
+  const basicCounts = counts(BASIC_SHARES);
+  const shares = basic ? basicCounts : counts(DILUTED_SHARES);
+  return values.map((v, i) => {
+    if (v === null || filed.some((r) => near(r.end, ends[i]) && isQuarterLong(r.start, r.end))) return v;
+    const net = income[i];
+    const year = shares.find((r) => near(r.end, ends[i]) && days(r.start, r.end) > 340);
+    const count = year && workedOutAverage(shares, year, basic ? undefined : basicCounts);
+    if (net === null || !count) return v;
+    const agrees = (income: number) => Math.abs(income / count - v) <= Math.max(0.025, Math.abs(v) * 0.03);
+    // Ondas filed nine months' loss to common shareholders as a profit: the whole net income shows v was right.
+    return agrees(net) || (whole[i] !== null && agrees(whole[i]!)) ? v : net / count;
+  });
 }
 
 function ratio(a: (number | null)[], b: (number | null)[]): (number | null)[] {
@@ -525,8 +655,8 @@ export interface TrailingTwelveMonths {
   through: string;
   /** The date the twelve months end, e.g. "2026-09-26". */
   end: string;
-  /** Each quarter's revenue, oldest first; empty when only a full year was available. */
-  quarters: { end: string; revenue: number | null }[];
+  /** Each quarter's revenue, diluted EPS and net income to common, oldest first; empty when only a full year was available. */
+  quarters: { end: string; revenue: number | null; eps: number | null; netIncome: number | null }[];
   /** Diluted shares (average over the newest period; after a 10-K that's the full year). */
   dilutedShares: number | null;
 }
@@ -549,14 +679,16 @@ export function trailingTwelveMonths(facts: SecCompanyFacts): TrailingTwelveMont
   if (quarters && quarters.years.length === 4) {
     const revenues = pick(quarters, "Revenue");
     const revenue = sum(revenues);
-    const netIncome = sum(commonNetIncome(quarters, "quarterly"));
+    const incomes = commonNetIncome(quarters, "quarterly");
+    const netIncome = sum(incomes);
+    const eps = pick(quarters, "EPS (diluted)");
     if (revenue !== null && netIncome !== null) {
       return {
         revenue,
         netIncome,
         through: quarters.years[3].label,
         end: quarters.years[3].end,
-        quarters: quarters.years.map((y, i) => ({ end: y.end, revenue: revenues[i] })),
+        quarters: quarters.years.map((y, i) => ({ end: y.end, revenue: revenues[i], eps: eps[i] ?? null, netIncome: incomes[i] })),
         dilutedShares: pick(quarters, "Diluted shares").findLast((v) => v !== null) ?? null,
       };
     }
@@ -689,7 +821,7 @@ const BALANCE_LAYOUT: GroupSpec[] = [
         remainder: { whole: "currentAssets", parts: ["cash", "securities", "receivables", "inventory"] },
       },
       { id: "currentAssets", label: "Total current assets", tags: ["AssetsCurrent"], total: true },
-      { id: "ppe", label: "Property, equipment", tags: ["PropertyPlantAndEquipmentNet"] },
+      { id: "ppe", label: "Property, equipment", tags: ["PropertyPlantAndEquipmentNet", PPE_WITH_LEASES] },
       { id: "leaseAsset", label: "Op. lease", tags: ["OperatingLeaseRightOfUseAsset"] },
       { id: "goodwill", label: "Goodwill", tags: ["Goodwill"] },
       {
@@ -709,7 +841,7 @@ const BALANCE_LAYOUT: GroupSpec[] = [
     title: "Liabilities/Equity",
     lines: [
       { id: "payable", label: "Accounts payable", tags: ["AccountsPayableCurrent"] },
-      { id: "debtCurrent", label: "Short-term debt", tags: ["LongTermDebtCurrent", "DebtCurrent"] },
+      { id: "debtCurrent", label: "Short-term debt", tags: DEBT_CURRENT },
       { id: "leaseCurrent", label: "Op. lease liab. current", tags: ["OperatingLeaseLiabilityCurrent"] },
       {
         id: "accrued",
@@ -717,7 +849,7 @@ const BALANCE_LAYOUT: GroupSpec[] = [
         remainder: { whole: "currentLiabilities", parts: ["payable", "debtCurrent", "leaseCurrent"] },
       },
       { id: "currentLiabilities", label: "Total current liab.", tags: ["LiabilitiesCurrent"], total: true },
-      { id: "debt", label: "Long-term debt", tags: ["LongTermDebtNoncurrent"] },
+      { id: "debt", label: "Long-term debt", tags: DEBT_LONG },
       { id: "leaseLong", label: "Op. lease, non-current", tags: ["OperatingLeaseLiabilityNoncurrent"] },
       {
         id: "otherLiabilities",
@@ -769,7 +901,9 @@ function changeAgainst(values: (number | null)[], lag: number): (number | null)[
     const before = i >= lag ? values[i - lag] : null;
     // From a loss to a profit (or back) has no meaningful percent.
     if (v === null || before === null || before === 0 || Math.sign(v) !== Math.sign(before)) return null;
-    return ((v - before) / Math.abs(before)) * 100;
+    const percent = ((v - before) / Math.abs(before)) * 100;
+    // Growth from next to nothing (Galaxy's first filing was an empty shell's $1,000) isn't a useful percent.
+    return percent > 100_000 ? null : percent;
   });
 }
 
@@ -827,11 +961,14 @@ export function buildStatements(
     if (has("opex", i) && sum > zero("opex", i) * 1.001) return null;
     return sum;
   });
-  fill("liabilities", (i) =>
-    has("liabilitiesAndEquity", i) && has("equity", i)
-      ? zero("liabilitiesAndEquity", i) - zero("equity", i)
-      : null,
-  );
+  // With outside owners' share of subsidiaries when filed: that isn't owed to anyone (Oracle).
+  const allEquity = read({ label: "", tags: ["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"] });
+  fill("liabilities", (i) => {
+    if (!has("liabilitiesAndEquity", i) || !has("equity", i)) return null;
+    const owed = zero("liabilitiesAndEquity", i) - (allEquity[i] ?? zero("equity", i));
+    // Below zero, the two came from different filings (Galaxy's first one was an empty shell's).
+    return owed < 0 ? null : owed;
+  });
   // Capital spending is shown as negative; free cash flow adds it back.
   found.set("capexSpent", found.get("capex")!.map((v) => (v === null ? null : -v)));
 
@@ -939,8 +1076,8 @@ const QUARTER_SPECS: Record<QuarterSeriesKey, RowSpec> = {
     label: "",
     tags: ["MarketableSecuritiesCurrent", "ShortTermInvestments", "AvailableForSaleSecuritiesDebtSecuritiesCurrent"],
   },
-  debtCurrent: { label: "", tags: ["LongTermDebtCurrent", "DebtCurrent"] },
-  debtLong: { label: "", tags: ["LongTermDebtNoncurrent", "LongTermDebt"] },
+  debtCurrent: { label: "", tags: DEBT_CURRENT },
+  debtLong: { label: "", tags: DEBT_LONG },
   equity: {
     label: "",
     tags: ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
@@ -955,6 +1092,8 @@ export interface QuarterSeries {
   /** "Q3 FY2026" for each quarter. */
   labels: string[];
   series: Record<QuarterSeriesKey, (number | null)[]>;
+  /** The last two full fiscal years as filed: [year before, last year]. */
+  years?: { revenue: (number | null)[]; eps: (number | null)[] };
 }
 
 /** The last `count` quarters of the numbers the CH charts draw, oldest first. */
@@ -972,5 +1111,23 @@ export function buildQuarterSeries(facts: SecCompanyFacts, count = 24): QuarterS
     g === null && series.revenue[i] !== null && cost[i] !== null ? series.revenue[i]! - cost[i]! : g,
   );
 
-  return { name: facts.entityName, ends, labels: ends.map((end) => quarterLabel(end, years)), series };
+  // No long-term part filed: the total goes there, and the short-term part is already in it.
+  const totalDebt = buildRow(facts, ends, { label: "", tags: DEBT_TOTAL }, "quarterly").values;
+  const convertible = buildRow(facts, ends, { label: "", tags: ["ConvertibleDebt"] }, "quarterly").values;
+  series.debtLong.forEach((v, i) => {
+    // Smaller than the convertible notes alone: it's one loan, not the total (WhiteFiber).
+    if (v !== null || totalDebt[i] === null || (convertible[i] ?? 0) > totalDebt[i]!) return;
+    series.debtLong[i] = totalDebt[i];
+    series.debtCurrent[i] = null;
+  });
+
+  const lastTwo = years.slice(-2);
+  const yearly = (spec: RowSpec) => buildRow(facts, lastTwo, spec, "annual").values;
+  return {
+    name: facts.entityName,
+    ends,
+    labels: ends.map((end) => quarterLabel(end, years)),
+    series,
+    years: lastTwo.length === 2 ? { revenue: yearly(QUARTER_SPECS.revenue), eps: yearly(QUARTER_SPECS.eps) } : undefined,
+  };
 }

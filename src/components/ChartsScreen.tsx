@@ -20,6 +20,8 @@ import styles from "./Terminal.module.css";
 import { useApi } from "./useApi";
 
 type Open = (command: string) => void;
+const NO_PRICES = "Share prices couldn't be loaded, so this can't be worked out right now.";
+
 type Mode = "quarterly" | "ttm";
 
 // Validated to stay tellable apart, colour-blind included, on the dark panels.
@@ -165,6 +167,7 @@ function Charts({ data }: { data: ChartsData }) {
   // Only the last five years are drawn; the year before feeds the 12-month sums.
   const cut = (values: Series) => values.slice(-SHOWN_QUARTERS);
   const labels = data.labels.slice(-SHOWN_QUARTERS);
+  const hasPrices = data.prices.some((p) => p !== null);
   const pick = (mode: Mode, quarterly: Series, ttm: Series) => cut(mode === "ttm" ? ttm : quarterly);
   const toggle = (list: string[], set: (v: string[]) => void) => (v: string) =>
     set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -177,10 +180,11 @@ function Charts({ data }: { data: ChartsData }) {
       : s.operatingCashFlow;
   const lastFcf = last(d.ttm.fcf);
   const lastOcf = last(d.ttm.operatingCashFlow);
-  const liquidity = last(d.liquidity);
-  const debt = last(d.debt);
+  // The newest quarter only: an old figure would pass for today's.
+  const liquidity = d.liquidity.at(-1) ?? null;
+  const debt = d.debt.at(-1) ?? null;
   const shares = last(s.shares);
-  const netCash = liquidity !== null || debt !== null ? (liquidity ?? 0) - (debt ?? 0) : null;
+  const netCash = !d.debtUnknown && (liquidity !== null || debt !== null) ? (liquidity ?? 0) - (debt ?? 0) : null;
   const versus = (now: number | null, med: number | null) => change(med, now);
   const capexTtm = last(d.ttm.capex);
   const revenueTtm = last(d.ttm.revenue);
@@ -370,6 +374,7 @@ function Charts({ data }: { data: ChartsData }) {
             labels={labels}
             format={times}
             reference={d.peMedian !== null ? { value: d.peMedian, label: `4y MEDIAN ${d.peMedian.toFixed(2)}` } : null}
+            empty={hasPrices ? "Not shown: no 12-month profit in these years." : NO_PRICES}
             series={[{ name: "P/E", color: "#7a4fe0", kind: "bar", values: cut(d.pe) }]}
           />
         </ChartCard>
@@ -388,6 +393,7 @@ function Charts({ data }: { data: ChartsData }) {
             labels={labels}
             format={times}
             reference={d.pfcfMedian !== null ? { value: d.pfcfMedian, label: `4y MEDIAN ${d.pfcfMedian.toFixed(2)}` } : null}
+            empty={hasPrices ? "Not shown: no 12-month free cash flow above zero in these years." : NO_PRICES}
             series={[{ name: "P/FCF", color: "#b99af0", kind: "bar", values: cut(d.pfcf) }]}
           />
         </ChartCard>
@@ -422,7 +428,7 @@ function Charts({ data }: { data: ChartsData }) {
           help="12-month profit as a % of: shareholders' equity (ROE), total assets (ROA), and the money invested by owners and lenders less cash (ROIC, using operating profit after a 21% tax). Higher means each dollar works harder."
           stats={[
             ["ROE (TTM)", show(last(d.roe), pct)],
-            ["ROIC (TTM)", show(last(d.roic), pct)],
+            ["ROIC (TTM)", show(d.roic.at(-1) ?? null, pct)],
             ["ROA (TTM)", show(last(d.roa), pct)],
           ]}
         >
