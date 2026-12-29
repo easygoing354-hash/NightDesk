@@ -19,6 +19,7 @@ import {
   toSaved,
   wholeDollars,
   wholePercent,
+  withoutRemovedStarters,
   withSaved,
   withStarters,
   type ProjectionBase,
@@ -39,12 +40,18 @@ const STORAGE_KEY = "nightdesk.projections";
 
 // Once per browser: add the projections made on 2026-12-28 for stocks without a save.
 const STARTERS_KEY = "nightdesk.projectionsAdded";
-const STARTERS_VERSION = "2026-12-28";
+const STARTERS_ADDED = "2026-12-28";
+// Since then: five of them taken out again.
+const STARTERS_VERSION = "2026-12-29";
 
 function addStarters() {
   try {
-    if (localStorage.getItem(STARTERS_KEY) === STARTERS_VERSION) return;
-    const next = withStarters(localStorage.getItem(STORAGE_KEY), starters as SavedProjections);
+    const done = localStorage.getItem(STARTERS_KEY);
+    if (done === STARTERS_VERSION) return;
+    const stored = localStorage.getItem(STORAGE_KEY);
+    // Added before: only take the five out, so one you deleted doesn't come back.
+    const next =
+      done === STARTERS_ADDED ? withoutRemovedStarters(stored) : withStarters(stored, starters as SavedProjections);
     if (next === null) return;
     localStorage.setItem(STORAGE_KEY, next);
     localStorage.setItem(STARTERS_KEY, STARTERS_VERSION);

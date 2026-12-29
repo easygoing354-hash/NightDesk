@@ -450,6 +450,22 @@ export function withStarters(raw: string | null, starters: SavedProjections): st
   return next;
 }
 
+// Ready-made projections taken out again on 2026-12-29: the owner only meant CoreWeave and IREN.
+const REMOVED_STARTERS = ["APLD", "WULF", "CIFR", "CORZ", "HUT"];
+const STARTER_SAVED_AT = "2026-12-28T23:00:00.000Z";
+
+/**
+ * The stored text without those. Only a copy still carrying the ready-made ones' own
+ * time goes: saving one yourself changes the time, so your version stays.
+ * Null when the text can't be read.
+ */
+export function withoutRemovedStarters(raw: string | null): string | null {
+  if (withSaved(raw, "", null) === null) return null;
+  const all = JSON.parse(raw || "{}") as Record<string, Partial<SavedProjection> | null>;
+  const gone = REMOVED_STARTERS.filter((symbol) => all[symbol]?.savedAt === STARTER_SAVED_AT);
+  return gone.reduce<string | null>((text, symbol) => withSaved(text, symbol, null), raw || "{}");
+}
+
 /** Reads saved projections; anything broken is skipped. */
 export function parseSaved(raw: string | null): SavedProjections {
   if (!raw) return {};
